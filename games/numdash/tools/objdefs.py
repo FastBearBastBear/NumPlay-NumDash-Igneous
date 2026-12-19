@@ -9,7 +9,7 @@ the same order as the original game.
 # Collision kinds
 NONE, SOLID, HAZARD, SPECIAL = range(4)
 # Special behaviours
-SP = ['NONE', 'PAD_Y', 'PAD_P', 'PAD_B', 'ORB_Y', 'ORB_B', 'ORB_P', 'ORB_B', 'GRAV_N', 'GRAV_F',
+SP = ['NONE', 'PAD_Y', 'PAD_P', 'PAD_B', 'ORB_Y', 'ORB_P', 'ORB_B', 'GRAV_N', 'GRAV_F',
       'PORTAL_CUBE', 'PORTAL_SHIP', 'COIN', 'PORTAL_BALL', 'PORTAL_UFO', 'SIZE_MINI', 'SIZE_NORMAL',
       'PORTAL_WAVE', 'PORTAL_ROBOT', 'SPEED_0', 'SPEED_1', 'SPEED_2', 'SPEED_3', 'DUAL_ON', 'DUAL_OFF',
       'TELEPORT', 'ORB_G', 'KEY', 'TOUCH', 'PORTAL_SPIDER', 'PORTAL_SWING', 'ORB_DASH', 'ORB_DASH_G', 'ORB_SPIDER',
@@ -163,7 +163,7 @@ TRAIL_TRIGGERS = {32: 1, 33: 0}
 
 # Palette offered by the level editor, in GD's build-tab order.
 EDITOR = ['BLOCK', 'GRID_T', 'GRID_TL', 'GRID_LTR', 'GRID_LR', 'GRID_C', 'PLANK',
-          'SPIKE', 'SPIKE_SMALL', 'SPIKE_MED', 'PIT', 'PAD_Y', 'PAD_P', 'PAD_B', 'ORB_Y',
+          'SPIKE', 'SPIKE_SMALL', 'SPIKE_MED', 'PIT', 'PAD_Y', 'PAD_P', 'PAD_B', 'ORB_Y', 'ORB_B',
           'PORTAL_SHIP', 'PORTAL_CUBE', 'PORTAL_BALL', 'GRAV_F', 'GRAV_N', 'COIN', 'GRID_DECO', 'ROD1', 'ROD2',
           'ROD3', 'DSPIKES3', 'DSPIKES4', 'CHAIN', 'STAR']
 
