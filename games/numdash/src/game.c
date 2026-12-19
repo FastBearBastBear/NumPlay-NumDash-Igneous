@@ -175,9 +175,33 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
   p->coyote = 1 << 30;
   p->on_ground = true;
   p->sl_o = p->co_o = -1;
-  if (L->start_mode == MODE_SHIP) {
-    p->mode = MODE_SHIP;
-    set_bounds_for_portal(g, 150, 300);
+  /* A custom level's start mode is the mode the player actually begins
+     in, not just the label shown by the editor. Set up the same flight band
+     and mode-specific state that the corresponding portal would establish. */
+  p->mode = L->start_mode < 8 ? L->start_mode : MODE_CUBE;
+  switch (p->mode) {
+    case MODE_BALL:
+      set_bounds_for_portal(g, 150, BALL_HEIGHT);
+      p->y = p->ground_y + rest_half(p);
+      p->spin = -BALL_AIR_SPIN;
+      break;
+    case MODE_SPIDER:
+      set_bounds_for_portal(g, 150, BALL_HEIGHT);
+      p->y = p->ground_y + rest_half(p);
+      break;
+    case MODE_SHIP:
+    case MODE_UFO:
+    case MODE_WAVE:
+    case MODE_SWING:
+      set_bounds_for_portal(g, 150, 300);
+      break;
+    case MODE_CUBE:
+    case MODE_ROBOT:
+    default:
+      /* Cube and robot run in the normal open playfield. */
+      p->ground_y = 0;
+      p->ceiling_y = 999999;
+      break;
   }
   for (int c = 0; c < CH_COUNT; c++) {
     memcpy(g->ch[c].cur, L->colors[c], 3);
