@@ -171,7 +171,7 @@ size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint
   int px = 0, py = 0;
   for (unsigned i = 0; i < count; i++) {
     const LObj *o = &objs[i];
-    if (o->x < px) return 0;
+    if (o->x < px || !o->type || o->type >= OT_COUNT || (o->xf & 0xf0)) return 0;
     int dy = o->y - py;
     n = put_varint(out, n, cap, (uint32_t)(o->x - px));
     if (n) n = put_varint(out, n, cap, dy >= 0 ? (uint32_t)dy * 2 : (uint32_t)(-dy) * 2 - 1);
