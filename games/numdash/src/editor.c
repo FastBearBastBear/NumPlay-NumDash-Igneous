@@ -23,22 +23,47 @@ static SceneOpts opts;
 static bool settings_open;
 static int settings_sel, clear_armed;
 static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3")};
-static const char *const theme_names[THEME_COUNT] = {T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("VIOLET"),
-                                                              T("LIME"), T("PLUM")};
+static const char *const theme_names[THEME_COUNT] = {
+  T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("VIOLET"),
+  T("LIME"), T("PLUM"), T("ORANGE"), T("WHITE"), T("BLACK"), T("BROWN"), T("MAROON"), T("TEAL")
+};
+/* Additional custom-level background and ground pairs. The original nine
+ * themes continue to use the colours from the corresponding built-in levels. */
+static const uint8_t extra_theme_bg[6][3] = {
+  {255, 128, 0}, {235, 235, 235}, {0, 0, 0},
+  {120, 72, 40}, {128, 0, 32}, {0, 128, 128}
+};
+static const uint8_t extra_theme_g1[6][3] = {
+  {165, 70, 0}, {145, 145, 145}, {42, 42, 42},
+  {72, 42, 24}, {72, 0, 18}, {0, 72, 72}
+};
+
+static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
+  if (theme < 9) {
+    const LevelDef *d = &level_defs[theme];
+    memcpy(bg, d->bg, 3);
+    memcpy(g1, d->g1, 3);
+  } else {
+    unsigned i = (theme - 9) % 6;
+    memcpy(bg, extra_theme_bg[i], 3);
+    memcpy(g1, extra_theme_g1[i], 3);
+  }
+}
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L, 0, sizeof(*L));
-  const LevelDef *d = &level_defs[m->theme % THEME_COUNT];
+  uint8_t bg[3], g1[3];
+  theme_colors(m->theme % THEME_COUNT, bg, g1);
   L->name = slot_names[slot];
   unsigned end = n ? level_objs[n - 1].x + 300u : 0;
   if (end < 900) end = 900;
   if (end > 64000) end = 64000;
   L->end_x = (uint16_t)end;
   L->wall_x = (uint16_t)end;
-  memcpy(L->colors[CH_BG], d->bg, 3);
-  memcpy(L->colors[CH_G1], d->g1, 3);
+  memcpy(L->colors[CH_BG], bg, 3);
+  memcpy(L->colors[CH_G1], g1, 3);
   memset(L->colors[CH_LINE], 255, 3);
   memset(L->colors[CH_OBJ], 255, 3);
   L->bpm = 120;
@@ -548,7 +573,8 @@ static void settings_draw(void) {
   ui_dim(110);
   ui_window_brown(40, 44, 240, 150);
   ui_title(FONT_BIG, 160, 70, T("LEVEL SETTINGS"));
-  const LevelDef *d = &level_defs[meta.theme % THEME_COUNT];
+  uint8_t bg[3], g1[3];
+  theme_colors(meta.theme % THEME_COUNT, bg, g1);
   const char *labels[3] = {T("COLORS"), T("START MODE"), T("CLEAR LEVEL")};
   for (int i = 0; i < 3; i++) {
     int y = 98 + i * 28;
@@ -556,7 +582,7 @@ static void settings_draw(void) {
     gfx_text(FONT_SMALL, 60, y + 4, labels[i], t, b, 256);
   }
   gfx_round_rect(176, 90, 18, 16, 3, 0, 256);
-  gfx_fill(177, 91, 16, 14, rgb(d->bg[0], d->bg[1], d->bg[2]));
+  gfx_fill(177, 91, 16, 14, rgb(bg[0], bg[1], bg[2]));
   gfx_text(FONT_SMALL, 200, 102, theme_names[meta.theme % THEME_COUNT], 0xffff, 0xffff, 256);
   static const char *const start_modes[8] = {
     T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
