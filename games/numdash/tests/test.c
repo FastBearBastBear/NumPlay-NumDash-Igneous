@@ -251,6 +251,16 @@ static void test_custom(void) {
     buf[i] ^= 4;
   }
   assert(!custom_encode(a, n, &m, buf, 64));
+
+  /* NDL1 saves used one byte for the object type and remain readable. */
+  uint8_t old[20] = {0};
+  memcpy(old, "NDL1", 4);
+  old[8] = 4; old[10] = 1; old[12] = 120;
+  old[16] = 15; old[17] = 30; old[18] = OT_BLOCK; old[19] = 0;
+  uint32_t crc = nd_crc32(old + 8, sizeof(old) - 8);
+  for (int i = 0; i < 4; i++) old[4 + i] = (uint8_t)(crc >> (8 * i));
+  assert(custom_decode(old, sizeof(old), b, CUSTOM_MAX, &m2));
+  assert(m2.count == 1 && b[0].type == OT_BLOCK && b[0].x == 15 && b[0].y == 15);
 }
 
 /* Builds a save of the previous NumDash release (format NDASH003). */
