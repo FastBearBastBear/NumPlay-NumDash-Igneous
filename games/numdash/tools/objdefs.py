@@ -167,7 +167,7 @@ EDITOR = ['BLOCK', 'GRID_T', 'GRID_TL', 'GRID_LTR', 'GRID_LR', 'GRID_C', 'PLANK'
           'ORB_Y', 'ORB_P', 'ORB_B', 'ORB_GREEN', 'RED_ORB', 'TOGGLE_ORB', 'DASH_ORB', 'DASH_ORB_G', 'SPIDER_ORB',
           'PORTAL_SHIP', 'PORTAL_CUBE', 'PORTAL_BALL', 'UFO_PORTAL', 'WAVE_PORTAL', 'ROBOT_PORTAL', 'SPIDER_PORTAL', 'SWING_PORTAL', 'GRAV_F', 'GRAV_N',
           'COIN', 'GRID_DECO', 'ROD1', 'ROD2', 'ROD3', 'DSPIKES3', 'DSPIKES4', 'CHAIN', 'STAR',
-          'SIZE_NORMAL', 'SIZE_MINI']
+          'SIZE_NORMAL', 'SIZE_MINI', 'SPEED_0', 'SPEED_1', 'SPEED_2', 'SPEED_3']
 
 import math  # noqa: E402
 import objdefs_dl  # noqa: E402  (Deadlocked's objects, after the ones above)
