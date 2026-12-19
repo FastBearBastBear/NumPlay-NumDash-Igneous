@@ -236,7 +236,8 @@ static void test_custom(void) {
   unsigned n = 0, x = 15;
   for (unsigned i = 0; i < 600; i++) {
     x += (i * 7) % 3 == 0 ? 30 : 0;
-    a[n++] = (LObj){(uint16_t)x, (int16_t)(15 + (i % 9) * 30 - (i % 4 == 0 ? 13 : 0)), (uint8_t)(1 + i % (OT_LOBJ - 1)), (uint8_t)(i & 3)};
+    uint16_t type = i % 3 ? (uint16_t)(1 + i % (OT_LOBJ - 1)) : OT_WAVE_PORTAL;
+    a[n++] = (LObj){(uint16_t)x, (int16_t)(15 + (i % 9) * 30 - (i % 4 == 0 ? 13 : 0)), type, (uint8_t)(i & 3)};
   }
   CustomMeta m = {(uint16_t)n, 9000, 3, 1, true}, m2;
   size_t len = custom_encode(a, n, &m, buf, sizeof(buf));
