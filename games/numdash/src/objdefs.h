@@ -538,5 +538,5 @@ extern const ObjDef objdefs[OT_COUNT];
 extern const ObjPart objparts[];
 #define OBJ_PART(d, k) (&objparts[(d)->part0 + (k)])
 #define EDITOR_TYPES 43
-extern const uint8_t editor_types[EDITOR_TYPES];
+extern const uint16_t editor_types[EDITOR_TYPES];
 #endif
