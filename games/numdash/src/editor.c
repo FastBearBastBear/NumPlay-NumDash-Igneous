@@ -42,7 +42,7 @@ static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L->colors[CH_LINE], 255, 3);
   memset(L->colors[CH_OBJ], 255, 3);
   L->bpm = 120;
-  L->start_mode = m->flags & 1 ? MODE_SHIP : MODE_CUBE;
+  L->start_mode = (m->flags & 7) <= MODE_SWING ? (m->flags & 7) : MODE_CUBE;
   level_load_flat(L, level_objs, n);
 }
 
@@ -236,7 +236,11 @@ static void settings_tick(void) {
   if (settings_sel != 2) clear_armed = 0;
   int d = app_hit(K_RIGHT) ? 1 : app_hit(K_LEFT) ? -1 : 0;
   if (settings_sel == 0 && d) { meta.theme = (uint8_t)((meta.theme + THEME_COUNT + d) % THEME_COUNT); edited(); }
-  if (settings_sel == 1 && (d || app_accept())) { meta.flags ^= 1; edited(); }
+  if (settings_sel == 1 && (d || app_accept())) {
+    int mode = (meta.flags & 7);
+    meta.flags = (uint8_t)((meta.flags & ~7u) | ((mode + 8 + (d ? d : 1)) % 8));
+    edited();
+  }
   if (settings_sel == 2 && app_accept()) {
     if (clear_armed) {
       count = 0;
@@ -443,6 +447,23 @@ static bool keys_tick(void) {
 
 /* ------------------------------------------------------------ drawing */
 
+static const char *editor_icon_fallback(int type) {
+  switch (type) {
+    case OT_RED_PAD: return "R PAD";
+    case OT_ORB_GREEN: return "G ORB";
+    case OT_RED_ORB: return "R ORB";
+    case OT_TOGGLE_ORB: return "TOGGLE";
+    case OT_DASH_ORB: return "DASH";
+    case OT_DASH_ORB_G: return "DASH+";
+    case OT_SPIDER_ORB: return "SPIDER";
+    case OT_WAVE_PORTAL: return "WAVE";
+    case OT_ROBOT_PORTAL: return "ROBOT";
+    case OT_SPIDER_PORTAL: return "SPIDER";
+    case OT_SWING_PORTAL: return "SWING";
+    default: return NULL;
+  }
+}
+
 static void draw_type_icon(int type, int cx, int cy, int box, int rot, unsigned alpha) {
   const ObjDef *d = &objdefs[type];
   int w = 0, h = 0;
@@ -451,6 +472,21 @@ static void draw_type_icon(int type, int cx, int cy, int box, int rot, unsigned 
     if (OBJ_PART(d, k)->ctype >= CT_GLOW) continue;
     if (s->w > w) w = s->w;
     if (s->h > h) h = s->h;
+  }
+  if (!w || !h) {
+    const char *name = editor_icon_fallback(type);
+    if (name) {
+      color_t bg = type == OT_RED_PAD || type == OT_RED_ORB || type == OT_DASH_ORB_G ? rgb(180, 55, 65) :
+                   type == OT_ORB_GREEN || type == OT_DASH_ORB ? rgb(45, 145, 85) :
+                   type == OT_WAVE_PORTAL ? rgb(50, 125, 220) :
+                   type == OT_ROBOT_PORTAL ? rgb(170, 115, 55) :
+                   type == OT_SPIDER_ORB || type == OT_SPIDER_PORTAL ? rgb(125, 75, 175) :
+                   type == OT_SWING_PORTAL ? rgb(50, 155, 165) : rgb(120, 105, 145);
+      int r = box / 2;
+      gfx_round_rect(cx - r, cy - r, box, box, 4, bg, alpha);
+      gfx_text_center(FONT_SMALL, cx, cy + 3, name, 0xffff, 0xffff, alpha);
+    }
+    return;
   }
   float sc = box / (float)(w > h ? w : h);
   if (sc > 1) sc = 1;
@@ -522,7 +558,10 @@ static void settings_draw(void) {
   gfx_round_rect(176, 90, 18, 16, 3, 0, 256);
   gfx_fill(177, 91, 16, 14, rgb(d->bg[0], d->bg[1], d->bg[2]));
   gfx_text(FONT_SMALL, 200, 102, theme_names[meta.theme % THEME_COUNT], 0xffff, 0xffff, 256);
-  gfx_text(FONT_SMALL, 200, 130, meta.flags & 1 ? T("SHIP") : T("CUBE"), 0xffff, 0xffff, 256);
+  static const char *const start_modes[8] = {
+    T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
+  };
+  gfx_text(FONT_SMALL, 200, 130, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
   ui_text_button(214, 154, 90, 20, clear_armed ? T("SURE?") : T("CLEAR"), clear_armed ? BTN_PINK : BTN_GRAY, settings_sel == 2 ? 1.08f : 1);
   gfx_text_center(FONT_SMALL, 160, 186, T("LEFT RIGHT: CHANGE    BACK: CLOSE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
 }
