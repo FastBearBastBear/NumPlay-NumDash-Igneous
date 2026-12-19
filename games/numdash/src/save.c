@@ -162,7 +162,7 @@ static bool get_varint(const uint8_t *in, size_t len, size_t *pos, uint32_t *v) 
 
 size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint8_t *out, size_t cap) {
   if (cap < 16 || count > CUSTOM_MAX) return 0;
-  memcpy(out, "NDL1", 4);
+  memcpy(out, "NDL2", 4);
   wr16(out + 10, count);
   wr16(out + 12, m->end_x);
   out[14] = m->theme;
@@ -175,8 +175,9 @@ size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint
     int dy = o->y - py;
     n = put_varint(out, n, cap, (uint32_t)(o->x - px));
     if (n) n = put_varint(out, n, cap, dy >= 0 ? (uint32_t)dy * 2 : (uint32_t)(-dy) * 2 - 1);
-    if (!n || n + 2 > cap) return 0;
-    out[n++] = o->type;
+    if (!n || n + 3 > cap) return 0;
+    wr16(out + n, o->type);
+    n += 2;
     out[n++] = o->xf;
     px = o->x;
     py = o->y;
@@ -187,7 +188,8 @@ size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint
 }
 
 bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, CustomMeta *m) {
-  if (len < 16 || memcmp(in, "NDL1", 4)) return false;
+  if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4))) return false;
+  bool v2 = !memcmp(in, "NDL2", 4);
   size_t n = 16 + rd16(in + 8);
   unsigned count = rd16(in + 10);
   if (n > len || rd32(in + 4) != nd_crc32(in + 8, n - 8) || count > CUSTOM_MAX || count > cap) return false;
@@ -195,11 +197,13 @@ bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, Cust
   int x = 0, y = 0;
   for (unsigned i = 0; i < count; i++) {
     uint32_t dx, zy;
-    if (!get_varint(in, n, &pos, &dx) || !get_varint(in, n, &pos, &zy) || pos + 2 > n) return false;
+    if (!get_varint(in, n, &pos, &dx) || !get_varint(in, n, &pos, &zy) || pos + (v2 ? 3 : 2) > n) return false;
     x += (int)dx;
     y += (zy & 1) ? -(int)((zy + 1) / 2) : (int)(zy / 2);
-    uint8_t type = in[pos++], xf = in[pos++];
-    if (x > 0xffff || y < -600 || y > 3000 || !type || type >= OT_LOBJ || (xf & 0xf0)) return false;
+    uint16_t type = v2 ? (uint16_t)rd16(in + pos) : in[pos];
+    pos += v2 ? 2 : 1;
+    uint8_t xf = in[pos++];
+    if (x > 0xffff || y < -600 || y > 3000 || !type || type >= OT_COUNT || (xf & 0xf0)) return false;
     objs[i] = (LObj){(uint16_t)x, (int16_t)y, type, xf};
   }
   if (pos != n) return false;
@@ -213,8 +217,8 @@ bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, Cust
 
 /* ------------------------------------------------------------ legacy saves */
 
-static uint8_t type_for_gd(unsigned id) {
-  for (unsigned t = 1; t < OT_LOBJ; t++) if (objdefs[t].gd_id == id) return (uint8_t)t;
+static uint16_t type_for_gd(unsigned id) {
+  for (unsigned t = 1; t < OT_COUNT; t++) if (objdefs[t].gd_id == id) return (uint16_t)t;
   return 0;
 }
 
@@ -249,7 +253,7 @@ bool legacy_decode(const uint8_t *in, size_t size, Progress *p, LObj *objs, unsi
     for (unsigned j = 0; j < count; j++, n += stride) {
       if (n + stride > size) return false;
       int x = (int16_t)rd16(in + n), y = (int16_t)rd16(in + n + 2);
-      uint8_t t = type_for_gd(rd16(in + n + 4));
+      uint16_t t = type_for_gd(rd16(in + n + 4));
       if (!t || x < 0 || used >= cap) continue;
       objs[used++] = (LObj){(uint16_t)x, (int16_t)y, t, (uint8_t)(in[n + 6] & 3)};
       counts[s]++;
