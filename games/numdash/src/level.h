@@ -21,7 +21,7 @@
 
 /* Custom level object: GD units, sorted by x. xf: rotation (90 degree steps,
  * clockwise) in bits 0-1, flip x bit 2, flip y bit 3. */
-typedef struct { uint16_t x; int16_t y; uint8_t type, xf; } LObj;
+typedef struct { uint16_t x; int16_t y; uint16_t type; uint8_t xf; } LObj;
 
 /* Resident object, 12 bytes: x and y in 1/32 units (biased), a scale index
  * in the top 11 bits of xs; rotation (1024 steps, clockwise) and flips in ys. */
