@@ -101,6 +101,24 @@ static void test_physics(void) {
   memset(&L, 0, sizeof(L));
   level_load_flat(&L, objs, 0);
   L.end_x = L.wall_x = 60000;
+  /* Every editor starting mode must initialize the actual player mode.
+     Flying modes get their portal band; ball and spider use the shorter band. */
+  static const uint8_t start_modes[8] = {
+    MODE_CUBE, MODE_SHIP, MODE_BALL, MODE_UFO,
+    MODE_WAVE, MODE_ROBOT, MODE_SPIDER, MODE_SWING
+  };
+  for (unsigned mode = 0; mode < 8; mode++) {
+    L.start_mode = start_modes[mode];
+    game_start(&a, &L, false);
+    assert(a.p.mode == start_modes[mode]);
+    if (mode == MODE_BALL || mode == MODE_SPIDER)
+      assert(a.p.ceiling_y - a.p.ground_y == 240);
+    else if (mode == MODE_SHIP || mode == MODE_UFO || mode == MODE_WAVE || mode == MODE_SWING)
+      assert(a.p.ceiling_y - a.p.ground_y == 300);
+    else
+      assert(a.p.ceiling_y > 900000);
+  }
+  L.start_mode = MODE_CUBE;
   game_start(&a, &L, false);
   float peak = 0;
   for (int i = 0; i < 240; i++) {
