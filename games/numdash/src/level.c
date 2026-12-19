@@ -327,7 +327,7 @@ bool level_valid(const Level *L) {
     if (!L->flat || L->flat_count > CUSTOM_MAX) return false;
     for (unsigned i = 0; i < L->flat_count; i++) {
       const LObj *o = &L->flat[i];
-      if (!o->type || o->type >= OT_LOBJ || o->y < -600 || o->y > 3000 || (o->xf & 0xf0) || (i && o->x < L->flat[i - 1].x))
+      if (!o->type || o->type >= OT_COUNT || o->y < -600 || o->y > 3000 || (o->xf & 0xf0) || (i && o->x < L->flat[i - 1].x))
         return false;
     }
   }
