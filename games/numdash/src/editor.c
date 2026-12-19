@@ -477,6 +477,17 @@ static bool keys_tick(void) {
 
 /* ------------------------------------------------------------ drawing */
 
+/* Short labels for every object in the editor palette. The compact tiles
+ * show the sprite above its name so objects remain identifiable even when a
+ * source sprite is missing or too similar to another object. */
+static const char *const editor_icon_names[EDITOR_TYPES] = {
+  "BLOCK", "GRID T", "GRID TL", "GRID LTR", "GRID LR", "GRID C", "PLANK",
+  "SPIKE", "SM SPIKE", "MD SPIKE", "PIT", "Y PAD", "P PAD", "B PAD", "R PAD",
+  "Y ORB", "P ORB", "B ORB", "G ORB", "R ORB", "TOGGLE", "DASH", "DASH G", "SPIDER",
+  "SHIP", "CUBE", "BALL", "UFO", "WAVE", "ROBOT", "SPIDER", "SWING", "GRAV F", "GRAV N",
+  "COIN", "GRID DEC", "ROD 1", "ROD 2", "ROD 3", "D SPIKE 3", "D SPIKE 4", "CHAIN", "STAR"
+};
+
 static const char *editor_icon_fallback(int type) {
   switch (type) {
     case OT_RED_PAD: return "R PAD";
@@ -562,7 +573,8 @@ static void panel(void) {
     gfx_round_rect(bx, by, 28, 26, 4, 0, 256);
     gfx_round_rect(bx + 1, by + 1, 26, 24, 3, on ? rgb(90, 210, 60) : rgb(150, 150, 150), 256);
     gfx_round_rect(bx + 2, by + 2, 24, 22, 3, on ? rgb(60, 160, 40) : rgb(105, 105, 105), 256);
-    draw_type_icon(editor_types[idx], bx + 14, by + 13, 20, 0, 256);
+    draw_type_icon(editor_types[idx], bx + 14, by + 9, 13, 0, 256);
+    gfx_text_center(FONT_SMALL, bx + 14, by + 23, editor_icon_names[idx], 0xffff, 0xffff, 256);
   }
   ui_nav_dots(286, top + 12, PAGES, page);
   char buf[16];
