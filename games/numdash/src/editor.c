@@ -165,7 +165,7 @@ static void edited(void) {
 static void place(void) {
   int type = brush_type(), ox, oy;
   cell_offset(type, app.rotate, &ox, &oy);
-  LObj o = {(uint16_t)(app.cur_x * 30 + 15 + ox), (int16_t)(app.cur_y * 30 + 15 + oy), (uint8_t)type, (uint8_t)(app.rotate & 3)};
+  LObj o = {(uint16_t)(app.cur_x * 30 + 15 + ox), (int16_t)(app.cur_y * 30 + 15 + oy), (uint16_t)type, (uint8_t)(app.rotate & 3)};
   /* the same object in the same cell is replaced */
   int x0 = app.cur_x * 30, y0 = app.cur_y * 30;
   for (unsigned i = lower_bound(x0); i < count && level_objs[i].x < x0 + 30; i++)
