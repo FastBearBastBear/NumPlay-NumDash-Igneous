@@ -163,9 +163,10 @@ TRAIL_TRIGGERS = {32: 1, 33: 0}
 
 # Palette offered by the level editor, in GD's build-tab order.
 EDITOR = ['BLOCK', 'GRID_T', 'GRID_TL', 'GRID_LTR', 'GRID_LR', 'GRID_C', 'PLANK',
-          'SPIKE', 'SPIKE_SMALL', 'SPIKE_MED', 'PIT', 'PAD_Y', 'PAD_P', 'PAD_B', 'ORB_Y', 'ORB_B',
-          'PORTAL_SHIP', 'PORTAL_CUBE', 'PORTAL_BALL', 'GRAV_F', 'GRAV_N', 'COIN', 'GRID_DECO', 'ROD1', 'ROD2',
-          'ROD3', 'DSPIKES3', 'DSPIKES4', 'CHAIN', 'STAR']
+          'SPIKE', 'SPIKE_SMALL', 'SPIKE_MED', 'PIT', 'PAD_Y', 'PAD_P', 'PAD_B', 'PAD_R',
+          'ORB_Y', 'ORB_P', 'ORB_B', 'ORB_GREEN', 'RED_ORB', 'TOGGLE_ORB', 'DASH_ORB', 'DASH_ORB_G', 'SPIDER_ORB',
+          'PORTAL_SHIP', 'PORTAL_CUBE', 'PORTAL_BALL', 'WAVE_PORTAL', 'GRAV_F', 'GRAV_N',
+          'COIN', 'GRID_DECO', 'ROD1', 'ROD2', 'ROD3', 'DSPIKES3', 'DSPIKES4', 'CHAIN', 'STAR']
 
 import math  # noqa: E402
 import objdefs_dl  # noqa: E402  (Deadlocked's objects, after the ones above)
