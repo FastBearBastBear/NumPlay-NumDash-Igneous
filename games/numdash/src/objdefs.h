@@ -514,7 +514,7 @@ enum {
 #else
   OT_COUNT = 431,
 #endif
-  OT_LOBJ = 121    /* types an 8-bit LObj (custom level) can hold */
+  OT_LOBJ = 121    /* first object type added after the original custom-save range */
 };
 enum { HIT_NONE, HIT_SOLID, HIT_HAZARD, HIT_SPECIAL };
 enum { SHAPE_BOX, SHAPE_CIRCLE, SHAPE_SLOPE };
