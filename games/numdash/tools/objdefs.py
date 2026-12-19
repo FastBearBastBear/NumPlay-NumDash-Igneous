@@ -163,7 +163,7 @@ TRAIL_TRIGGERS = {32: 1, 33: 0}
 
 # Palette offered by the level editor, in GD's build-tab order.
 EDITOR = ['BLOCK', 'GRID_T', 'GRID_TL', 'GRID_LTR', 'GRID_LR', 'GRID_C', 'PLANK',
-          'SPIKE', 'SPIKE_SMALL', 'SPIKE_MED', 'PIT', 'PAD_Y', 'PAD_P', 'PAD_B', 'ORB_Y',
+          'SPIKE', 'SPIKE_SMALL', 'SPIKE_MED', 'PIT', 'PAD_Y', 'PAD_P', 'PAD_B', 'ORB_Y', 'ORB_B',
           'PORTAL_SHIP', 'PORTAL_CUBE', 'PORTAL_BALL', 'GRAV_F', 'GRAV_N', 'COIN', 'GRID_DECO', 'ROD1', 'ROD2',
           'ROD3', 'DSPIKES3', 'DSPIKES4', 'CHAIN', 'STAR']
 
