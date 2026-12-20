@@ -72,7 +72,7 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
     unsigned i = theme - 9;
     memcpy(bg, extra_theme_bg[i], 3);
     memcpy(g1, extra_theme_g1[i], 3);
-  } else if (theme < 63) {
+  } else if (theme < 66) {
     /* Light variants blend the corresponding original theme toward white
        by 30%, keeping them clearly lighter without washing them out. */
     unsigned base = theme - 33;
@@ -83,7 +83,7 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
     }
   } else {
     /* Dark variants blend each original theme 30% toward black. */
-    unsigned base = theme - 63;
+    unsigned base = theme - 66;
     theme_colors(base, bg, g1);
     for (int c = 0; c < 3; c++) {
       bg[c] = (uint8_t)(bg[c] * 70 / 100);
