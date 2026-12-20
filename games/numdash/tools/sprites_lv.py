@@ -684,17 +684,18 @@ def beast_jaw(top):
     return a
 
 
-def speed_portal(n, col, flip=False):
+def speed_portal(n, col, flip=False, width_scale=1.0):
     """Geometry Dash-style speed arrows with a dark lower face and bright upper face."""
     light, dark = col
     w = 22 + 13 * (n - 1)
-    a = Art(px(w + 4) + 2, px(48) + 2)
+    a = Art(px(w * width_scale + 4) + 2, px(48) + 2)
     for k in range(n):
         x0 = -w / 2 + 13 * k
         if flip:
             pts = [(x0 + 18, 22), (x0 + 8, 0), (x0 + 18, -22), (x0 + 8, -22), (x0 - 2, 0), (x0 + 8, 22)]
         else:
             pts = [(x0, 22), (x0 + 10, 0), (x0, -22), (x0 + 10, -22), (x0 + 20, 0), (x0 + 10, 22)]
+        pts = [(x * width_scale, y) for x, y in pts]
         shape = a.poly_mask(pts)
         a.paint(np.clip(stroke_mask(a, pts, 3.0), 0, 1), BLACK, 1.0)
         a.paint(shape, dark, 1.0)
@@ -959,8 +960,8 @@ def deadlocked_sprites():
     eye.paint(eye.ellipse_mask(0, 0, 5.5, 5.5), WHITE, 1.0)
     add('beast_eye', eye, 'A4')
     add('speed0', speed_portal(1, (hexc('ffdf00'), hexc('ff7800')), True), 'PAL4')
-    add('speed1', speed_portal(1, (hexc('00b8f0'), hexc('087da8'))), 'PAL4')
-    add('speed2', speed_portal(2, (hexc('50e52c'), hexc('159b08'))), 'PAL4')
+    add('speed1', speed_portal(1, (hexc('00b8f0'), hexc('087da8')), width_scale=1.12), 'PAL4')
+    add('speed2', speed_portal(2, (hexc('50e52c'), hexc('159b08')), width_scale=1.12), 'PAL4')
     add('speed3', speed_portal(3, (hexc('ff79e5'), hexc('c92ab4'))), 'PAL4')
     add('speed4', speed_portal(4, (hexc('f51d1d'), hexc('b50000'))), 'PAL4')
     for st in ('wave', 'robot', 'dual', 'single', 'tele', 'tele_exit'):
