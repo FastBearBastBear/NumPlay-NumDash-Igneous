@@ -26,21 +26,26 @@ static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVE
 static const char *const theme_names[THEME_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("VIOLET"),
   T("LIME"), T("PLUM"), T("ORANGE"), T("WHITE"), T("BLACK"), T("BROWN"), T("MAROON"), T("TEAL"),
-  T("GRAY"), T("YELLOW"), T("LIGHT BLUE"), T("DARK YELLOW"), T("RUBY"), T("INDIGO")
+  T("GRAY"), T("YELLOW"), T("LIGHT BLUE"), T("DARK YELLOW"), T("RUBY"), T("INDIGO"),
+  T("SCARLET"), T("VIOLET"), T("MINT"), T("GOLD"), T("LIGHT GRAY")
 };
 /* Additional custom-level background and ground pairs. The original nine
  * themes continue to use the colours from the corresponding built-in levels. */
-static const uint8_t extra_theme_bg[12][3] = {
+static const uint8_t extra_theme_bg[17][3] = {
   {255, 128, 0}, {235, 235, 235}, {0, 0, 0},
   {120, 72, 40}, {128, 0, 32}, {0, 128, 128},
   {112, 116, 126}, {255, 210, 0}, {105, 190, 255},
-  {190, 140, 0}, {190, 35, 75}, {75, 55, 160}
+  {190, 140, 0}, {190, 35, 75}, {75, 55, 160},
+  {235, 70, 25}, {105, 65, 190}, {90, 210, 165},
+  {230, 155, 25}, {190, 195, 205}
 };
-static const uint8_t extra_theme_g1[12][3] = {
+static const uint8_t extra_theme_g1[17][3] = {
   {165, 70, 0}, {145, 145, 145}, {42, 42, 42},
   {72, 42, 24}, {72, 0, 18}, {0, 72, 72},
   {55, 58, 68}, {175, 135, 0}, {40, 105, 170},
-  {105, 75, 0}, {100, 15, 40}, {35, 25, 85}
+  {105, 75, 0}, {100, 15, 40}, {35, 25, 85},
+  {115, 30, 8}, {45, 25, 95}, {35, 115, 85},
+  {125, 75, 8}, {95, 100, 110}
 };
 
 static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
