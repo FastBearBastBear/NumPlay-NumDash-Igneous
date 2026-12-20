@@ -305,7 +305,7 @@ static void garage_draw(void) {
     int x = 24 + i * 38;
     scene_draw_player_icon(icon_modes[i], x, 66, 0, 0.9f,
                            app_p1(), app_p2(), false, 256);
-    gfx_text_center(FONT_TINY, x, 91, icon_labels[i],
+    gfx_text_center(FONT_SMALL, x, 91, icon_labels[i],
                     rgb(255, 255, 255), rgb(255, 255, 255), 36);
   }
   ui_text_button(118, 108, 84, 22, T("COLOR 1"), app.garage_tab == 0 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 0 ? 1.08f : 1);
