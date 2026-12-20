@@ -151,6 +151,14 @@ static const char *theme_label(unsigned theme) {
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+/* Editor order: Normal, Fast, Faster, Fastest, Slow. The stored values
+   remain compatible with existing custom levels. */
+static const uint8_t start_speed_order[5] = {1, 2, 3, 4, 0};
+static unsigned start_speed_position(unsigned speed) {
+  for (unsigned i = 0; i < 5; i++) if (start_speed_order[i] == speed) return i;
+  return 0;
+}
+
 static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L, 0, sizeof(*L));
   uint8_t bg[3], g1[3];
@@ -184,6 +192,8 @@ bool editor_load_slot(int slot, Level *L) {
     else m = custom_meta[slot];
     meta = m;
     if (meta.theme >= THEME_COUNT) meta.theme = 0;
+    /* New custom levels begin at Normal speed; existing saved settings stay intact. */
+    if (!meta.exists) meta.flags = (uint8_t)((meta.flags & 0x1f) | (1u << 5));
   }
   fill_level(L, slot, &meta, count);
   return level_valid(L) || count == 0;
@@ -441,9 +451,9 @@ static void settings_tick(void) {
     edited();
   }
   if (settings_sel == 4 && (d || app_accept())) {
-    unsigned speed = (meta.flags >> 5) & 7;
+    unsigned speed = start_speed_position((meta.flags >> 5) & 7);
     speed = (speed + (d ? (d > 0 ? 1 : 4) : 1)) % 5;
-    meta.flags = (uint8_t)((meta.flags & 0x1f) | (speed << 5));
+    meta.flags = (uint8_t)((meta.flags & 0x1f) | (start_speed_order[speed] << 5));
     edited();
   }
   if (settings_sel == 5 && app_accept()) {
@@ -796,7 +806,7 @@ static void settings_draw(void) {
   static const char *const start_modes[8] = {
     T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
   };
-  static const char *const speeds[5] = {T("SLOW"), T("NORMAL"), T("FAST"), T("FASTER"), T("FASTEST 1.6X")};
+  static const char *const speeds[5] = {T("NORMAL"), T("FAST"), T("FASTER"), T("FASTEST 1.6X"), T("SLOW")};
   for (int i = 0; i < 6; i++) {
     int y = 62 + i * 25;
     color_t t = settings_sel == i ? GOLD_TOP : 0xffff, b = settings_sel == i ? GOLD_BOTTOM : 0xffff;
@@ -808,7 +818,7 @@ static void settings_draw(void) {
   gfx_text(FONT_SMALL, 180, 91, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 116, (meta.flags & (1u << 3)) ? T("MINI") : T("NORMAL"), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 141, (meta.flags & (1u << 4)) ? T("ON") : T("OFF"), 0xffff, 0xffff, 256);
-  gfx_text(FONT_SMALL, 180, 166, speeds[(meta.flags >> 5) <= 4 ? (meta.flags >> 5) : 1], 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 166, speeds[start_speed_position((meta.flags >> 5) & 7)], 0xffff, 0xffff, 256);
   ui_text_button(198, 184, 90, 20, clear_armed ? T("SURE?") : T("CLEAR"), clear_armed ? BTN_PINK : BTN_GRAY, settings_sel == 5 ? 1.08f : 1);
   gfx_text_center(FONT_SMALL, 160, 216, T("LEFT RIGHT: CHANGE    BACK: CLOSE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
 }
