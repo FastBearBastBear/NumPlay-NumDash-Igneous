@@ -33,7 +33,6 @@ void progress_defaults(Progress *p) {
 
 /* numdash.nds remains compatible with the original three custom slots. The
    two added slots' statistics live in a separate fixed-size numdash.ndc record. */
-#define PROGRESS_CUSTOM_SLOTS 3
 #define CUSTOM_EXTRA_BYTES 40
 static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
   memset(out, 0, CUSTOM_EXTRA_BYTES);
