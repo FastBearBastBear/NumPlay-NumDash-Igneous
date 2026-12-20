@@ -443,7 +443,6 @@ static void settings_tick(void) {
   if (settings_sel == 0 && app_accept()) {
     animated_colors = !animated_colors;
     unsigned first = animated_colors ? THEME_STATIC_COUNT : 0;
-    unsigned limit = animated_colors ? THEME_COUNT - THEME_STATIC_COUNT : THEME_STATIC_COUNT;
     if ((animated_colors && meta.theme < THEME_STATIC_COUNT) ||
         (!animated_colors && meta.theme >= THEME_STATIC_COUNT)) {
       meta.theme = (uint16_t)first;
