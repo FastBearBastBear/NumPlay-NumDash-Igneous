@@ -94,7 +94,6 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
 /* Animated theme entries follow the 99 existing static themes.
  * Family entries: 33 colours x four transition speeds. Custom sequences
  * follow: BlueBlackRed, Shock, BlueRed, GreenElectric, Rainbow. */
-static const uint8_t anim_seconds[4] = {7, 4, 2, 1};
 static const uint8_t special_seq[5][9] = {
   {0, 11, 3}, {2, 11, 32}, {0, 3}, {2, 32}, {3, 9, 16, 2, 17, 0, 6, 1}
 };
