@@ -23,7 +23,7 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Regenerate NumDash levels and object assets
-        run: make -C games/numdash levels
+        run: make -C games/numdash levels assets
 
       - name: Build NumDash only
         run: make -C games/numdash build
@@ -41,7 +41,7 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Regenerate NumDash levels and object assets
-        run: make -C games/numdash levels
+        run: make -C games/numdash levels assets
 
       - name: Test NumDash
         run: make -C games/numdash test
