@@ -24,28 +24,33 @@ static bool settings_open;
 static int settings_sel, clear_armed;
 static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3")};
 static const char *const theme_names[THEME_COUNT] = {
-  T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("VIOLET"),
+  T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
   T("LIME"), T("PLUM"), T("ORANGE"), T("WHITE"), T("BLACK"), T("BROWN"), T("MAROON"), T("TEAL"),
   T("GRAY"), T("YELLOW"), T("LIGHT BLUE"), T("DARK YELLOW"), T("RUBY"), T("INDIGO"),
-  T("SCARLET"), T("VIOLET"), T("MINT"), T("GOLD"), T("LIGHT GRAY")
+  T("SCARLET"), T("VIOLET"), T("MINT"), T("GOLD"), T("LIGHT GRAY"), T("DARK GRAY"), T("MAGENTA"),
+  T("LIGHT BLUE"), T("LIGHT PINK"), T("LIGHT GREEN"), T("LIGHT RED"), T("LIGHT OCEAN"), T("LIGHT PURPLE"),
+  T("LIGHT CLASSIC VIOLET"), T("LIGHT LIME"), T("LIGHT PLUM"), T("LIGHT ORANGE"), T("LIGHT WHITE"),
+  T("LIGHT BLACK"), T("LIGHT BROWN"), T("LIGHT MAROON"), T("LIGHT TEAL"), T("LIGHT GRAY"), T("LIGHT YELLOW"),
+  T("PALE BLUE"), T("PALE DARK YELLOW"), T("LIGHT RUBY"), T("LIGHT INDIGO"), T("LIGHT SCARLET"),
+  T("LIGHT VIOLET"), T("LIGHT MINT"), T("LIGHT GOLD"), T("PALE LIGHT GRAY"), T("PALE DARK GRAY"), T("LIGHT MAGENTA")
 };
 /* Additional custom-level background and ground pairs. The original nine
  * themes continue to use the colours from the corresponding built-in levels. */
-static const uint8_t extra_theme_bg[17][3] = {
+static const uint8_t extra_theme_bg[19][3] = {
   {255, 128, 0}, {235, 235, 235}, {0, 0, 0},
   {120, 72, 40}, {128, 0, 32}, {0, 128, 128},
   {112, 116, 126}, {255, 210, 0}, {105, 190, 255},
   {190, 140, 0}, {190, 35, 75}, {75, 55, 160},
   {235, 70, 25}, {105, 65, 190}, {90, 210, 165},
-  {230, 155, 25}, {190, 195, 205}
+  {230, 155, 25}, {190, 195, 205}, {65, 70, 82}, {220, 35, 190}
 };
-static const uint8_t extra_theme_g1[17][3] = {
+static const uint8_t extra_theme_g1[19][3] = {
   {165, 70, 0}, {145, 145, 145}, {42, 42, 42},
   {72, 42, 24}, {72, 0, 18}, {0, 72, 72},
   {55, 58, 68}, {175, 135, 0}, {40, 105, 170},
   {105, 75, 0}, {100, 15, 40}, {35, 25, 85},
   {115, 30, 8}, {45, 25, 95}, {35, 115, 85},
-  {125, 75, 8}, {95, 100, 110}
+  {125, 75, 8}, {95, 100, 110}, {28, 30, 38}, {105, 12, 92}
 };
 
 static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
@@ -53,13 +58,21 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
     const LevelDef *d = &level_defs[theme];
     memcpy(bg, d->bg, 3);
     memcpy(g1, d->g1, 3);
-  } else {
+  } else if (theme < 28) {
     unsigned i = theme - 9;
     memcpy(bg, extra_theme_bg[i], 3);
     memcpy(g1, extra_theme_g1[i], 3);
+  } else {
+    /* Light variants blend the corresponding original theme toward white.
+       This keeps each variant related to, but visibly lighter than, its base. */
+    unsigned base = theme - 28;
+    theme_colors(base, bg, g1);
+    for (int c = 0; c < 3; c++) {
+      bg[c] = (uint8_t)(bg[c] + (255 - bg[c]) * 45 / 100);
+      g1[c] = (uint8_t)(g1[c] + (255 - g1[c]) * 45 / 100);
+    }
   }
 }
-
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
