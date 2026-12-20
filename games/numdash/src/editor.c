@@ -146,7 +146,8 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L, 0, sizeof(*L));
   uint8_t bg[3], g1[3];
-  theme_colors(m->theme < THEME_STATIC_COUNT ? m->theme : 0, bg, g1);
+  unsigned theme = m->theme < THEME_COUNT ? m->theme : 0;
+  theme_colors(theme < THEME_STATIC_COUNT ? theme : 0, bg, g1);
   L->name = slot_names[slot];
   unsigned end = n ? level_objs[n - 1].x + 300u : 0;
   if (end < 900) end = 900;
@@ -155,7 +156,7 @@ static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   L->wall_x = (uint16_t)end;
   memcpy(L->colors[CH_BG], bg, 3);
   memcpy(L->colors[CH_G1], g1, 3);
-  if (m->theme >= THEME_STATIC_COUNT) theme_animation(L, m->theme);
+  if (theme >= THEME_STATIC_COUNT) theme_animation(L, theme);
   memset(L->colors[CH_LINE], 255, 3);
   memset(L->colors[CH_OBJ], 255, 3);
   L->bpm = 120;
@@ -171,6 +172,7 @@ bool editor_load_slot(int slot, Level *L) {
     if (save_read_custom(slot, level_objs, CUSTOM_MAX, &m)) count = m.count;
     else m = custom_meta[slot];
     meta = m;
+    if (meta.theme >= THEME_COUNT) meta.theme = 0;
   }
   fill_level(L, slot, &meta, count);
   return level_valid(L) || count == 0;
@@ -683,9 +685,10 @@ static void settings_draw(void) {
   ui_window_brown(40, 44, 240, 150);
   ui_title(FONT_BIG, 160, 70, T("LEVEL SETTINGS"));
   uint8_t bg[3], g1[3];
-  theme_colors(meta.theme < THEME_STATIC_COUNT ? meta.theme : 0, bg, g1);
-  if (meta.theme >= THEME_STATIC_COUNT) {
-    Level preview; memset(&preview, 0, sizeof(preview)); theme_animation(&preview, meta.theme);
+  unsigned theme = meta.theme < THEME_COUNT ? meta.theme : 0;
+  theme_colors(theme < THEME_STATIC_COUNT ? theme : 0, bg, g1);
+  if (theme >= THEME_STATIC_COUNT) {
+    Level preview; memset(&preview, 0, sizeof(preview)); theme_animation(&preview, theme);
     memcpy(bg, preview.colors[CH_BG], 3); memcpy(g1, preview.colors[CH_G1], 3);
   }
   const char *labels[3] = {T("COLORS"), T("START MODE"), T("CLEAR LEVEL")};
@@ -696,7 +699,7 @@ static void settings_draw(void) {
   }
   gfx_round_rect(176, 90, 18, 16, 3, 0, 256);
   gfx_fill(177, 91, 16, 14, rgb(bg[0], bg[1], bg[2]));
-  gfx_text(FONT_SMALL, 200, 102, theme_label(meta.theme), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 200, 102, theme_label(theme), 0xffff, 0xffff, 256);
   static const char *const start_modes[8] = {
     T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
   };
