@@ -20,6 +20,7 @@ static float respawn_t;
 static int respawn_phase;          /* counts hide/show half cycles left */
 static float death_len;
 static uint16_t jumps_counted;
+static bool wait_for_jump_release;
 
 /* level complete */
 typedef struct { float delay, dur, h, alpha, angle; } Ray;
@@ -104,6 +105,7 @@ bool play_start(int level, bool practice, bool testing) {
   app.session_ticks = 0;
   app.checkpoint_count = 0;
   app.paused = false;
+  wait_for_jump_release = false;
   app.end_menu = false;
   popup = POP_NONE;
   shake_t = 0;
@@ -208,6 +210,7 @@ static void on_complete(void) {
 }
 
 static void restart_session(void) {
+  wait_for_jump_release = true;
   app.attempt = 0;
   app.session_jumps = 0;
   app.session_ticks = 0;
@@ -226,6 +229,7 @@ static void pause_tick(void) {
   if (!app_accept()) return;
   switch (app.sel) {
     case PAUSE_PRACTICE:
+      wait_for_jump_release = true;
       flush_jumps();
       app.practice = !app.practice;
       app.checkpoint_count = 0;
@@ -235,6 +239,7 @@ static void pause_tick(void) {
     case PAUSE_RESUME: app.paused = false; break;
     case PAUSE_MENU: leave_level(); break;
     default:
+      wait_for_jump_release = true;
       flush_jumps();
       app.paused = false;
       begin_attempt(false);
@@ -269,7 +274,9 @@ void play_tick(void) {
     if (app_hit(K_CHECK)) place_checkpoint();
     if (app_hit(K_ERASE) && app.checkpoint_count) app.checkpoint_count--;
   }
-  bool hold = (app.keys & (K_OK | K_EXE | K_UP)) != 0;
+  uint32_t jump_keys = app.keys & (K_OK | K_EXE | K_UP);
+  if (wait_for_jump_release && !jump_keys) wait_for_jump_release = false;
+  bool hold = !wait_for_jump_release && jump_keys != 0;
   game_step(g, hold);
   app.session_ticks++;
   if (g->dead) {
