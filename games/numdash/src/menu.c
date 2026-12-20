@@ -125,8 +125,8 @@ static void main_draw(void) {
 
 /* ------------------------------------------------------------ popups */
 
-static const char *const option_names[6] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE")};
-static const uint8_t option_bits[6] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE};
+static const char *const option_names[7] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI")};
+static const uint8_t option_bits[7] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE, OPT_CHERRI};
 
 static void popup_tick(void) {
   if (app_hit(K_BACK)) {
@@ -135,8 +135,8 @@ static void popup_tick(void) {
     return;
   }
   if (popup == POP_SETTINGS) {
-    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, 6);
-    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 6);
+    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, 7);
+    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 7);
     if (app_accept() || app_hit(K_LEFT | K_RIGHT)) progress.options ^= option_bits[popup_sel];
   } else if (popup == POP_HELP) {
     if (app_hit(K_LEFT | K_RIGHT)) help_page ^= 1;
@@ -164,8 +164,8 @@ static void popup_draw(void) {
   if (s < 0.85f) return;
   if (popup == POP_SETTINGS) {
     ui_title(FONT_BIG, 160, 44, T("SETTINGS"));
-    for (int i = 0; i < 6; i++) {
-      int y = 66 + i * 23;
+    for (int i = 0; i < 7; i++) {
+      int y = 64 + i * 18;
       bool on = (progress.options & option_bits[i]) != 0, focus = popup_sel == i;
       ui_checkbox(92, y, on, focus ? 1.15f + 0.03f * sinf(app.t * 6) : 1.0f);
       gfx_text(FONT_SMALL, 108, y + 4, option_names[i], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
