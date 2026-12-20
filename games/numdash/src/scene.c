@@ -744,6 +744,23 @@ static bool icon_air;
 
 void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale, color_t p1, color_t p2, bool upside, unsigned alpha) {
   int x16 = (int)(cx * 16), y16 = (int)(cy * 16), a16 = (int)(rot * 16);
+  /* Cherri artwork is full-colour and deliberately bypasses player tinting. */
+  if (p1 == rgb(255, 255, 0) && p2 == rgb(255, 0, 125)) {
+    int cherri = -1;
+    switch (mode) {
+      case MODE_CUBE: cherri = SPR_CHERRI_CUBE98; break;
+      case MODE_SHIP: cherri = SPR_CHERRI_SHIP47; break;
+      case MODE_BALL: cherri = SPR_CHERRI_BALL1; break;
+      case MODE_UFO: cherri = SPR_CHERRI_UFO37; break;
+      case MODE_WAVE: cherri = SPR_CHERRI_WAVE17; break;
+      case MODE_SWING: cherri = SPR_CHERRI_SWING41; break;
+      default: break;
+    }
+    if (cherri >= 0) {
+      gfx_sprite_ex(cherri, x16, y16, a16, (int)(256 * scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
+      return;
+    }
+  }
   if (mode == MODE_SHIP || mode == MODE_UFO) {
     bool ship = mode == MODE_SHIP;
     float r = rot * 3.14159265f / 180.f, s = upside ? -1.f : 1.f;
