@@ -745,7 +745,8 @@ static bool icon_air;
 void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale, color_t p1, color_t p2, bool upside, unsigned alpha) {
   int x16 = (int)(cx * 16), y16 = (int)(cy * 16), a16 = (int)(rot * 16);
   /* Cherri artwork is full-colour and deliberately bypasses player tinting. */
-  if (p1 == rgb(255, 255, 0) && p2 == rgb(255, 0, 125)) {
+  if ((p1 == rgb(255, 255, 0) && p2 == rgb(255, 0, 125)) ||
+      (p1 == rgb(255, 0, 125) && p2 == rgb(255, 255, 0))) {
     int cherri = -1;
     switch (mode) {
       case MODE_CUBE: cherri = SPR_CHERRI_CUBE98; break;
