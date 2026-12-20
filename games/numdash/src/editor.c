@@ -894,14 +894,28 @@ void editor_draw(void) {
 void creator_tick(void) {
   if (keys_tick()) return;
   if (app_hit(K_BACK)) { app_go(SCR_MENU); return; }
-  /* row -1: the Editor keys button above the levels */
-  if (app_hit(K_UP)) app.row = app.row < 0 ? CUSTOM_SLOTS - 1 : app.row - 1;
-  if (app_hit(K_DOWN)) app.row = app.row == CUSTOM_SLOTS - 1 ? -1 : app.row + 1;
+  /* The level list is two 2x4 layers: EDIT and PLAY. Left/right move
+     between columns; pressing outward at either edge changes layers. */
   if (app.row < 0) {
+    if (app_hit(K_DOWN)) app.row = 0;
     if (app_accept()) keys_open = true;
     return;
   }
-  if (app_hit(K_LEFT | K_RIGHT)) app.sel ^= 1;
+  if (app_hit(K_UP)) {
+    if (app.row % 4 == 0) app.row = -1;
+    else app.row--;
+  }
+  if (app_hit(K_DOWN)) {
+    if (app.row >= 0) app.row = app.row % 4 == 3 ? app.row - 3 : app.row + 1;
+  }
+  if (app_hit(K_LEFT)) {
+    if (app.row >= 4) app.row -= 4;
+    else app.sel ^= 1;
+  }
+  if (app_hit(K_RIGHT)) {
+    if (app.row < 4) app.row += 4;
+    else app.sel ^= 1;
+  }
   if (app_accept()) {
     app.slot = app.row;
     if (app.sel == 0) {
@@ -952,7 +966,7 @@ void creator_draw(void) {
   }
   gfx_round_rect(8, 220, 304, 8, 3, 0, 256);
   gfx_vgrad(10, 221, 300, 5, rgb(190, 242, 72), rgb(80, 150, 30));
-  gfx_text_center(FONT_SMALL, 160, 242, T("UP DOWN: LEVEL    LEFT RIGHT: EDIT / PLAY"), 0xffff, 0xffff, 256);
+  gfx_text_center(FONT_SMALL, 160, 242, T("ARROWS: MOVE / SWITCH LAYER    OK: SELECT"), 0xffff, 0xffff, 256);
   ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 ? BTN_GREEN : BTN_GRAY, app.row < 0 ? 1.12f : 1);
   if (keys_open) keys_draw();
 }
