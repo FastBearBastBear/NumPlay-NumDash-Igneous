@@ -943,13 +943,18 @@ static void special(Game *g, unsigned i, const RObj *o, bool hold, float ox, flo
       }
       set_used(g, i);
       break;
-    case SP_SPEED_0: case SP_SPEED_1: case SP_SPEED_2: case SP_SPEED_3:
+    case SP_SPEED_0: case SP_SPEED_1: case SP_SPEED_2: case SP_SPEED_3: case SP_SPEED_4:
       if (used) break;
-      p->speed = (uint8_t)(d->special - SP_SPEED_0);
-      g->speed_scale = 1.0f;
+      if (d->special == SP_SPEED_4) {
+        p->speed = SPEED_FASTER;
+        g->speed_scale = 1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
+      } else {
+        p->speed = (uint8_t)(d->special - SP_SPEED_0);
+        g->speed_scale = 1.0f;
+      }
       if (g->dual) g->p2.speed = p->speed;
       set_used(g, i);
-      trig_log(g, LOG_SPEED, p->speed, 0);
+      trig_log(g, LOG_SPEED, d->special == SP_SPEED_4 ? 4 : p->speed, 0);
       fx(g, FX_SPEED, p->speed, (int)i, ox, oy);
       break;
     case SP_DUAL_ON:
@@ -2023,7 +2028,15 @@ static void trig_rebuild(Game *g, uint32_t ticks) {
     g->tick = t;
     for (; li < n && g->log[li].tick <= t; li++) {
       const LogEntry *e = &g->log[li];
-      if (e->kind == LOG_SPEED) { sp = e->arg & 3; g->speed_scale = 1.0f; }
+      if (e->kind == LOG_SPEED) {
+        if (e->arg == 4) {
+          sp = SPEED_FASTER;
+          g->speed_scale = 1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
+        } else {
+          sp = e->arg & 3;
+          g->speed_scale = 1.0f;
+        }
+      }
       else if (e->kind == LOG_TOUCH) trig_touch(g, e->arg);
       else if (e->kind == LOG_TAP) trig_tap(g);
       else if (e->kind == LOG_TOGGLE) trig_toggle_ring(g, (unsigned)e->val);
