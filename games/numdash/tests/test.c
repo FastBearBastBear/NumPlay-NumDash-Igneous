@@ -133,6 +133,7 @@ static void test_physics(void) {
   L.start_speed = 1;
   game_start(&a, &L, false);
   assert(a.p.mini && a.dual && a.p2.second && a.p2.upside);
+  assert(fabsf(a.p.y - 9.0f) < 0.01f);
   assert(fabsf(a.time_mod - 2.0f) < 0.001f);
   L.start_mini = L.start_dual = 0;
   static const float start_speed_scales[4] = {1.0f, 2.0f, 3.0f, 0.5f};
