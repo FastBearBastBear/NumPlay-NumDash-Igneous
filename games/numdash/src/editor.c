@@ -73,9 +73,6 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
     memcpy(bg, extra_theme_bg[i], 3);
     memcpy(g1, extra_theme_g1[i], 3);
   } else if (theme < 63) {
-    unsigned i = theme - 9;
-    memcpy(bg, extra_theme_bg[i], 3);
-    memcpy(g1, extra_theme_g1[i], 3);
     /* Light variants blend the corresponding original theme toward white
        by 30%, keeping them clearly lighter without washing them out. */
     unsigned base = theme - 33;
