@@ -91,12 +91,63 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
     }
   }
 }
+/* Animated theme entries follow the 99 existing static themes.
+ * Family entries: 33 colours x four transition speeds. Custom sequences
+ * follow: BlueBlackRed, Shock, BlueRed, GreenElectric, Rainbow. */
+static const uint8_t anim_seconds[4] = {7, 4, 2, 1};
+static const uint8_t special_seq[5][9] = {
+  {0, 11, 3}, {2, 11, 32}, {0, 3}, {2, 32}, {3, 9, 16, 2, 17, 0, 6, 1}
+};
+static const uint8_t special_len[5] = {3, 3, 2, 2, 8};
+static const char *const special_names[5] = {
+  "BLUEBLACKRED", "SHOCK", "BLUERED", "GREENELECTRIC", "RAINBOW"
+};
+
+static void theme_animation(Level *L, unsigned theme) {
+  unsigned family = 0, speed = 0, seq = 0;
+  if (theme < THEME_STATIC_COUNT) return;
+  L->anim_speed = 0;
+  if (theme < THEME_STATIC_COUNT + THEME_FAMILY_ANIM_COUNT) {
+    unsigned k = theme - THEME_STATIC_COUNT;
+    family = k / 4; speed = k % 4;
+    L->anim_count = 3;
+    theme_colors(family, L->anim_bg[0], L->anim_g1[0]);
+    theme_colors(family + 33, L->anim_bg[1], L->anim_g1[1]);
+    theme_colors(family + 66, L->anim_bg[2], L->anim_g1[2]);
+  } else {
+    unsigned k = theme - THEME_STATIC_COUNT - THEME_FAMILY_ANIM_COUNT;
+    seq = k / 4; speed = k % 4;
+    L->anim_count = special_len[seq];
+    for (unsigned i = 0; i < L->anim_count; i++)
+      theme_colors(special_seq[seq][i], L->anim_bg[i], L->anim_g1[i]);
+  }
+  L->anim_speed = (uint8_t)speed;
+  memcpy(L->colors[CH_BG], L->anim_bg[0], 3);
+  memcpy(L->colors[CH_G1], L->anim_g1[0], 3);
+}
+
+static const char *theme_label(unsigned theme) {
+  static char label[40];
+  static const char *const speeds[4] = {"SLOW", "MODERATE", "FAST", "FASTER"};
+  if (theme < THEME_STATIC_COUNT) return theme_names[theme];
+  if (theme < THEME_STATIC_COUNT + THEME_FAMILY_ANIM_COUNT) {
+    unsigned k = theme - THEME_STATIC_COUNT;
+    strcpy(label, theme_names[k / 4]);
+    strcat(label, " "); strcat(label, speeds[k % 4]);
+    return label;
+  }
+  unsigned k = theme - THEME_STATIC_COUNT - THEME_FAMILY_ANIM_COUNT;
+  strcpy(label, special_names[k / 4]);
+  strcat(label, " "); strcat(label, speeds[k % 4]);
+  return label;
+}
+
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L, 0, sizeof(*L));
   uint8_t bg[3], g1[3];
-  theme_colors(m->theme % THEME_COUNT, bg, g1);
+  theme_colors(m->theme < THEME_STATIC_COUNT ? m->theme : 0, bg, g1);
   L->name = slot_names[slot];
   unsigned end = n ? level_objs[n - 1].x + 300u : 0;
   if (end < 900) end = 900;
@@ -105,6 +156,7 @@ static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   L->wall_x = (uint16_t)end;
   memcpy(L->colors[CH_BG], bg, 3);
   memcpy(L->colors[CH_G1], g1, 3);
+  if (m->theme >= THEME_STATIC_COUNT) theme_animation(L, m->theme);
   memset(L->colors[CH_LINE], 255, 3);
   memset(L->colors[CH_OBJ], 255, 3);
   L->bpm = 120;
@@ -301,7 +353,7 @@ static void settings_tick(void) {
   if (app_hit(K_DOWN)) settings_sel = (settings_sel + 1) % 3;
   if (settings_sel != 2) clear_armed = 0;
   int d = app_hit(K_RIGHT) ? 1 : app_hit(K_LEFT) ? -1 : 0;
-  if (settings_sel == 0 && d) { meta.theme = (uint8_t)((meta.theme + THEME_COUNT + d) % THEME_COUNT); edited(); }
+  if (settings_sel == 0 && d) { meta.theme = (uint8_t)((meta.theme + THEME_COUNT + d) % THEME_COUNT); fill_level(&edit_level, app.slot, &meta, count); edited(); }
   if (settings_sel == 1 && (d || app_accept())) {
     int mode = (meta.flags & 7);
     meta.flags = (uint8_t)((meta.flags & ~7u) | ((mode + 8 + (d ? d : 1)) % 8));
@@ -632,7 +684,11 @@ static void settings_draw(void) {
   ui_window_brown(40, 44, 240, 150);
   ui_title(FONT_BIG, 160, 70, T("LEVEL SETTINGS"));
   uint8_t bg[3], g1[3];
-  theme_colors(meta.theme % THEME_COUNT, bg, g1);
+  theme_colors(meta.theme < THEME_STATIC_COUNT ? meta.theme : 0, bg, g1);
+  if (meta.theme >= THEME_STATIC_COUNT) {
+    Level preview; memset(&preview, 0, sizeof(preview)); theme_animation(&preview, meta.theme);
+    memcpy(bg, preview.colors[CH_BG], 3); memcpy(g1, preview.colors[CH_G1], 3);
+  }
   const char *labels[3] = {T("COLORS"), T("START MODE"), T("CLEAR LEVEL")};
   for (int i = 0; i < 3; i++) {
     int y = 98 + i * 28;
@@ -641,7 +697,7 @@ static void settings_draw(void) {
   }
   gfx_round_rect(176, 90, 18, 16, 3, 0, 256);
   gfx_fill(177, 91, 16, 14, rgb(bg[0], bg[1], bg[2]));
-  gfx_text(FONT_SMALL, 200, 102, theme_names[meta.theme % THEME_COUNT], 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 200, 102, theme_label(meta.theme), 0xffff, 0xffff, 256);
   static const char *const start_modes[8] = {
     T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
   };
