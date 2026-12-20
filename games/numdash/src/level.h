@@ -15,7 +15,7 @@
 #endif
 #define THEME_STATIC_COUNT 99
 #define THEME_FAMILY_ANIM_COUNT (33 * 5)
-#define THEME_SPECIAL_ANIM_COUNT (8 * 5)
+#define THEME_SPECIAL_ANIM_COUNT (10 * 5)
 #define THEME_COUNT (THEME_STATIC_COUNT + THEME_FAMILY_ANIM_COUNT + THEME_SPECIAL_ANIM_COUNT)
 #define WIN_CAP 2400           /* objects resident at once (leveldata.c checks it) */
 #define WIN_CHUNKS 24
@@ -135,7 +135,7 @@ typedef struct Level {
   uint32_t count;           /* objects in the whole level */
   uint8_t colors[CH_COUNT][3];
   /* Custom animated backgrounds: up to nine RGB steps, interpolated in scene.c. */
-  uint8_t anim_bg[9][3], anim_g1[9][3], anim_count, anim_speed;
+  uint8_t anim_bg[17][3], anim_g1[17][3], anim_count, anim_speed;
   uint8_t bpm, start_mode, difficulty, stars;
   uint8_t start_mini, start_dual, start_speed;
   uint32_t coin_obj[3];     /* object indices of the secret coins, in order */
