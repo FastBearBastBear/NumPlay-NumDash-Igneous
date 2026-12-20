@@ -894,28 +894,29 @@ void editor_draw(void) {
 void creator_tick(void) {
   if (keys_tick()) return;
   if (app_hit(K_BACK)) { app_go(SCR_MENU); return; }
-  /* The level list is two 2x4 layers: EDIT and PLAY. Left/right move
-     between columns; pressing outward at either edge changes layers. */
+
+  /* Each slot has two vertical sublayers: EDIT, then PLAY. Up/down
+     advances one sublayer at a time; left/right changes columns while
+     preserving the selected row and sublayer. */
   if (app.row < 0) {
-    if (app_hit(K_DOWN)) app.row = 0;
+    if (app_hit(K_DOWN)) { app.row = 0; app.sel = 0; }
+    else if (app_hit(K_UP)) { app.row = 3; app.sel = 1; }
     if (app_accept()) keys_open = true;
     return;
   }
+
   if (app_hit(K_UP)) {
-    if (app.row % 4 == 0) app.row = -1;
-    else app.row--;
+    if (app.sel == 1) app.sel = 0;
+    else if (app.row % 4 == 0) { app.row += 3; app.sel = 1; }
+    else { app.row--; app.sel = 1; }
   }
   if (app_hit(K_DOWN)) {
-    if (app.row >= 0) app.row = app.row % 4 == 3 ? app.row - 3 : app.row + 1;
+    if (app.sel == 0) app.sel = 1;
+    else if (app.row % 4 == 3) { app.row -= 3; app.sel = 0; }
+    else { app.row++; app.sel = 0; }
   }
-  if (app_hit(K_LEFT)) {
-    if (app.row >= 4) app.row -= 4;
-    else app.sel ^= 1;
-  }
-  if (app_hit(K_RIGHT)) {
-    if (app.row < 4) app.row += 4;
-    else app.sel ^= 1;
-  }
+  if (app_hit(K_LEFT | K_RIGHT)) app.row = app.row < 4 ? app.row + 4 : app.row - 4;
+
   if (app_accept()) {
     app.slot = app.row;
     if (app.sel == 0) {
