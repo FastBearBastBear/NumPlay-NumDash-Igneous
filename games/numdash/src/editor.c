@@ -63,13 +63,13 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
     memcpy(bg, extra_theme_bg[i], 3);
     memcpy(g1, extra_theme_g1[i], 3);
   } else {
-    /* Light variants blend the corresponding original theme toward white.
-       This keeps each variant related to, but visibly lighter than, its base. */
+    /* Light variants blend the corresponding original theme toward white
+       by 30%, keeping them clearly lighter without washing them out. */
     unsigned base = theme - 28;
     theme_colors(base, bg, g1);
     for (int c = 0; c < 3; c++) {
-      bg[c] = (uint8_t)(bg[c] + (255 - bg[c]) * 45 / 100);
-      g1[c] = (uint8_t)(g1[c] + (255 - g1[c]) * 45 / 100);
+      bg[c] = (uint8_t)(bg[c] + (255 - bg[c]) * 30 / 100);
+      g1[c] = (uint8_t)(g1[c] + (255 - g1[c]) * 30 / 100);
     }
   }
 }
