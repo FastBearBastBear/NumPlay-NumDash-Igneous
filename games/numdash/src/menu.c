@@ -264,6 +264,12 @@ static void select_draw(void) {
 
 static void garage_tick(void) {
   if (app_hit(K_BACK)) { app_save_progress(); app_go(SCR_MENU); return; }
+  /* Cherri preserves the selected icon colours and locks the palette. */
+  if (progress.options & OPT_CHERRI) {
+    if (app.row == 0 && (app_hit(K_LEFT | K_RIGHT) || app_accept())) app.garage_tab ^= 1;
+    if (app.row == 0 && app_hit(K_DOWN)) app.row = 1;
+    return;
+  }
   if (app.row == 0) {
     if (app_hit(K_LEFT | K_RIGHT)) app.garage_tab ^= 1;
     if (app_hit(K_DOWN)) app.row = 1;
@@ -304,7 +310,8 @@ static void garage_draw(void) {
   }
   ui_text_button(118, 108, 84, 22, T("COLOR 1"), app.garage_tab == 0 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 0 ? 1.08f : 1);
   ui_text_button(202, 108, 84, 22, T("COLOR 2"), app.garage_tab == 1 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 1 ? 1.08f : 1);
-  int cur = app.garage_tab == 0 ? progress.color1 : progress.color2;
+  int cur = progress.options & OPT_CHERRI ? (app.garage_tab == 0 ? 11 : 8) :
+            (app.garage_tab == 0 ? progress.color1 : progress.color2);
   for (int i = 0; i < 42; i++) {
     int x = 13 + (i % 14) * 21, y = 128 + (i / 14) * 22;
     gfx_round_rect(x - 1, y - 1, 20, 20, 3, 0, 256);
