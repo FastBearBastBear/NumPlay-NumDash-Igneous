@@ -113,7 +113,7 @@ static void main_activate(int id) {
 static void main_draw(void) {
   scene_draw();
   gfx_layer_draw(160, 38, 256, rgb(215, 255, 100), rgb(70, 180, 10), 256);
-  gfx_text(FONT_SMALL, 245, 43, T("IGNEOUS"), rgb(255, 255, 255), rgb(205, 230, 255), 256);
+  gfx_text(FONT_SMALL, 245, 52, T("IGNEOUS"), rgb(255, 255, 255), rgb(205, 230, 255), 256);
   gfx_text_center(FONT_SMALL, 160, 62, T("NUMWORKS EDITION"), rgb(255, 255, 255), rgb(200, 230, 255), 230);
   ui_sprite(SPR_BTN_GARAGE, 62, 118, btn_scale(0), 256);
   ui_sprite(SPR_BTN_PLAY, 160, 114, btn_scale(1), 256);
