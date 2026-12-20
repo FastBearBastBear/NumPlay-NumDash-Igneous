@@ -793,7 +793,7 @@ static void settings_draw(void) {
   static const char *const start_modes[8] = {
     T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
   };
-  static const char *const speeds[4] = {T("1X"), T("2X"), T("3X"), T("0.5X")};
+  static const char *const speeds[4] = {T("0.7X"), T("0.9X"), T("1.1X"), T("1.3X")};
   for (int i = 0; i < 6; i++) {
     int y = 62 + i * 25;
     color_t t = settings_sel == i ? GOLD_TOP : 0xffff, b = settings_sel == i ? GOLD_BOTTOM : 0xffff;
