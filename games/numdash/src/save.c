@@ -189,13 +189,13 @@ static bool get_varint(const uint8_t *in, size_t len, size_t *pos, uint32_t *v) 
 }
 
 size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint8_t *out, size_t cap) {
-  if (cap < 16 || count > CUSTOM_MAX) return 0;
-  memcpy(out, "NDL2", 4);
+  if (cap < 17 || count > CUSTOM_MAX) return 0;
+  memcpy(out, "NDL3", 4);
   wr16(out + 10, count);
   wr16(out + 12, m->end_x);
-  out[14] = m->theme;
-  out[15] = m->flags;
-  size_t n = 16;
+  wr16(out + 14, m->theme);
+  out[16] = m->flags;
+  size_t n = 17;
   int px = 0, py = 0;
   for (unsigned i = 0; i < count; i++) {
     const LObj *o = &objs[i];
@@ -210,18 +210,21 @@ size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint
     px = o->x;
     py = o->y;
   }
-  wr16(out + 8, (unsigned)(n - 16));
+  wr16(out + 8, (unsigned)(n - 17));
   wr32(out + 4, nd_crc32(out + 8, n - 8));
   return n;
 }
 
 bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, CustomMeta *m) {
-  if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4))) return false;
-  bool v2 = !memcmp(in, "NDL2", 4);
-  size_t n = 16 + rd16(in + 8);
+  if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4) && memcmp(in, "NDL3", 4))) return false;
+  bool v2 = memcmp(in, "NDL1", 4) != 0;
+  bool v3 = !memcmp(in, "NDL3", 4);
+  size_t header = v3 ? 17 : 16;
+  if (len < header) return false;
+  size_t n = header + rd16(in + 8);
   unsigned count = rd16(in + 10);
   if (n > len || rd32(in + 4) != nd_crc32(in + 8, n - 8) || count > CUSTOM_MAX || count > cap) return false;
-  size_t pos = 16;
+  size_t pos = header;
   int x = 0, y = 0;
   for (unsigned i = 0; i < count; i++) {
     uint32_t dx, zy;
@@ -237,8 +240,8 @@ bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, Cust
   if (pos != n) return false;
   m->count = (uint16_t)count;
   m->end_x = (uint16_t)rd16(in + 12);
-  m->theme = in[14];
-  m->flags = in[15];
+  m->theme = v3 ? (uint16_t)rd16(in + 14) : in[14];
+  m->flags = v3 ? in[16] : in[15];
   m->exists = true;
   return true;
 }
