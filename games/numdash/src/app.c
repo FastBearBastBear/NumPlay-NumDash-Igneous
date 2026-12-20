@@ -22,10 +22,10 @@ color_t icon_color(int i) {
   return rgb(icon_colors[i][0], icon_colors[i][1], icon_colors[i][2]);
 }
 color_t app_p1(void) {
-  return icon_color((progress.options & OPT_CHERRI) ? 11 : progress.color1);
+  return icon_color((progress.options & OPT_CHERRI) ? 8 : progress.color1);
 }
 color_t app_p2(void) {
-  return icon_color((progress.options & OPT_CHERRI) ? 8 : progress.color2);
+  return icon_color((progress.options & OPT_CHERRI) ? 11 : progress.color2);
 }
 
 static uint32_t rng = 0x9e3779b9u;
