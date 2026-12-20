@@ -24,6 +24,7 @@ static bool settings_open;
 static int settings_sel, clear_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
+static bool storage_full;
 static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5")};
 static const char *const theme_names[THEME_STATIC_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
@@ -194,6 +195,7 @@ static bool save_level(void) {
   meta.end_x = edit_level.end_x;
   meta.exists = true;
   bool ok = save_write_custom(app.slot, level_objs, count, &meta);
+  storage_full = !ok;
   if (ok) {
     custom_meta[app.slot] = meta;
     app.dirty = false;
@@ -771,7 +773,8 @@ static void panel(void) {
   int n = gfx_format_uint(buf, count);
   buf[n++] = '/';
   gfx_format_uint(buf + n, CUSTOM_MAX);
-  gfx_text_center(FONT_SMALL, 286, top + 34, buf, 0xffff, 0xffff, 220);
+  color_t count_color = (storage_full || count >= CUSTOM_MAX) ? rgb(255, 55, 55) : 0xffff;
+  gfx_text_center(FONT_SMALL, 286, top + 34, buf, count_color, count_color, 256);
   static const char *const rots[4] = {T("ROT 0"), T("ROT 90"), T("ROT 180"), T("ROT 270")};
   gfx_text_center(FONT_SMALL, 286, top + 50, rots[app.rotate], 0xffff, 0xffff, 220);
 }
