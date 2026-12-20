@@ -837,11 +837,11 @@ static void settings_draw(void) {
     color_t t = settings_sel == i ? GOLD_TOP : 0xffff, b = settings_sel == i ? GOLD_BOTTOM : 0xffff;
     gfx_text(FONT_SMALL, 48, y + 4, labels[i], t, b, 256);
   }
-  gfx_round_rect(157, 58, 16, 15, 3, 0, 256);
-  gfx_fill(158, 59, 14, 13, rgb(bg[0], bg[1], bg[2]));
+  gfx_round_rect(157, 56, 16, 15, 3, 0, 256);
+  gfx_fill(158, 57, 14, 13, rgb(bg[0], bg[1], bg[2]));
   gfx_text(FONT_SMALL, 126, 69, T("A"), 0xffff, 0xffff, 256);
-  ui_checkbox(145, 65, animated_colors, 1.0f);
-  gfx_text(FONT_SMALL, 180, 67, theme_label(theme), 0xffff, 0xffff, 256);
+  ui_checkbox(145, 63, animated_colors, 1.0f);
+  gfx_text(FONT_SMALL, 180, 66, theme_label(theme), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 91, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 116, (meta.flags & (1u << 3)) ? T("MINI") : T("NORMAL"), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 141, (meta.flags & (1u << 4)) ? T("ON") : T("OFF"), 0xffff, 0xffff, 256);
