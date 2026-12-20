@@ -6,6 +6,7 @@
 #include "level.h"
 
 #define CUSTOM_SLOTS 5
+#define PROGRESS_CUSTOM_SLOTS 3
 #define LEVEL_SLOTS (LEVEL_COUNT + CUSTOM_SLOTS)
 enum { OPT_PERCENT = 1, OPT_BAR = 2, OPT_FPS = 4, OPT_AUTOCHECK = 8, OPT_LOWDETAIL = 16, OPT_NOSHAKE = 32,
        OPT_KEYS_SEEN = 64 /* the editor's key guide was shown */ };
