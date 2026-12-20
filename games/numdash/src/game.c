@@ -171,6 +171,7 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
   p->x = 0;
   p->y = 15;
   p->speed = SPEED_NORMAL;
+  p->mini = L->start_mini != 0;
   p->ceiling_y = 999999;
   p->coyote = 1 << 30;
   p->on_ground = true;
@@ -213,6 +214,18 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
     memcpy(g->ch[c].to, L->colors[c], 3);
   }
   trig_start(g);
+  /* Start-speed choices scale the initial game clock; later time-warp
+     triggers can still replace this value normally. */
+  static const float start_speed_scale[4] = {1.0f, 2.0f, 3.0f, 0.5f};
+  g->time_mod = start_speed_scale[L->start_speed & 3];
+  if (L->start_dual) {
+    g->dual = true;
+    g->dual_y = p->y;
+    g->p2 = *p;
+    g->p2.upside = !p->upside;
+    g->p2.second = true;
+    set_dual_bounds(g);
+  }
   g->attempt_camera = first_attempt;
   g->cam_x = first_attempt ? 15 : p->x - PLAYER_SCREEN_X;
   g->ground_x = g->bg_x = g->cam_x;
