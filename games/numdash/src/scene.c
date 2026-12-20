@@ -758,7 +758,13 @@ void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale
       default: break;
     }
     if (cherri >= 0) {
-      gfx_sprite_ex(cherri, x16, y16, a16, (int)(256 * scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
+      /* Give the narrower Cherri designs a little extra presence in the icon preview. */
+      float cherri_scale = scale;
+      if (mode == MODE_SWING || mode == MODE_BALL || mode == MODE_UFO)
+        cherri_scale *= 1.15f;
+      else if (mode == MODE_SHIP)
+        cherri_scale *= 1.30f;
+      gfx_sprite_ex(cherri, x16, y16, a16, (int)(256 * cherri_scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
       return;
     }
   }
