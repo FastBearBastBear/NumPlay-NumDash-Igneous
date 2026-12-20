@@ -113,6 +113,10 @@ static void test_physics(void) {
     assert(a.p.mode == start_modes[mode]);
     if (a.p.mode == MODE_BALL || a.p.mode == MODE_SPIDER) {
       assert(a.p.band_h == 240);
+      if (a.p.mode == MODE_BALL) {
+        assert(fabsf(a.p.ground_y) < 0.01f);
+        assert(fabsf(a.p.y - 15.0f) < 0.01f);
+      }
       assert(fabsf((a.p.ceiling_y - a.p.ground_y) - 240.0f) < 0.01f);
     } else if (a.p.mode == MODE_SHIP || a.p.mode == MODE_UFO ||
                a.p.mode == MODE_WAVE || a.p.mode == MODE_SWING) {
