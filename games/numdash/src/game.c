@@ -171,8 +171,10 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
   Player *p = &g->p;
   p->x = 0;
   p->y = 15;
-  p->speed = L->start_speed & 3;
-  g->speed_scale = 1.0f;
+  unsigned start_speed = L->start_speed <= 4 ? L->start_speed : 1;
+  p->speed = start_speed < 4 ? (uint8_t)start_speed : SPEED_FASTER;
+  g->speed_scale = start_speed == 4
+    ? (1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER]) : 1.0f;
   p->mini = L->start_mini != 0;
   p->ceiling_y = 999999;
   p->coyote = 1 << 30;
@@ -2011,7 +2013,10 @@ static void trig_rebuild(Game *g, uint32_t ticks) {
   g->rebuilding = true;
   g->p.x = 0;
   g->p.y = 15;
-  unsigned sp = g->L->start_speed & 3, li = 0, n = g->nlog;
+  unsigned start_speed = g->L->start_speed <= 4 ? g->L->start_speed : 1;
+  unsigned sp = start_speed < 4 ? start_speed : SPEED_FASTER, li = 0, n = g->nlog;
+  if (start_speed == 4)
+    g->speed_scale = 1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
   for (uint32_t t = 1; t <= ticks; t++) {
     float x0 = g->p.x;
     g->p.x += SPEEDS[sp] * g->speed_scale * ND_DT * g->time_mod;
