@@ -7,7 +7,7 @@
 enum { K_LEFT = 1, K_RIGHT = 2, K_UP = 4, K_DOWN = 8, K_OK = 16, K_EXE = 32,
        K_BACK = 64, K_HOME = 128, K_TOOL = 256, K_SHIFT = 512, K_ERASE = 1024,
        K_SAVE = 2048, K_UNDO = 4096, K_CHECK = 8192, K_PLUS = 16384, K_MINUS = 32768,
-       K_COPY = 65536, K_PROPS = 131072 };
+       K_COPY = 65536, K_PROPS = 131072, K_REDO = 262144 };
 
 bool platform_init(void);
 void platform_close(void);
