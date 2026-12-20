@@ -17,8 +17,8 @@ typedef struct { uint8_t op; uint16_t index; LObj obj; } Undo;
 static Level edit_level;
 static CustomMeta meta;
 static unsigned count;
-static Undo undo[UNDO_N];
-static int undo_len;
+static Undo undo[UNDO_N], redo[UNDO_N];
+static int undo_len, redo_len;
 static SceneOpts opts;
 static bool settings_open;
 static bool animated_colors;
@@ -284,6 +284,7 @@ static int find_in_cell(int col, int row, int from_end) {
 }
 
 static void push_undo(int op, unsigned index, LObj o) {
+  redo_len = 0;
   if (undo_len == UNDO_N) { memmove(undo, undo + 1, sizeof(Undo) * (UNDO_N - 1)); undo_len--; }
   undo[undo_len++] = (Undo){(uint8_t)op, (uint16_t)index, o};
 }
@@ -412,16 +413,39 @@ static void rotate_obj(void) {
   edited();
 }
 
-static void undo_last(void) {
-  if (!undo_len) { app_notice(T("NOTHING TO UNDO")); return; }
-  Undo u = undo[--undo_len];
+static Undo apply_history(Undo u) {
+  Undo inverse = u;
   if (u.op == UNDO_ADD) {
-    if (u.index < count) remove_at(u.index);
+    if (u.index < count) {
+      inverse.op = UNDO_REMOVE;
+      inverse.obj = level_objs[u.index];
+      remove_at(u.index);
+    }
   } else if (u.op == UNDO_REMOVE) {
-    if (count < CUSTOM_MAX) insert_obj(u.obj);
+    if (count < CUSTOM_MAX) {
+      inverse.op = UNDO_ADD;
+      inverse.index = (uint16_t)insert_obj(u.obj);
+    }
   } else if (u.index < count) {
+    inverse.obj = level_objs[u.index];
     level_objs[u.index] = u.obj;
   }
+  return inverse;
+}
+
+static void undo_last(void) {
+  if (!undo_len) { app_notice(T("NOTHING TO UNDO")); return; }
+  Undo inverse = apply_history(undo[--undo_len]);
+  if (redo_len == UNDO_N) { memmove(redo, redo + 1, sizeof(Undo) * (UNDO_N - 1)); redo_len--; }
+  redo[redo_len++] = inverse;
+  edited();
+}
+
+static void redo_last(void) {
+  if (!redo_len) { app_notice(T("NOTHING TO REDO")); return; }
+  Undo inverse = apply_history(redo[--redo_len]);
+  if (undo_len == UNDO_N) { memmove(undo, undo + 1, sizeof(Undo) * (UNDO_N - 1)); undo_len--; }
+  undo[undo_len++] = inverse;
   edited();
 }
 
@@ -534,6 +558,7 @@ void editor_tick(void) {
   }
   if (h & K_ERASE) erase();
   if (h & K_UNDO) undo_last();
+  if (h & K_REDO) redo_last();
   if (h & K_COPY) pick();
   if (h & K_SAVE) app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
   if (h & K_PROPS) { settings_open = true; settings_sel = 0; clear_armed = 0; }
