@@ -310,7 +310,7 @@ static void garage_draw(void) {
   }
   ui_text_button(118, 108, 84, 22, T("COLOR 1"), app.garage_tab == 0 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 0 ? 1.08f : 1);
   ui_text_button(202, 108, 84, 22, T("COLOR 2"), app.garage_tab == 1 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 1 ? 1.08f : 1);
-  int cur = progress.options & OPT_CHERRI ? (app.garage_tab == 0 ? 11 : 8) :
+  int cur = progress.options & OPT_CHERRI ? (app.garage_tab == 0 ? 8 : 11) :
             (app.garage_tab == 0 ? progress.color1 : progress.color2);
   for (int i = 0; i < 42; i++) {
     int x = 13 + (i % 14) * 21, y = 128 + (i / 14) * 22;
