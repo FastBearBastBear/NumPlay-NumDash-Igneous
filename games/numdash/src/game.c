@@ -174,7 +174,7 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
   unsigned start_speed = L->start_speed <= 4 ? L->start_speed : 1;
   p->speed = start_speed < 4 ? (uint8_t)start_speed : SPEED_FASTER;
   g->speed_scale = start_speed == 4
-    ? (1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER]) : 1.0f;
+    ? (1.849f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER]) : 1.0f;
   p->mini = L->start_mini != 0;
   p->ceiling_y = 999999;
   p->coyote = 1 << 30;
@@ -947,7 +947,7 @@ static void special(Game *g, unsigned i, const RObj *o, bool hold, float ox, flo
       if (used) break;
       if (d->special == SP_SPEED_4) {
         p->speed = SPEED_FASTER;
-        g->speed_scale = 1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
+        g->speed_scale = 1.849f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
       } else {
         p->speed = (uint8_t)(d->special - SP_SPEED_0);
         g->speed_scale = 1.0f;
@@ -2021,7 +2021,7 @@ static void trig_rebuild(Game *g, uint32_t ticks) {
   unsigned start_speed = g->L->start_speed <= 4 ? g->L->start_speed : 1;
   unsigned sp = start_speed < 4 ? start_speed : SPEED_FASTER, li = 0, n = g->nlog;
   if (start_speed == 4)
-    g->speed_scale = 1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
+    g->speed_scale = 1.849f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
   for (uint32_t t = 1; t <= ticks; t++) {
     float x0 = g->p.x;
     g->p.x += SPEEDS[sp] * g->speed_scale * ND_DT * g->time_mod;
@@ -2031,7 +2031,7 @@ static void trig_rebuild(Game *g, uint32_t ticks) {
       if (e->kind == LOG_SPEED) {
         if (e->arg == 4) {
           sp = SPEED_FASTER;
-          g->speed_scale = 1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
+          g->speed_scale = 1.849f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
         } else {
           sp = e->arg & 3;
           g->speed_scale = 1.0f;
