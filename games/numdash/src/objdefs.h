@@ -537,6 +537,6 @@ typedef struct { uint16_t gd_id; uint8_t hit, special; uint16_t w10, h10; int8_t
 extern const ObjDef objdefs[OT_COUNT];
 extern const ObjPart objparts[];
 #define OBJ_PART(d, k) (&objparts[(d)->part0 + (k)])
-#define EDITOR_TYPES 55
+#define EDITOR_TYPES 53
 extern const uint16_t editor_types[EDITOR_TYPES];
 #endif
