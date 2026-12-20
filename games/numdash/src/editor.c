@@ -94,7 +94,6 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
 /* Animated themes: each colour family and sequence has five speeds.
  * The two extra rainbow variants reuse the same colour order, but select
  * the pale (+33) and dark (+66) versions of each colour. */
-static const uint8_t rainbow_seq[8] = {3, 9, 16, 2, 17, 0, 6, 1};
 static const uint8_t special_seq[7][9] = {
   {0, 11, 3}, {2, 11, 32}, {0, 3}, {2, 32},
   {3, 9, 16, 2, 17, 0, 6, 1},
@@ -359,7 +358,7 @@ static void settings_tick(void) {
   if (app_hit(K_DOWN)) settings_sel = (settings_sel + 1) % 3;
   if (settings_sel != 2) clear_armed = 0;
   int d = app_hit(K_RIGHT) ? 1 : app_hit(K_LEFT) ? -1 : 0;
-  if (settings_sel == 0 && d) { meta.theme = (uint8_t)((meta.theme + THEME_COUNT + d) % THEME_COUNT); fill_level(&edit_level, app.slot, &meta, count); edited(); }
+  if (settings_sel == 0 && d) { meta.theme = (uint16_t)((meta.theme + THEME_COUNT + d) % THEME_COUNT); fill_level(&edit_level, app.slot, &meta, count); edited(); }
   if (settings_sel == 1 && (d || app_accept())) {
     int mode = (meta.flags & 7);
     meta.flags = (uint8_t)((meta.flags & ~7u) | ((mode + 8 + (d ? d : 1)) % 8));
