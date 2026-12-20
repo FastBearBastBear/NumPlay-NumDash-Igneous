@@ -935,16 +935,16 @@ void creator_draw(void) {
     gfx_fill(x, y, 146, 40, c);
     gfx_fill(x, y + 39, 146, 1, rgb(120, 60, 30));
     const CustomMeta *m = &custom_meta[i];
-    gfx_text(FONT_SMALL, x + 5, y + 14, slot_names[i], 0xffff, 0xffff, 85);
+    gfx_text(FONT_SMALL, x + 5, y + 14, slot_names[i], 0xffff, 0xffff, 256);
     char buf[24];
     int n = gfx_format_uint(buf, m->exists ? m->count : 0);
     memcpy(buf + n, T(" OBJ"), strlen(T(" OBJ")) + 1);
-    gfx_text(FONT_SMALL, x + 5, y + 30, buf, rgb(255, 230, 190), rgb(255, 230, 190), 60);
+    gfx_text(FONT_SMALL, x + 5, y + 30, buf, rgb(255, 230, 190), rgb(255, 230, 190), 256);
     const LevelStat *st = &progress.lv[LEVEL_COUNT + i];
     if (m->exists && m->count) {
       n = gfx_format_uint(buf, st->normal);
       memcpy(buf + n, "%", 2);
-      gfx_text(FONT_SMALL, x + 63, y + 30, buf, 0xffff, 0xffff, 30);
+      gfx_text(FONT_SMALL, x + 63, y + 30, buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
     ui_text_button(x + 103, y + 12, 39, 18, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.08f : 1);
@@ -952,7 +952,7 @@ void creator_draw(void) {
   }
   gfx_round_rect(8, 220, 304, 8, 3, 0, 256);
   gfx_vgrad(10, 221, 300, 5, rgb(190, 242, 72), rgb(80, 150, 30));
-  gfx_text_center(FONT_SMALL, 160, 242, T("UP DOWN: LEVEL    LEFT RIGHT: EDIT / PLAY"), 0xffff, 0xffff, 200);
+  gfx_text_center(FONT_SMALL, 160, 242, T("UP DOWN: LEVEL    LEFT RIGHT: EDIT / PLAY"), 0xffff, 0xffff, 256);
   ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 ? BTN_GREEN : BTN_GRAY, app.row < 0 ? 1.12f : 1);
   if (keys_open) keys_draw();
 }
