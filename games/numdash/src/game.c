@@ -943,13 +943,18 @@ static void special(Game *g, unsigned i, const RObj *o, bool hold, float ox, flo
       }
       set_used(g, i);
       break;
-    case SP_SPEED_0: case SP_SPEED_1: case SP_SPEED_2: case SP_SPEED_3:
+    case SP_SPEED_0: case SP_SPEED_1: case SP_SPEED_2: case SP_SPEED_3: case SP_SPEED_4:
       if (used) break;
-      p->speed = (uint8_t)(d->special - SP_SPEED_0);
-      g->speed_scale = 1.0f;
+      if (d->special == SP_SPEED_4) {
+        p->speed = SPEED_FASTER;
+        g->speed_scale = 1.6f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
+      } else {
+        p->speed = (uint8_t)(d->special - SP_SPEED_0);
+        g->speed_scale = 1.0f;
+      }
       if (g->dual) g->p2.speed = p->speed;
       set_used(g, i);
-      trig_log(g, LOG_SPEED, p->speed, 0);
+      trig_log(g, LOG_SPEED, d->special == SP_SPEED_4 ? 4 : p->speed, 0);
       fx(g, FX_SPEED, p->speed, (int)i, ox, oy);
       break;
     case SP_DUAL_ON:
