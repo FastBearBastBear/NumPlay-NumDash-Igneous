@@ -171,7 +171,8 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
   Player *p = &g->p;
   p->x = 0;
   p->y = 15;
-  p->speed = SPEED_NORMAL;
+  p->speed = L->start_speed & 3;
+  g->speed_scale = 1.0f;
   p->mini = L->start_mini != 0;
   p->ceiling_y = 999999;
   p->coyote = 1 << 30;
@@ -217,10 +218,6 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
     memcpy(g->ch[c].to, L->colors[c], 3);
   }
   trig_start(g);
-  /* Apply the selected horizontal speed multiplier until a speed portal
-     changes the level's speed in the usual way. */
-  static const float start_speed_scale[4] = {1.0f, 2.0f, 3.0f, 0.5f};
-  g->speed_scale = start_speed_scale[L->start_speed & 3];
   if (L->start_dual) {
     g->dual = true;
     g->dual_y = p->y;
@@ -2014,7 +2011,7 @@ static void trig_rebuild(Game *g, uint32_t ticks) {
   g->rebuilding = true;
   g->p.x = 0;
   g->p.y = 15;
-  unsigned sp = SPEED_NORMAL, li = 0, n = g->nlog;
+  unsigned sp = g->L->start_speed & 3, li = 0, n = g->nlog;
   for (uint32_t t = 1; t <= ticks; t++) {
     float x0 = g->p.x;
     g->p.x += SPEEDS[sp] * g->speed_scale * ND_DT * g->time_mod;
