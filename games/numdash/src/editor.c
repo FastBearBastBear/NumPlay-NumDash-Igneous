@@ -839,14 +839,9 @@ static void settings_draw(void) {
   }
   gfx_round_rect(157, 58, 16, 15, 3, 0, 256);
   gfx_fill(158, 59, 14, 13, rgb(bg[0], bg[1], bg[2]));
-  gfx_text(FONT_SMALL, 180, 66, theme_label(theme), 0xffff, 0xffff, 256);
-  gfx_round_rect(254, 58, 14, 14, 2, rgb(20, 20, 20), 256);
-  gfx_round_rect(255, 59, 12, 12, 1, 0xffff, 256);
-  if (animated_colors) {
-    thin_line(257, 65, 260, 68, rgb(40, 190, 90), 256);
-    thin_line(260, 68, 265, 61, rgb(40, 190, 90), 256);
-  }
-  gfx_text_center(FONT_SMALL, 261, 82, T("ANIMATED"), 0xffff, 0xffff, 190);
+  ui_checkbox(190, 65, animated_colors, 1.0f);
+  gfx_text(FONT_SMALL, 202, 69, T("A"), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 218, 66, theme_label(theme), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 91, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 116, (meta.flags & (1u << 3)) ? T("MINI") : T("NORMAL"), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 141, (meta.flags & (1u << 4)) ? T("ON") : T("OFF"), 0xffff, 0xffff, 256);
