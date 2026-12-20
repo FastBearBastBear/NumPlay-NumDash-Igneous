@@ -684,11 +684,11 @@ def beast_jaw(top):
     return a
 
 
-def speed_portal(n, col, flip=False):
+def speed_portal(n, col, flip=False, extra_width=0):
     """Speed portals: n chevrons (the slow one points back)."""
     light, dark = col
     w = 22 + 13 * (n - 1)
-    a = Art(px(w + 4) + 2, px(48) + 2)
+    a = Art(px(w + 4 + extra_width) + 2, px(48) + 2)
     for k in range(n):
         x0 = -w / 2 + 13 * k
         if flip:
@@ -961,6 +961,7 @@ def deadlocked_sprites():
     add('speed1', speed_portal(1, (hexc('a0f4ff'), hexc('10b0ff'))), 'PAL4')
     add('speed2', speed_portal(2, (hexc('b0ff90'), hexc('20c020'))), 'PAL4')
     add('speed3', speed_portal(3, (hexc('ffb0ff'), hexc('e030e0'))), 'PAL4')
+    add('speed4', speed_portal(3, (hexc('ffaaaa'), hexc('e02020')), extra_width=6), 'PAL4')
     for st in ('wave', 'robot', 'dual', 'single', 'tele', 'tele_exit'):
         add('portal_%s_back' % st, mode_portal_art(st, 'back'), 'PAL4')
         add('portal_%s_front' % st, mode_portal_art(st, 'front'), 'PAL4')
