@@ -895,27 +895,36 @@ void creator_tick(void) {
   if (keys_tick()) return;
   if (app_hit(K_BACK)) { app_go(SCR_MENU); return; }
 
-  /* Each slot has two vertical sublayers: EDIT, then PLAY. Up/down
-     advances one sublayer at a time; left/right changes columns while
-     preserving the selected row and sublayer. */
+  /* Each column has eight vertical positions: EDIT then PLAY for each
+     level. Crossing a column's top or bottom wraps to the other column. */
   if (app.row < 0) {
     if (app_hit(K_DOWN)) { app.row = 0; app.sel = 0; }
-    else if (app_hit(K_UP)) { app.row = 3; app.sel = 1; }
+    else if (app_hit(K_UP)) { app.row = CUSTOM_SLOTS - 1; app.sel = 1; }
     if (app_accept()) keys_open = true;
     return;
   }
 
+  int column = app.row / 4;
+  int vertical = (app.row % 4) * 2 + (app.sel != 0);
   if (app_hit(K_UP)) {
-    if (app.sel == 1) app.sel = 0;
-    else if (app.row % 4 == 0) { app.row += 3; app.sel = 1; }
-    else { app.row--; app.sel = 1; }
+    if (vertical == 0) {
+      column ^= 1;
+      vertical = 7;
+    } else {
+      vertical--;
+    }
   }
   if (app_hit(K_DOWN)) {
-    if (app.sel == 0) app.sel = 1;
-    else if (app.row % 4 == 3) { app.row -= 3; app.sel = 0; }
-    else { app.row++; app.sel = 0; }
+    if (vertical == 7) {
+      column ^= 1;
+      vertical = 0;
+    } else {
+      vertical++;
+    }
   }
-  if (app_hit(K_LEFT | K_RIGHT)) app.row = app.row < 4 ? app.row + 4 : app.row - 4;
+  if (app_hit(K_LEFT | K_RIGHT)) column ^= 1;
+  app.row = column * 4 + vertical / 2;
+  app.sel = vertical % 2;
 
   if (app_accept()) {
     app.slot = app.row;
