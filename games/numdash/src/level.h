@@ -17,7 +17,7 @@
 #define THEME_FAMILY_ANIM_COUNT (33 * 5)
 #define THEME_SPECIAL_ANIM_COUNT (8 * 5)
 #define THEME_COUNT (THEME_STATIC_COUNT + THEME_FAMILY_ANIM_COUNT + THEME_SPECIAL_ANIM_COUNT)
-#define WIN_CAP 2160           /* objects resident at once (leveldata.c checks it) */
+#define WIN_CAP 2400           /* objects resident at once (leveldata.c checks it) */
 #define WIN_CHUNKS 24
 #define MAX_LEVEL_OBJS 20480   /* objects in the biggest level */
 #define CUSTOM_MAX 800
