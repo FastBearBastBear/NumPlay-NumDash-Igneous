@@ -286,6 +286,7 @@ bool level_load_builtin(Level *L, unsigned index) {
   memcpy(L->colors[CH_OBJ], d->obj, 3);
   L->bpm = d->bpm;
   L->start_mode = d->start_mode;
+  L->start_speed = 1; /* Built-in levels begin at Normal speed, not enum value 0 (Slow). */
   L->difficulty = d->difficulty;
   L->stars = d->stars;
   L->coin_count = d->coin_count;
