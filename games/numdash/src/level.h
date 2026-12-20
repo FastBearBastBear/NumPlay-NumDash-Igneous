@@ -137,6 +137,7 @@ typedef struct Level {
   /* Custom animated backgrounds: up to nine RGB steps, interpolated in scene.c. */
   uint8_t anim_bg[9][3], anim_g1[9][3], anim_count, anim_speed;
   uint8_t bpm, start_mode, difficulty, stars;
+  uint8_t start_mini, start_dual, start_speed;
   uint32_t coin_obj[3];     /* object indices of the secret coins, in order */
   uint8_t coin_count;
 } Level;
