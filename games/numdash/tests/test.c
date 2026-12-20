@@ -241,7 +241,7 @@ static void test_storage(void) {
   /* a save from the 7-level release: the custom slots' stats move up */
   memset(prog, 0, sizeof(prog));
   memcpy(prog, "NDS1", 4);
-  prog[8] = 1; prog[9] = 7; prog[10] = CUSTOM_SLOTS;
+  prog[8] = 1; prog[9] = 7; prog[10] = PROGRESS_CUSTOM_SLOTS;
   prog[12 + 12 * 2] = 77;             /* level 3 */
   prog[12 + 12 * 8] = 42;             /* custom slot 2 */
   prog[12 + 12 * 10 + 11] = 8;        /* last played: custom slot 2 */
@@ -347,9 +347,9 @@ static void test_extra_saves(void) {
   uint8_t nds[PROGRESS_BYTES];
   memset(nds, 0, sizeof(nds));
   memcpy(nds, "NDS1", 4);
-  nds[8] = 2; nds[9] = 12; nds[10] = CUSTOM_SLOTS;
+  nds[8] = 2; nds[9] = 12; nds[10] = PROGRESS_CUSTOM_SLOTS;
   uint8_t *q = nds + 12;
-  for (int i = 0; i < 12 + CUSTOM_SLOTS; i++, q += 11) {
+  for (int i = 0; i < 12 + PROGRESS_CUSTOM_SLOTS; i++, q += 11) {
     q[0] = (uint8_t)(i * 7 % 101); q[1] = (uint8_t)(i * 13 % 101); q[2] = (uint8_t)(i % 8);
     q[3] = (uint8_t)(i + 1); q[7] = (uint8_t)(2 * i + 1);
   }
@@ -375,13 +375,17 @@ static void test_extra_saves(void) {
   p.lv[LEVEL_BASE + 2].normal = 64;
   p.lv[LEVEL_BASE + 2].coins = 5;
   p.lv[LEVEL_COUNT - 1].attempts = 4242;
+  p.lv[LEVEL_COUNT + 3].normal = 71; p.lv[LEVEL_COUNT + 3].attempts = 3131;
+  p.lv[LEVEL_COUNT + 4].normal = 82; p.lv[LEVEL_COUNT + 4].attempts = 5151;
   assert(save_write_progress(&p));
   size_t len;
   const uint8_t *d = storage_read(store, sizeof(store), "numdash.nds", &len);
   assert(d && len == PROGRESS_BYTES && !memcmp(d, nds, PROGRESS_BYTES));
   assert(storage_read(store, sizeof(store), "numdash.ndx", &len) && len == EXTRA_BYTES);
   assert(save_load_all(&p, metas) && p.lv[LEVEL_BASE + 2].normal == 64 && p.lv[LEVEL_BASE + 2].coins == 5 &&
-         p.lv[LEVEL_COUNT - 1].attempts == 4242 && p.last_level == LEVEL_COUNT + 1 && metas[1].exists);
+         p.lv[LEVEL_COUNT - 1].attempts == 4242 && p.lv[LEVEL_COUNT + 3].normal == 71 &&
+          p.lv[LEVEL_COUNT + 3].attempts == 3131 && p.lv[LEVEL_COUNT + 4].normal == 82 &&
+          p.lv[LEVEL_COUNT + 4].attempts == 5151 && p.last_level == LEVEL_COUNT + 1 && metas[1].exists);
   /* the last level played is one of the new ones: numdash.nds says level 1 */
   p.last_level = LEVEL_COUNT - 1;
   assert(save_write_progress(&p));
