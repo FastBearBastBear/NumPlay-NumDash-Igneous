@@ -23,7 +23,7 @@ static SceneOpts opts;
 static bool settings_open;
 static int settings_sel, clear_armed;
 static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5")};
-static const char *const theme_names[THEME_COUNT] = {
+static const char *const theme_names[THEME_STATIC_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
   T("LIME"), T("PLUM"), T("ORANGE"), T("WHITE"), T("BLACK"), T("BROWN"), T("MAROON"), T("TEAL"),
   T("GRAY"), T("YELLOW"), T("LIGHT BLUE"), T("DARK YELLOW"), T("RUBY"), T("INDIGO"),
@@ -91,15 +91,20 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
     }
   }
 }
-/* Animated theme entries follow the 99 existing static themes.
- * Family entries: 33 colours x four transition speeds. Custom sequences
- * follow: BlueBlackRed, Shock, BlueRed, GreenElectric, Rainbow. */
-static const uint8_t special_seq[5][9] = {
-  {0, 11, 3}, {2, 11, 32}, {0, 3}, {2, 32}, {3, 9, 16, 2, 17, 0, 6, 1}
+/* Animated themes: each colour family and sequence has five speeds.
+ * The two extra rainbow variants reuse the same colour order, but select
+ * the pale (+33) and dark (+66) versions of each colour. */
+static const uint8_t rainbow_seq[8] = {3, 9, 16, 2, 17, 0, 6, 1};
+static const uint8_t special_seq[7][9] = {
+  {0, 11, 3}, {2, 11, 32}, {0, 3}, {2, 32},
+  {3, 9, 16, 2, 17, 0, 6, 1},
+  {69, 75, 82, 68, 83, 66, 72, 67},
+  {36, 42, 49, 35, 50, 33, 39, 34}
 };
-static const uint8_t special_len[5] = {3, 3, 2, 2, 8};
-static const char *const special_names[5] = {
-  "BLUEBLACKRED", "SHOCK", "BLUERED", "GREENELECTRIC", "RAINBOW"
+static const uint8_t special_len[7] = {3, 3, 2, 2, 8, 8, 8};
+static const char *const special_names[7] = {
+  "BLUEBLACKRED", "SHOCK", "BLUERED", "GREENELECTRIC",
+  "RAINBOW", "DARK RAINBOW", "PALE RAINBOW"
 };
 
 static void theme_animation(Level *L, unsigned theme) {
@@ -108,14 +113,14 @@ static void theme_animation(Level *L, unsigned theme) {
   L->anim_speed = 0;
   if (theme < THEME_STATIC_COUNT + THEME_FAMILY_ANIM_COUNT) {
     unsigned k = theme - THEME_STATIC_COUNT;
-    family = k / 4; speed = k % 4;
+    family = k / 5; speed = k % 5;
     L->anim_count = 3;
     theme_colors(family, L->anim_bg[0], L->anim_g1[0]);
     theme_colors(family + 33, L->anim_bg[1], L->anim_g1[1]);
     theme_colors(family + 66, L->anim_bg[2], L->anim_g1[2]);
   } else {
     unsigned k = theme - THEME_STATIC_COUNT - THEME_FAMILY_ANIM_COUNT;
-    seq = k / 4; speed = k % 4;
+    seq = k / 5; speed = k % 5;
     L->anim_count = special_len[seq];
     for (unsigned i = 0; i < L->anim_count; i++)
       theme_colors(special_seq[seq][i], L->anim_bg[i], L->anim_g1[i]);
@@ -127,17 +132,17 @@ static void theme_animation(Level *L, unsigned theme) {
 
 static const char *theme_label(unsigned theme) {
   static char label[40];
-  static const char *const speeds[4] = {"SLOW", "MODERATE", "FAST", "FASTER"};
+  static const char *const speeds[5] = {"SLOW", "MODERATE", "FAST", "FASTER", "FASTEST"};
   if (theme < THEME_STATIC_COUNT) return theme_names[theme];
   if (theme < THEME_STATIC_COUNT + THEME_FAMILY_ANIM_COUNT) {
     unsigned k = theme - THEME_STATIC_COUNT;
-    strcpy(label, theme_names[k / 4]);
-    strcat(label, " "); strcat(label, speeds[k % 4]);
+    strcpy(label, theme_names[k / 5]);
+    strcat(label, " "); strcat(label, speeds[k % 5]);
     return label;
   }
   unsigned k = theme - THEME_STATIC_COUNT - THEME_FAMILY_ANIM_COUNT;
-  strcpy(label, special_names[k / 4]);
-  strcat(label, " "); strcat(label, speeds[k % 4]);
+  strcpy(label, special_names[k / 5]);
+  strcat(label, " "); strcat(label, speeds[k % 5]);
   return label;
 }
 
