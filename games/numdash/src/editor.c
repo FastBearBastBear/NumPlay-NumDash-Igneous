@@ -611,7 +611,7 @@ static void panel(void) {
     draw_type_icon(editor_types[idx], bx + 14, by + 9, 13, 0, 256);
 #if ND_EXTRA_LEVELS
     /* Keep longer object names inside the narrow palette tiles. */
-    gfx_text_ex(FONT_SMALL, bx + 14, by + 20, editor_icon_names[idx], 112, 0, 0xffff, 256);
+    gfx_text_ex(FONT_SMALL, bx + 14, by + 20, editor_icon_names[idx], 179, 0, 0xffff, 256);
 #else
     gfx_text_center(FONT_SMALL, bx + 14, by + 23, editor_icon_names[idx], 0xffff, 0xffff, 256);
 #endif
