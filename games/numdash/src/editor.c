@@ -33,27 +33,33 @@ static const char *const theme_names[THEME_COUNT] = {
   T("LIGHT BLACK"), T("LIGHT BROWN"), T("LIGHT MAROON"), T("LIGHT TEAL"), T("LIGHT GRAY"), T("LIGHT YELLOW"),
   T("PALE BLUE"), T("PALE DARK YELLOW"), T("LIGHT RUBY"), T("LIGHT INDIGO"), T("LIGHT SCARLET"),
   T("LIGHT VIOLET"), T("LIGHT MINT"), T("LIGHT GOLD"), T("PALE LIGHT GRAY"), T("PALE DARK GRAY"), T("LIGHT MAGENTA"),
-  T("LIGHT TANGERINE")
+  T("LIGHT TANGERINE"), T("LIGHT CHARTREUSE"),
+  T("DARK BLUE"), T("DARK PINK"), T("DARK GREEN"), T("DARK RED"), T("DARK OCEAN"), T("DARK PURPLE"),
+  T("DARK CLASSIC VIOLET"), T("DARK LIME"), T("DARK PLUM"), T("DARK ORANGE"), T("DARK WHITE"),
+  T("DARK BLACK"), T("DARK BROWN"), T("DARK MAROON"), T("DARK TEAL"), T("DARK GRAY"), T("DARK YELLOW"),
+  T("DARK LIGHT BLUE"), T("DARK DARK YELLOW"), T("DARK RUBY"), T("DARK INDIGO"), T("DARK SCARLET"),
+  T("DARK VIOLET"), T("DARK MINT"), T("DARK GOLD"), T("DARK LIGHT GRAY"), T("DARK DARK GRAY"),
+  T("DARK MAGENTA"), T("DARK TANGERINE"), T("DARK CHARTREUSE")
 };
 /* Additional custom-level background and ground pairs. The original nine
  * themes continue to use the colours from the corresponding built-in levels. */
-static const uint8_t extra_theme_bg[20][3] = {
+static const uint8_t extra_theme_bg[21][3] = {
   {255, 128, 0}, {235, 235, 235}, {0, 0, 0},
   {120, 72, 40}, {128, 0, 32}, {0, 128, 128},
   {112, 116, 126}, {255, 210, 0}, {105, 190, 255},
   {190, 140, 0}, {190, 35, 75}, {75, 55, 160},
   {220, 35, 35}, {105, 65, 190}, {90, 210, 165},
   {230, 155, 25}, {190, 195, 205}, {65, 70, 82}, {220, 35, 190},
-  {235, 70, 25}
+  {235, 70, 25}, {135, 190, 25}
 };
-static const uint8_t extra_theme_g1[20][3] = {
+static const uint8_t extra_theme_g1[21][3] = {
   {165, 70, 0}, {145, 145, 145}, {42, 42, 42},
   {72, 42, 24}, {72, 0, 18}, {0, 72, 72},
   {55, 58, 68}, {175, 135, 0}, {40, 105, 170},
   {105, 75, 0}, {100, 15, 40}, {35, 25, 85},
   {110, 12, 15}, {45, 25, 95}, {35, 115, 85},
   {125, 75, 8}, {95, 100, 110}, {28, 30, 38}, {105, 12, 92},
-  {115, 30, 8}
+  {115, 30, 8}, {65, 105, 8}
 };
 
 static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
@@ -61,18 +67,26 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
     const LevelDef *d = &level_defs[theme];
     memcpy(bg, d->bg, 3);
     memcpy(g1, d->g1, 3);
-  } else if (theme < 29) {
+  } else if (theme < 30) {
     unsigned i = theme - 9;
     memcpy(bg, extra_theme_bg[i], 3);
     memcpy(g1, extra_theme_g1[i], 3);
-  } else {
+  } else if (theme < 60) {
     /* Light variants blend the corresponding original theme toward white
        by 30%, keeping them clearly lighter without washing them out. */
-    unsigned base = theme - 29;
+    unsigned base = theme - 30;
     theme_colors(base, bg, g1);
     for (int c = 0; c < 3; c++) {
       bg[c] = (uint8_t)(bg[c] + (255 - bg[c]) * 30 / 100);
       g1[c] = (uint8_t)(g1[c] + (255 - g1[c]) * 30 / 100);
+    }
+  } else {
+    /* Dark variants blend each original theme 30% toward black. */
+    unsigned base = theme - 60;
+    theme_colors(base, bg, g1);
+    for (int c = 0; c < 3; c++) {
+      bg[c] = (uint8_t)(bg[c] * 70 / 100);
+      g1[c] = (uint8_t)(g1[c] * 70 / 100);
     }
   }
 }
