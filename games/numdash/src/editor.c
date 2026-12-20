@@ -670,7 +670,7 @@ static const char *const editor_icon_names[EDITOR_TYPES] = {
   "SPIKE", "SM SPIKE", "MD SPIKE", "PIT", "Y PAD", "P PAD", "B PAD", "R PAD",
   "Y ORB", "P ORB", "B ORB", "G ORB", "R ORB", "TOGGLE", "DASH", "DASH G", "SPIDER",
   "SHIP", "CUBE", "BALL", "UFO", "WAVE", "ROBOT", "SPIDER", "SWING", "GRAV F", "GRAV N",
-  "COIN", "GRID DEC", "ROD 1", "ROD 2", "ROD 3", "D SPIKE 3", "D SPIKE 4", "CHAIN", "STAR", "NORMAL", "MINI", "SLOW", "NORMAL SPD", "FAST", "FASTER", "DUAL ON", "DUAL OFF", "TELEPORT", "TELEPORT 2", "MIRROR ON", "MIRROR OFF"
+  "COIN", "GRID DEC", "ROD 1", "ROD 2", "ROD 3", "D SPIKE 3", "D SPIKE 4", "CHAIN", "STAR", "NORMAL", "MINI", "SLOW", "NORMAL SPD", "FAST", "FASTER", "FASTEST", "DUAL ON", "DUAL OFF", "TELEPORT", "TELEPORT 2", "MIRROR ON", "MIRROR OFF"
 };
 
 static const char *editor_icon_fallback(int type) {
@@ -694,7 +694,7 @@ static void draw_type_icon(int type, int cx, int cy, int box, int rot, unsigned 
   const ObjDef *d = &objdefs[type];
   int w = 0, h = 0;
   for (int k = 0; k < d->nparts; k++) {
-    const Sprite *s = &sprites[OBJ_PART(d, k)->sprite];
+    const Sprite *s = sprite_def(OBJ_PART(d, k)->sprite);
     if (OBJ_PART(d, k)->ctype >= CT_GLOW) continue;
     if (s->w > w) w = s->w;
     if (s->h > h) h = s->h;
