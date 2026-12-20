@@ -263,7 +263,7 @@ static void test_custom(void) {
   }
   CustomMeta m = {(uint16_t)n, 9000, 3, 1, true}, m2;
   size_t len = custom_encode(a, n, &m, buf, sizeof(buf));
-  assert(len > 16 && len < n * 5 + 16);
+  assert(len > 17 && len < n * 6 + 17);
   assert(custom_decode(buf, len, b, CUSTOM_MAX, &m2));
   assert(m2.count == n && m2.theme == 3 && m2.flags == 1 && m2.end_x == 9000);
   assert(!memcmp(a, b, n * sizeof(LObj)));
