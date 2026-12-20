@@ -450,9 +450,9 @@ obj('BEAST', [918], HAZARD, 24, 24, [('beast_top', 0, 8, T1, 'BASE', F_ANIM), ('
     shape='CIRCLE', anim='CHOMP', base=1010, detail=1011)
 
 # ---------------------------------------------------------------- portals, rings and collectables
-obj('SPEED_SLOW', [200], SPECIAL, 43, 44, [('speed0', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_0')
-obj('SPEED_NORMAL', [201], SPECIAL, 37, 56, [('speed1', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_1')
-obj('SPEED_FAST', [202], SPECIAL, 57, 56, [('speed2', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_2')
+obj('SPEED_SLOW', [200], SPECIAL, 35, 44, [('speed0', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_0')
+obj('SPEED_NORMAL', [201], SPECIAL, 33, 56, [('speed1', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_1')
+obj('SPEED_FAST', [202], SPECIAL, 51, 56, [('speed2', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_2')
 obj('SPEED_FASTER', [203], SPECIAL, 65, 56, [('speed3', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_3')
 obj('WAVE_PORTAL', [660], SPECIAL, 34, 86, [('portal_wave_front', 5, 0, 'PORTAL_FRONT', 'WHITE', 0), ('portal_wave_back', -6, 0, 'PORTAL_BACK', 'WHITE', 0)], special='PORTAL_WAVE')
 obj('ROBOT_PORTAL', [745], SPECIAL, 34, 86, [('portal_robot_front', 5, 0, 'PORTAL_FRONT', 'WHITE', 0), ('portal_robot_back', -6, 0, 'PORTAL_BACK', 'WHITE', 0)], special='PORTAL_ROBOT')
