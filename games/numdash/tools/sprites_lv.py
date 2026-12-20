@@ -960,7 +960,7 @@ def deadlocked_sprites():
     eye.paint(eye.ellipse_mask(0, 0, 5.5, 5.5), WHITE, 1.0)
     add('beast_eye', eye, 'A4')
     add('speed0', speed_portal(1, (hexc('ffdf00'), hexc('ff7800')), True), 'PAL4')
-    add('speed1', speed_portal(1, (hexc('00b8f0'), hexc('087da8')),), 'PAL4')
+    add('speed1', speed_portal(1, (hexc('00b8f0'), hexc('087da8'))), 'PAL4')
     add('speed2', speed_portal(2, (hexc('50e52c'), hexc('159b08'))), 'PAL4')
     add('speed3', speed_portal(3, (hexc('ff79e5'), hexc('c92ab4'))), 'PAL4')
     for st in ('wave', 'robot', 'dual', 'single', 'tele', 'tele_exit'):
