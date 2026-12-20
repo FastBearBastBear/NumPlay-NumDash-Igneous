@@ -217,8 +217,8 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
     memcpy(g->ch[c].to, L->colors[c], 3);
   }
   trig_start(g);
-  /* Start-speed choices scale the initial game clock; later time-warp
-     triggers can still replace this value normally. */
+  /* Apply the selected horizontal speed multiplier until a speed portal
+     changes the level's speed in the usual way. */
   static const float start_speed_scale[4] = {1.0f, 2.0f, 3.0f, 0.5f};
   g->speed_scale = start_speed_scale[L->start_speed & 3];
   if (L->start_dual) {
