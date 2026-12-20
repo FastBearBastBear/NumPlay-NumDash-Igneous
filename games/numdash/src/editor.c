@@ -703,11 +703,17 @@ static const char *editor_icon_fallback(int type) {
 }
 
 static void draw_type_icon(int type, int cx, int cy, int box, int rot, unsigned alpha) {
+  /* Editor palettes can contain generated/custom entries whose artwork is
+     absent from this build. Never let a stale type or sprite index escape
+     the object and sprite tables while drawing a palette tile. */
+  if (type < 0 || type >= OT_COUNT) return;
   const ObjDef *d = &objdefs[type];
   int w = 0, h = 0;
   for (int k = 0; k < d->nparts; k++) {
     if (OBJ_PART(d, k)->ctype >= CT_GLOW) continue;
-    const Sprite *s = sprite_def(OBJ_PART(d, k)->sprite);
+    int spr = OBJ_PART(d, k)->sprite;
+    if (spr < 0 || spr >= SPR_LV_END) continue;
+    const Sprite *s = sprite_def(spr);
     if (!s) continue;
     if (s->w > w) w = s->w;
     if (s->h > h) h = s->h;
@@ -732,7 +738,7 @@ static void draw_type_icon(int type, int cx, int cy, int box, int rot, unsigned 
   for (int k = d->nparts - 1; k >= 0; k--) {
     const ObjPart *pt = OBJ_PART(d, k);
     if (pt->ctype >= CT_GLOW) continue;
-    if (!sprite_def(pt->sprite)) continue;
+    if (pt->sprite < 0 || pt->sprite >= SPR_LV_END || !sprite_def(pt->sprite)) continue;
     color_t tint = pt->ctype == CT_BLACK ? 0 : pt->ctype == CT_P1ADD ? app_p1() : pt->ctype == CT_P2ADD ? app_p2() : 0xffff;
     int mode = pt->ctype == CT_P1ADD || pt->ctype == CT_P2ADD ? BLEND_ADD : BLEND_NORMAL;
     float ox = pt->dx4 / 4.f * (2.f / 3) * sc, oy = -pt->dy4 / 4.f * (2.f / 3) * sc;
