@@ -609,7 +609,12 @@ static void panel(void) {
     gfx_round_rect(bx + 1, by + 1, 26, 24, 3, on ? rgb(90, 210, 60) : rgb(150, 150, 150), 256);
     gfx_round_rect(bx + 2, by + 2, 24, 22, 3, on ? rgb(60, 160, 40) : rgb(105, 105, 105), 256);
     draw_type_icon(editor_types[idx], bx + 14, by + 9, 13, 0, 256);
+#if ND_EXTRA_LEVELS
+    /* Keep longer object names inside the narrow palette tiles. */
+    gfx_text_ex(FONT_SMALL, bx + 14, by + 20, editor_icon_names[idx], 112, 0, 0xffff, 256);
+#else
     gfx_text_center(FONT_SMALL, bx + 14, by + 23, editor_icon_names[idx], 0xffff, 0xffff, 256);
+#endif
   }
   ui_nav_dots(286, top + 12, PAGES, page);
   char buf[16];
