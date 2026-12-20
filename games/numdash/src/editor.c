@@ -841,7 +841,7 @@ static void settings_draw(void) {
   gfx_fill(158, 59, 14, 13, rgb(bg[0], bg[1], bg[2]));
   gfx_text(FONT_SMALL, 126, 69, T("A"), 0xffff, 0xffff, 256);
   ui_checkbox(145, 65, animated_colors, 1.0f);
-  gfx_text(FONT_SMALL, 180, 65, theme_label(theme), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 67, theme_label(theme), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 91, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 116, (meta.flags & (1u << 3)) ? T("MINI") : T("NORMAL"), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 141, (meta.flags & (1u << 4)) ? T("ON") : T("OFF"), 0xffff, 0xffff, 256);
