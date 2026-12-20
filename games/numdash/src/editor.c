@@ -872,12 +872,12 @@ void creator_draw(void) {
     char buf[24];
     int n = gfx_format_uint(buf, m->exists ? m->count : 0);
     memcpy(buf + n, T(" OBJ"), strlen(T(" OBJ")) + 1);
-    gfx_text(FONT_SMALL, 132, y + 19, buf, rgb(255, 230, 190), rgb(255, 230, 190), 210);
+    gfx_text(FONT_SMALL, 116, y + 19, buf, rgb(255, 230, 190), rgb(255, 230, 190), 210);
     const LevelStat *s = &progress.lv[LEVEL_COUNT + i];
     if (m->exists && m->count) {
       n = gfx_format_uint(buf, s->normal);
       memcpy(buf + n, "%", 2);
-      gfx_text(FONT_SMALL, 184, y + 19, buf, 0xffff, 0xffff, 200);
+      gfx_text(FONT_SMALL, 164, y + 19, buf, 0xffff, 0xffff, 200);
     }
     bool row = app.row == i;
     ui_text_button(216, y + 16, 52, 22, T("EDIT"), BTN_GREEN, row && app.sel == 0 ? 1.12f : 1);
