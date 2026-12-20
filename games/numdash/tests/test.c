@@ -134,7 +134,8 @@ static void test_physics(void) {
   game_start(&a, &L, false);
   assert(a.p.mini && a.dual && a.p2.second && a.p2.upside);
   assert(fabsf(a.p.y - 9.0f) < 0.01f);
-  assert(fabsf(a.speed_scale - 2.0f) < 0.001f);
+  assert(a.p.speed == 1);
+  assert(fabsf(a.speed_scale - 1.0f) < 0.001f);
   L.start_mini = L.start_dual = 0;
   for (unsigned speed = 0; speed < 4; speed++) {
     L.start_speed = (uint8_t)speed;
