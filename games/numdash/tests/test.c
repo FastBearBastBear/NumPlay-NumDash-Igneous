@@ -272,6 +272,12 @@ static void test_custom(void) {
     assert(!custom_decode(buf, len, b, CUSTOM_MAX, &m2));
     buf[i] ^= 4;
   }
+  /* NDL3 preserves theme indices above 255 (the expanded animation list). */
+  m.theme = 298;
+  len = custom_encode(a, n, &m, buf, sizeof(buf));
+  assert(len > 17 && custom_decode(buf, len, b, CUSTOM_MAX, &m2));
+  assert(m2.theme == 298 && m2.flags == 1);
+  m.theme = 3;
   assert(!custom_encode(a, n, &m, buf, 64));
 
   /* NDL1 saves used one byte for the object type and remain readable. */
