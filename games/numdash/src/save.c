@@ -33,11 +33,11 @@ void progress_defaults(Progress *p) {
 
 /* numdash.nds remains compatible with the original three custom slots. The
    two added slots' statistics live in a separate fixed-size numdash.ndc record. */
-#define CUSTOM_EXTRA_BYTES 40
+#define CUSTOM_EXTRA_BYTES (12 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11)
 static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
   memset(out, 0, CUSTOM_EXTRA_BYTES);
-  memcpy(out, "NDC1", 4);
-  out[8] = 1;
+  memcpy(out, "NDC2", 4);
+  out[8] = 2;
   uint8_t *q = out + 12;
   for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
     const LevelStat *v = &p->lv[LEVEL_COUNT + i];
@@ -47,13 +47,15 @@ static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTE
   wr32(out + 4, nd_crc32(out + 8, CUSTOM_EXTRA_BYTES - 8));
 }
 static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
-  if (len < CUSTOM_EXTRA_BYTES || memcmp(in, "NDC1", 4) ||
-      rd32(in + 4) != nd_crc32(in + 8, CUSTOM_EXTRA_BYTES - 8) || in[8] != 1) return false;
+  size_t old_size = 40;
+  bool old_format = len >= old_size && !memcmp(in, "NDC1", 4) && in[8] == 1 && rd32(in + 4) == nd_crc32(in + 8, old_size - 8);
+  bool new_format = len >= CUSTOM_EXTRA_BYTES && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, CUSTOM_EXTRA_BYTES - 8);
+  if (!old_format && !new_format) return false;
   const uint8_t *q = in + 12;
-  for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11)
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < (old_format ? 5 : CUSTOM_SLOTS); i++, q += 11)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
   q = in + 12;
-  for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < (old_format ? 5 : CUSTOM_SLOTS); i++, q += 11) {
     LevelStat *v = &p->lv[LEVEL_COUNT + i];
     v->normal = q[0]; v->practice = q[1]; v->coins = q[2];
     v->attempts = rd32(q + 3); v->jumps = rd32(q + 7);
@@ -419,7 +421,7 @@ static void file_drop(const char *name) { /* (if nothing follows it: nothing mov
 #endif
 
 static const char *slot_name(int slot) {
-  static const char *names[CUSTOM_SLOTS] = {"numdash1.ndl", "numdash2.ndl", "numdash3.ndl", "numdash4.ndl", "numdash5.ndl"};
+  static const char *names[CUSTOM_SLOTS] = {"numdash1.ndl", "numdash2.ndl", "numdash3.ndl", "numdash4.ndl", "numdash5.ndl", "numdash6.ndl", "numdash7.ndl", "numdash8.ndl"};
   return names[slot];
 }
 
