@@ -126,7 +126,22 @@ static void test_physics(void) {
       assert(a.p.ceiling_y > 900000);
     }
   }
+  /* Custom starts preserve the requested size, dual state and speed. */
   L.start_mode = MODE_CUBE;
+  L.start_mini = 1;
+  L.start_dual = 1;
+  L.start_speed = 1;
+  game_start(&a, &L, false);
+  assert(a.p.mini && a.dual && a.p2.second && a.p2.upside);
+  assert(fabsf(a.time_mod - 2.0f) < 0.001f);
+  L.start_mini = L.start_dual = 0;
+  static const float start_speed_scales[4] = {1.0f, 2.0f, 3.0f, 0.5f};
+  for (unsigned speed = 0; speed < 4; speed++) {
+    L.start_speed = (uint8_t)speed;
+    game_start(&a, &L, false);
+    assert(fabsf(a.time_mod - start_speed_scales[speed]) < 0.001f);
+  }
+  L.start_speed = 0;
   game_start(&a, &L, false);
   float peak = 0;
   for (int i = 0; i < 240; i++) {
