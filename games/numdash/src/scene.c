@@ -547,6 +547,20 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
   bg_col = scene_channel(g, CH_BG);
   g1_col = scene_channel(g, CH_G1);
   line_col = scene_channel(g, CH_LINE);
+  if (L->anim_count >= 2 && L->anim_count <= 9 && L->anim_speed < 4) {
+    float duration = (float)(L->anim_speed == 0 ? 7 : L->anim_speed == 1 ? 4 : L->anim_speed == 2 ? 2 : 1);
+    float phase = o->time / duration;
+    unsigned step = (unsigned)phase % L->anim_count;
+    float blend = phase - floorf(phase);
+    unsigned next = (step + 1) % L->anim_count;
+    int br[3], gr[3];
+    for (int k = 0; k < 3; k++) {
+      br[k] = (int)(L->anim_bg[step][k] + (L->anim_bg[next][k] - L->anim_bg[step][k]) * blend + .5f);
+      gr[k] = (int)(L->anim_g1[step][k] + (L->anim_g1[next][k] - L->anim_g1[step][k]) * blend + .5f);
+    }
+    bg_col = rgb(br[0], br[1], br[2]);
+    g1_col = rgb(gr[0], gr[1], gr[2]);
+  }
   float cam_x = g->cam_x;
   float pulse = pulse_amount();
   unsigned coin_frame = (unsigned)(o->time * 8) & 3;
