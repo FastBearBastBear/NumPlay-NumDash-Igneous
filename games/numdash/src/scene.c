@@ -547,8 +547,9 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
   bg_col = scene_channel(g, CH_BG);
   g1_col = scene_channel(g, CH_G1);
   line_col = scene_channel(g, CH_LINE);
-  if (L->anim_count >= 2 && L->anim_count <= 9 && L->anim_speed < 4) {
-    float duration = (float)(L->anim_speed == 0 ? 7 : L->anim_speed == 1 ? 4 : L->anim_speed == 2 ? 2 : 1);
+  if (L->anim_count >= 2 && L->anim_count <= 9 && L->anim_speed < 5) {
+    static const float durations[5] = {7.0f, 4.0f, 2.0f, 1.0f, 0.3f};
+    float duration = durations[L->anim_speed];
     float phase = o->time / duration;
     unsigned step = (unsigned)phase % L->anim_count;
     float blend = phase - floorf(phase);
