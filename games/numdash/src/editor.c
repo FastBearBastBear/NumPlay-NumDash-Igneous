@@ -238,7 +238,7 @@ void editor_open(int slot) {
     app.rotate = 0;
     app.edit_mode = MODE_BUILD;
     app.edit_page = 0;
-    undo_len = 0;
+    undo_len = redo_len = 0;
     app.dirty = false;
   }
   app.testing = false;
@@ -320,7 +320,7 @@ static void discard_unsaved_level(void) {
   meta = saved;
   fill_level(&edit_level, app.slot, &meta, count);
   app.dirty = false;
-  undo_len = 0;
+  undo_len = redo_len = 0;
 }
 
 static void continue_after_save_choice(bool save) {
@@ -500,7 +500,7 @@ static void settings_tick(void) {
   if (settings_sel == 5 && app_accept()) {
     if (clear_armed) {
       count = 0;
-      undo_len = 0;
+      undo_len = redo_len = 0;
       clear_armed = 0;
       edited();
       app_notice(T("LEVEL CLEARED"));
