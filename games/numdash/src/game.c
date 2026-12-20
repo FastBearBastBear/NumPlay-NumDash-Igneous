@@ -16,6 +16,7 @@ static const float SPEED_MULT[4] = {0.7f, 0.9f, 1.1f, 1.3f};
 /* the physics step: 1/240 s, scaled by a time warp (GD scales dx, dy and
    dvy together) */
 static float TDT = ND_DT;
+static void set_dual_bounds(Game *g);
 static const float CUBE_JUMP[4] = {573.481728f, 603.7217172f, 616.681728f, 606.421728f};
 static const float CUBE_GRAV[4] = {-2747.52f, -2794.1082f, -2786.4f, -2799.36f};
 static const float VEL_THRESH[4] = {101.541492f, 103.485494592f, 103.377492f, 103.809492f};
@@ -209,6 +210,8 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
       p->ceiling_y = 999999;
       break;
   }
+  /* Keep every starting mode resting on its floor at the selected size. */
+  p->y = p->ground_y + rest_half(p);
   for (int c = 0; c < CH_COUNT; c++) {
     memcpy(g->ch[c].cur, L->colors[c], 3);
     memcpy(g->ch[c].to, L->colors[c], 3);
