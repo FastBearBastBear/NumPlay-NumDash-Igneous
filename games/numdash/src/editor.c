@@ -95,19 +95,22 @@ static void theme_colors(unsigned theme, uint8_t bg[3], uint8_t g1[3]) {
   }
 }
 /* Animated themes: each colour family and sequence has five speeds.
- * The two extra rainbow variants reuse the same colour order, but select
- * the pale (+33) and dark (+66) versions of each colour. */
-static const uint8_t special_seq[8][9] = {
+ * BlackRainbow alternates black and every colour in the normal rainbow;
+ * Dark BlackRainbow does the same with the dark palette. */
+static const uint8_t special_seq[10][17] = {
   {11, 0, 11, 3}, {11, 2, 11, 32}, {0, 3}, {2, 32},
   {3, 9, 16, 2, 17, 0, 6, 1},
   {69, 75, 82, 68, 83, 66, 72, 67},
   {36, 42, 49, 35, 50, 33, 39, 34},
-  {11, 10}
+  {11, 10},
+  {11, 3, 11, 9, 11, 16, 11, 2, 11, 17, 11, 0, 11, 6, 11, 1, 11},
+  {77, 69, 77, 75, 77, 82, 77, 68, 77, 83, 77, 66, 77, 72, 77, 67, 77}
 };
-static const uint8_t special_len[8] = {4, 4, 2, 2, 8, 8, 8, 2};
-static const char *const special_names[8] = {
+static const uint8_t special_len[10] = {4, 4, 2, 2, 8, 8, 8, 2, 17, 17};
+static const char *const special_names[10] = {
   "BLUEBLACKRED", "SHOCK", "BLUERED", "GREENELECTRIC",
-  "RAINBOW", "DARK RAINBOW", "PALE RAINBOW", "BLACK WHITE"
+  "RAINBOW", "DARK RAINBOW", "PALE RAINBOW", "BLACK WHITE",
+  "BLACKRAINBOW", "DARK BLACKRAINBOW"
 };
 
 static void theme_animation(Level *L, unsigned theme) {
