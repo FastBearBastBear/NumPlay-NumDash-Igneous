@@ -363,7 +363,7 @@ static void test_extra_saves(void) {
   Progress p;
   CustomMeta metas[CUSTOM_SLOTS];
   assert(save_load_all(&p, metas));
-  for (int i = 0; i < 12 + CUSTOM_SLOTS; i++) {
+  for (int i = 0; i < 12 + PROGRESS_CUSTOM_SLOTS; i++) {
     const LevelStat *s = &p.lv[i < 12 ? i : i - 12 + LEVEL_COUNT];
     assert(s->normal == i * 7 % 101 && s->practice == i * 13 % 101 && s->coins == i % 8 && s->attempts == (uint32_t)i + 1 &&
            s->jumps == (uint32_t)(2 * i + 1));
@@ -390,7 +390,7 @@ static void test_extra_saves(void) {
   p.last_level = LEVEL_COUNT - 1;
   assert(save_write_progress(&p));
   d = storage_read(store, sizeof(store), "numdash.nds", &len);
-  assert(d[12 + (12 + CUSTOM_SLOTS) * 11 + 11] == 0);
+  assert(d[12 + (12 + PROGRESS_CUSTOM_SLOTS) * 11 + 11] == 0);
   Progress r;
   assert(save_load_all(&r, metas) && r.last_level == LEVEL_COUNT - 1);
   /* NumPlay's NumDash played another level since: it wins */
