@@ -26,7 +26,7 @@ static int settings_sel, clear_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
-static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5")};
+static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5"), T("MY LEVEL 6"), T("MY LEVEL 7"), T("MY LEVEL 8")};
 static const char *const theme_names[THEME_STATIC_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
   T("LIME"), T("PLUM"), T("ORANGE"), T("WHITE"), T("BLACK"), T("BROWN"), T("MAROON"), T("TEAL"),
@@ -921,36 +921,38 @@ void creator_tick(void) {
 void creator_draw(void) {
   ui_gradient_bg(rgb(0, 102, 255));
   gfx_sprite(SPR_ARROW_BACK, 22, 26, 0, 0xffff, 256, BLEND_NORMAL);
-  /* list frame: lime sides and the header bar */
-  gfx_round_rect(26, 46, 268, 172, 4, 0, 256);
-  gfx_vgrad(28, 48, 6, 168, rgb(190, 242, 72), rgb(80, 150, 30));
-  gfx_vgrad(286, 48, 6, 168, rgb(190, 242, 72), rgb(80, 150, 30));
+  /* Two columns of four compact level cards. */
+  gfx_round_rect(8, 46, 304, 172, 4, 0, 256);
+  gfx_vgrad(10, 48, 4, 168, rgb(190, 242, 72), rgb(80, 150, 30));
+  gfx_vgrad(306, 48, 4, 168, rgb(190, 242, 72), rgb(80, 150, 30));
   ui_top_bar(40, false);
   ui_title(FONT_BIG, 160, 38, T("MY LEVELS"));
   for (int i = 0; i < CUSTOM_SLOTS; i++) {
-    int y = 52 + i * 32;
-    color_t c = i & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
-    gfx_fill(34, y, 252, 32, c);
-    gfx_fill(34, y + 31, 252, 1, rgb(120, 60, 30));
+    int col = i / 4, row = i % 4;
+    int x = col ? 162 : 12;
+    int y = 50 + row * 42;
+    color_t c = row & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
+    gfx_fill(x, y, 146, 40, c);
+    gfx_fill(x, y + 39, 146, 1, rgb(120, 60, 30));
     const CustomMeta *m = &custom_meta[i];
-    gfx_text(FONT_SMALL, 44, y + 19, slot_names[i], 0xffff, 0xffff, 230);
+    gfx_text(FONT_SMALL, x + 5, y + 14, slot_names[i], 0xffff, 0xffff, 85);
     char buf[24];
     int n = gfx_format_uint(buf, m->exists ? m->count : 0);
     memcpy(buf + n, T(" OBJ"), strlen(T(" OBJ")) + 1);
-    gfx_text(FONT_SMALL, 116, y + 19, buf, rgb(255, 230, 190), rgb(255, 230, 190), 210);
-    const LevelStat *s = &progress.lv[LEVEL_COUNT + i];
+    gfx_text(FONT_SMALL, x + 5, y + 30, buf, rgb(255, 230, 190), rgb(255, 230, 190), 60);
+    const LevelStat *st = &progress.lv[LEVEL_COUNT + i];
     if (m->exists && m->count) {
-      n = gfx_format_uint(buf, s->normal);
+      n = gfx_format_uint(buf, st->normal);
       memcpy(buf + n, "%", 2);
-      gfx_text(FONT_SMALL, 164, y + 19, buf, 0xffff, 0xffff, 200);
+      gfx_text(FONT_SMALL, x + 63, y + 30, buf, 0xffff, 0xffff, 30);
     }
-    bool row = app.row == i;
-    ui_text_button(216, y + 16, 52, 22, T("EDIT"), BTN_GREEN, row && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(266, y + 16, 42, 22, T("PLAY"), BTN_CYAN, row && app.sel == 1 ? 1.12f : 1);
+    bool selected = app.row == i;
+    ui_text_button(x + 103, y + 12, 39, 18, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.08f : 1);
+    ui_text_button(x + 103, y + 31, 39, 18, T("PLAY"), BTN_CYAN, selected && app.sel == 1 ? 1.08f : 1);
   }
-  gfx_round_rect(26, 212, 268, 8, 3, 0, 256);
-  gfx_vgrad(28, 213, 264, 5, rgb(190, 242, 72), rgb(80, 150, 30));
-  gfx_text_center(FONT_SMALL, 160, 234, T("UP DOWN: LEVEL    LEFT RIGHT: EDIT / PLAY"), 0xffff, 0xffff, 200);
+  gfx_round_rect(8, 220, 304, 8, 3, 0, 256);
+  gfx_vgrad(10, 221, 300, 5, rgb(190, 242, 72), rgb(80, 150, 30));
+  gfx_text_center(FONT_SMALL, 160, 242, T("UP DOWN: LEVEL    LEFT RIGHT: EDIT / PLAY"), 0xffff, 0xffff, 200);
   ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 ? BTN_GREEN : BTN_GRAY, app.row < 0 ? 1.12f : 1);
   if (keys_open) keys_draw();
 }
