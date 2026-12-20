@@ -111,12 +111,16 @@ static void test_physics(void) {
     L.start_mode = start_modes[mode];
     game_start(&a, &L, false);
     assert(a.p.mode == start_modes[mode]);
-    if (mode == MODE_BALL || mode == MODE_SPIDER)
-      assert(a.p.ceiling_y - a.p.ground_y == 240);
-    else if (mode == MODE_SHIP || mode == MODE_UFO || mode == MODE_WAVE || mode == MODE_SWING)
-      assert(a.p.ceiling_y - a.p.ground_y == 300);
-    else
+    if (a.p.mode == MODE_BALL || a.p.mode == MODE_SPIDER) {
+      assert(a.p.band_h == 240);
+      assert(fabsf((a.p.ceiling_y - a.p.ground_y) - 240.0f) < 0.01f);
+    } else if (a.p.mode == MODE_SHIP || a.p.mode == MODE_UFO ||
+               a.p.mode == MODE_WAVE || a.p.mode == MODE_SWING) {
+      assert(a.p.band_h == 300);
+      assert(fabsf((a.p.ceiling_y - a.p.ground_y) - 300.0f) < 0.01f);
+    } else {
       assert(a.p.ceiling_y > 900000);
+    }
   }
   L.start_mode = MODE_CUBE;
   game_start(&a, &L, false);
