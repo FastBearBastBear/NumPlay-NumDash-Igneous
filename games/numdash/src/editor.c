@@ -22,7 +22,7 @@ static int undo_len;
 static SceneOpts opts;
 static bool settings_open;
 static int settings_sel, clear_armed;
-static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3")};
+static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5")};
 static const char *const theme_names[THEME_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
   T("LIME"), T("PLUM"), T("ORANGE"), T("WHITE"), T("BLACK"), T("BROWN"), T("MAROON"), T("TEAL"),
@@ -760,25 +760,25 @@ void creator_draw(void) {
   ui_top_bar(40, false);
   ui_title(FONT_BIG, 160, 38, T("MY LEVELS"));
   for (int i = 0; i < CUSTOM_SLOTS; i++) {
-    int y = 52 + i * 54;
+    int y = 52 + i * 32;
     color_t c = i & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
-    gfx_fill(34, y, 252, 54, c);
-    gfx_fill(34, y + 53, 252, 1, rgb(120, 60, 30));
+    gfx_fill(34, y, 252, 32, c);
+    gfx_fill(34, y + 31, 252, 1, rgb(120, 60, 30));
     const CustomMeta *m = &custom_meta[i];
-    gfx_text(FONT_BIG, 44, y + 24, slot_names[i], 0xffff, 0xffff, 256);
+    gfx_text(FONT_SMALL, 44, y + 19, slot_names[i], 0xffff, 0xffff, 230);
     char buf[24];
     int n = gfx_format_uint(buf, m->exists ? m->count : 0);
-    memcpy(buf + n, T(" OBJECTS"), strlen(T(" OBJECTS")) + 1);
-    gfx_text(FONT_SMALL, 46, y + 42, buf, rgb(255, 230, 190), rgb(255, 230, 190), 256);
+    memcpy(buf + n, T(" OBJ"), strlen(T(" OBJ")) + 1);
+    gfx_text(FONT_SMALL, 132, y + 19, buf, rgb(255, 230, 190), rgb(255, 230, 190), 210);
     const LevelStat *s = &progress.lv[LEVEL_COUNT + i];
     if (m->exists && m->count) {
       n = gfx_format_uint(buf, s->normal);
       memcpy(buf + n, "%", 2);
-      gfx_text(FONT_SMALL, 140, y + 42, buf, 0xffff, 0xffff, 220);
+      gfx_text(FONT_SMALL, 184, y + 19, buf, 0xffff, 0xffff, 200);
     }
     bool row = app.row == i;
-    ui_text_button(216, y + 27, 52, 22, T("EDIT"), BTN_GREEN, row && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(266, y + 27, 42, 22, T("PLAY"), BTN_CYAN, row && app.sel == 1 ? 1.12f : 1);
+    ui_text_button(216, y + 16, 52, 22, T("EDIT"), BTN_GREEN, row && app.sel == 0 ? 1.12f : 1);
+    ui_text_button(266, y + 16, 42, 22, T("PLAY"), BTN_CYAN, row && app.sel == 1 ? 1.12f : 1);
   }
   gfx_round_rect(26, 212, 268, 8, 3, 0, 256);
   gfx_vgrad(28, 213, 264, 5, rgb(190, 242, 72), rgb(80, 150, 30));
