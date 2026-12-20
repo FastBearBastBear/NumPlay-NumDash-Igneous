@@ -24,7 +24,8 @@ typedef struct {
 
 typedef struct {
   uint16_t count, end_x;
-  uint8_t theme, flags;
+  uint16_t theme;
+  uint8_t flags;
   bool exists;
 } CustomMeta;
 
