@@ -184,7 +184,9 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
   p->mode = L->start_mode < 8 ? L->start_mode : MODE_CUBE;
   switch (p->mode) {
     case MODE_BALL:
-      set_bounds_for_portal(g, 150, BALL_HEIGHT);
+      /* Keep the shorter ball band anchored to the floor; place its
+         reduced height above the player instead of raising the ground. */
+      set_bounds_for_portal(g, 120, BALL_HEIGHT);
       p->y = p->ground_y + rest_half(p);
       p->spin = -BALL_AIR_SPIN;
       break;
