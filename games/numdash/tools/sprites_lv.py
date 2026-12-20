@@ -963,6 +963,7 @@ def deadlocked_sprites():
     add('speed1', speed_portal(1, (hexc('00b8f0'), hexc('087da8'))), 'PAL4')
     add('speed2', speed_portal(2, (hexc('50e52c'), hexc('159b08'))), 'PAL4')
     add('speed3', speed_portal(3, (hexc('ff79e5'), hexc('c92ab4'))), 'PAL4')
+    add('speed4', speed_portal(4, (hexc('f51d1d'), hexc('b50000'))), 'PAL4')
     for st in ('wave', 'robot', 'dual', 'single', 'tele', 'tele_exit'):
         add('portal_%s_back' % st, mode_portal_art(st, 'back'), 'PAL4')
         add('portal_%s_front' % st, mode_portal_art(st, 'front'), 'PAL4')
