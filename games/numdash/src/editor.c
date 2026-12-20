@@ -22,6 +22,8 @@ static int undo_len;
 static SceneOpts opts;
 static bool settings_open;
 static int settings_sel, clear_armed;
+static bool save_confirm_open;
+static int save_confirm_sel, save_confirm_action;
 static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5")};
 static const char *const theme_names[THEME_STATIC_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
@@ -289,6 +291,66 @@ static void edited(void) {
   s->normal = s->practice = 0;
 }
 
+enum { CONFIRM_LEAVE, CONFIRM_PLAY };
+
+static void discard_unsaved_level(void) {
+  CustomMeta saved = {0};
+  count = 0;
+  if (save_read_custom(app.slot, level_objs, CUSTOM_MAX, &saved))
+    count = saved.count;
+  else
+    saved = custom_meta[app.slot];
+  meta = saved;
+  fill_level(&edit_level, app.slot, &meta, count);
+  app.dirty = false;
+  undo_len = 0;
+}
+
+static void continue_after_save_choice(bool save) {
+  int action = save_confirm_action;
+  if (save) {
+    if (!save_level()) {
+      app_notice(T("SAVE FAILED - STORAGE FULL"));
+      return;
+    }
+  } else {
+    discard_unsaved_level();
+  }
+  save_confirm_open = false;
+  if (action == CONFIRM_PLAY) {
+    app.testing = true;
+    app.level = LEVEL_COUNT + app.slot;
+    app.practice = false;
+    app_go(SCR_PLAY);
+  } else {
+    app.testing = false;
+    app_go(SCR_CREATOR);
+  }
+}
+
+static void save_confirm_tick(void) {
+  if (app_hit(K_BACK)) {
+    save_confirm_open = false;
+    return;
+  }
+  if (app_hit(K_LEFT | K_UP)) save_confirm_sel = (save_confirm_sel + 2) % 3;
+  if (app_hit(K_RIGHT | K_DOWN)) save_confirm_sel = (save_confirm_sel + 1) % 3;
+  if (!app_accept()) return;
+  if (save_confirm_sel == 0) continue_after_save_choice(true);
+  else if (save_confirm_sel == 1) continue_after_save_choice(false);
+  else save_confirm_open = false;
+}
+
+static void save_confirm_draw(void) {
+  ui_dim(150);
+  ui_window_brown(18, 72, 284, 104);
+  ui_title(FONT_BIG, 160, 91, T("SAVE CHANGES?"));
+  ui_title(FONT_SMALL, 160, 116, T("THIS LEVEL HAS UNSAVED CHANGES"));
+  ui_text_button(68, 151, 76, 24, T("SAVE"), BTN_GREEN, save_confirm_sel == 0 ? 1.1f : 1);
+  ui_text_button(160, 151, 88, 24, T("DON'T SAVE"), BTN_GRAY, save_confirm_sel == 1 ? 1.1f : 1);
+  ui_text_button(252, 151, 76, 24, T("CANCEL"), BTN_PINK, save_confirm_sel == 2 ? 1.1f : 1);
+}
+
 static void place(void) {
   int type = brush_type(), ox, oy;
   cell_offset(type, app.rotate, &ox, &oy);
@@ -397,20 +459,32 @@ static void settings_tick(void) {
 
 void editor_tick(void) {
   if (app.fading_out) return;
+  if (save_confirm_open) { save_confirm_tick(); return; }
   if (keys_tick()) return;
   if (settings_open) { settings_tick(); return; }
   uint32_t h = app.hit;
   if (h & K_BACK) {
-    if (app.dirty && !save_level()) app_notice(T("SAVE FAILED - STORAGE FULL"));
-    app_go(SCR_CREATOR);
+    if (app.dirty) {
+      save_confirm_open = true;
+      save_confirm_sel = 0;
+      save_confirm_action = CONFIRM_LEAVE;
+    } else {
+      app.testing = false;
+      app_go(SCR_CREATOR);
+    }
     return;
   }
   if (h & K_EXE) {
-    if (app.dirty && !save_level()) app_notice(T("NOT SAVED - STORAGE FULL"));
-    app.testing = true;
-    app.level = LEVEL_COUNT + app.slot;
-    app.practice = false;
-    app_go(SCR_PLAY);
+    if (app.dirty) {
+      save_confirm_open = true;
+      save_confirm_sel = 0;
+      save_confirm_action = CONFIRM_PLAY;
+    } else {
+      app.testing = true;
+      app.level = LEVEL_COUNT + app.slot;
+      app.practice = false;
+      app_go(SCR_PLAY);
+    }
     return;
   }
   if (h & K_LEFT) app.cur_x--;
@@ -747,6 +821,7 @@ void editor_draw(void) {
   gfx_text_right(FONT_SMALL, 314, y1, T("LN: SETTINGS"), 0xffff, 0xffff, 200);
   if (settings_open) settings_draw();
   if (keys_open) keys_draw();
+  if (save_confirm_open) save_confirm_draw();
 }
 
 /* ------------------------------------------------------------ my levels */
