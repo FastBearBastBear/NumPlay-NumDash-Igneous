@@ -175,6 +175,9 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
   p->coyote = 1 << 30;
   p->on_ground = true;
   p->sl_o = p->co_o = -1;
+  /* Portal bounds are initialized before trig_start(), so establish the
+     default zoom here rather than dividing the starting band by zero. */
+  g->zoom = 1;
   /* A custom level's start mode is the mode the player actually begins
      in, not just the label shown by the editor. Set up the same flight band
      and mode-specific state that the corresponding portal would establish. */
