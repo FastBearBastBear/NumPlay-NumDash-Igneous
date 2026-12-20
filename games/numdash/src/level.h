@@ -13,7 +13,7 @@
 #else
 #define LEVEL_COUNT 12
 #endif
-#define THEME_COUNT 21         /* nine built-in themes plus twelve additional background colours */
+#define THEME_COUNT 26         /* nine built-in themes plus seventeen additional background colours */
 #define WIN_CAP 2160           /* objects resident at once (leveldata.c checks it) */
 #define WIN_CHUNKS 24
 #define MAX_LEVEL_OBJS 20480   /* objects in the biggest level */
