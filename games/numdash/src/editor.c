@@ -166,6 +166,9 @@ static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L->colors[CH_OBJ], 255, 3);
   L->bpm = 120;
   L->start_mode = (m->flags & 7) <= MODE_SWING ? (m->flags & 7) : MODE_CUBE;
+  L->start_mini = (m->flags >> 3) & 1;
+  L->start_dual = (m->flags >> 4) & 1;
+  L->start_speed = (m->flags >> 5) & 3;
   level_load_flat(L, level_objs, n);
 }
 
@@ -355,17 +358,31 @@ static void pick(void) {
 
 static void settings_tick(void) {
   if (app_hit(K_BACK | K_PROPS)) { settings_open = false; return; }
-  if (app_hit(K_UP)) settings_sel = (settings_sel + 2) % 3;
-  if (app_hit(K_DOWN)) settings_sel = (settings_sel + 1) % 3;
-  if (settings_sel != 2) clear_armed = 0;
+  if (app_hit(K_UP)) settings_sel = (settings_sel + 5) % 6;
+  if (app_hit(K_DOWN)) settings_sel = (settings_sel + 1) % 6;
+  if (settings_sel != 5) clear_armed = 0;
   int d = app_hit(K_RIGHT) ? 1 : app_hit(K_LEFT) ? -1 : 0;
-  if (settings_sel == 0 && d) { meta.theme = (uint16_t)((meta.theme + THEME_COUNT + d) % THEME_COUNT); fill_level(&edit_level, app.slot, &meta, count); edited(); }
+  if (settings_sel == 0 && d) {
+    meta.theme = (uint16_t)((meta.theme + THEME_COUNT + d) % THEME_COUNT);
+    fill_level(&edit_level, app.slot, &meta, count); edited();
+  }
   if (settings_sel == 1 && (d || app_accept())) {
-    int mode = (meta.flags & 7);
+    int mode = meta.flags & 7;
     meta.flags = (uint8_t)((meta.flags & ~7u) | ((mode + 8 + (d ? d : 1)) % 8));
     edited();
   }
-  if (settings_sel == 2 && app_accept()) {
+  if ((settings_sel == 2 || settings_sel == 3) && (d || app_accept())) {
+    unsigned bit = settings_sel == 2 ? 3 : 4;
+    meta.flags ^= (uint8_t)(1u << bit);
+    edited();
+  }
+  if (settings_sel == 4 && (d || app_accept())) {
+    unsigned speed = (meta.flags >> 5) & 3;
+    speed = (speed + (d ? (d > 0 ? 1 : 3) : 1)) & 3;
+    meta.flags = (uint8_t)((meta.flags & 0x1f) | (speed << 5));
+    edited();
+  }
+  if (settings_sel == 5 && app_accept()) {
     if (clear_armed) {
       count = 0;
       undo_len = 0;
@@ -687,8 +704,8 @@ static void panel(void) {
 
 static void settings_draw(void) {
   ui_dim(110);
-  ui_window_brown(40, 44, 240, 150);
-  ui_title(FONT_BIG, 160, 70, T("LEVEL SETTINGS"));
+  ui_window_brown(32, 12, 256, 216);
+  ui_title(FONT_BIG, 160, 36, T("LEVEL SETTINGS"));
   uint8_t bg[3], g1[3];
   unsigned theme = meta.theme < THEME_COUNT ? meta.theme : 0;
   theme_colors(theme < THEME_STATIC_COUNT ? theme : 0, bg, g1);
@@ -696,21 +713,27 @@ static void settings_draw(void) {
     Level preview; memset(&preview, 0, sizeof(preview)); theme_animation(&preview, theme);
     memcpy(bg, preview.colors[CH_BG], 3); memcpy(g1, preview.colors[CH_G1], 3);
   }
-  const char *labels[3] = {T("COLORS"), T("START MODE"), T("CLEAR LEVEL")};
-  for (int i = 0; i < 3; i++) {
-    int y = 98 + i * 28;
-    color_t t = settings_sel == i ? GOLD_TOP : 0xffff, b = settings_sel == i ? GOLD_BOTTOM : 0xffff;
-    gfx_text(FONT_SMALL, 60, y + 4, labels[i], t, b, 256);
-  }
-  gfx_round_rect(176, 90, 18, 16, 3, 0, 256);
-  gfx_fill(177, 91, 16, 14, rgb(bg[0], bg[1], bg[2]));
-  gfx_text(FONT_SMALL, 200, 102, theme_label(theme), 0xffff, 0xffff, 256);
+  static const char *const labels[6] = {
+    T("COLORS"), T("START MODE"), T("START SIZE"), T("START DUAL"), T("START SPEED"), T("CLEAR LEVEL")
+  };
   static const char *const start_modes[8] = {
     T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
   };
-  gfx_text(FONT_SMALL, 200, 130, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
-  ui_text_button(214, 154, 90, 20, clear_armed ? T("SURE?") : T("CLEAR"), clear_armed ? BTN_PINK : BTN_GRAY, settings_sel == 2 ? 1.08f : 1);
-  gfx_text_center(FONT_SMALL, 160, 186, T("LEFT RIGHT: CHANGE    BACK: CLOSE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
+  static const char *const speeds[4] = {T("1X"), T("2X"), T("3X"), T("0.5X")};
+  for (int i = 0; i < 6; i++) {
+    int y = 62 + i * 25;
+    color_t t = settings_sel == i ? GOLD_TOP : 0xffff, b = settings_sel == i ? GOLD_BOTTOM : 0xffff;
+    gfx_text(FONT_SMALL, 48, y + 4, labels[i], t, b, 256);
+  }
+  gfx_round_rect(157, 58, 16, 15, 3, 0, 256);
+  gfx_fill(158, 59, 14, 13, rgb(bg[0], bg[1], bg[2]));
+  gfx_text(FONT_SMALL, 180, 66, theme_label(theme), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 91, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 116, (meta.flags & (1u << 3)) ? T("MINI") : T("NORMAL"), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 141, (meta.flags & (1u << 4)) ? T("ON") : T("OFF"), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 166, speeds[(meta.flags >> 5) & 3], 0xffff, 0xffff, 256);
+  ui_text_button(198, 184, 90, 20, clear_armed ? T("SURE?") : T("CLEAR"), clear_armed ? BTN_PINK : BTN_GRAY, settings_sel == 5 ? 1.08f : 1);
+  gfx_text_center(FONT_SMALL, 160, 216, T("LEFT RIGHT: CHANGE    BACK: CLOSE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
 }
 
 void editor_draw(void) {
