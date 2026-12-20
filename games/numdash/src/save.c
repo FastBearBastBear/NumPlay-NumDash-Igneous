@@ -111,7 +111,7 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
   progress_defaults(p);
   q = in + 12;
-  for (int i = 0; i < levels + CUSTOM_SLOTS; i++, q += stride) {
+  for (int i = 0; i < levels + SAVED_CUSTOM_SLOTS; i++, q += stride) {
     LevelStat *s = &p->lv[i < levels ? i : i - levels + LEVEL_COUNT];
     s->normal = q[0]; s->practice = q[1]; s->coins = q[2];
     s->attempts = rd32(q + a);
