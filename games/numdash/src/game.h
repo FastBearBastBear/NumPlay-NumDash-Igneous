@@ -125,6 +125,7 @@ typedef struct {
   int16_t items[MAX_ITEM_IDS];
   uint8_t nmv, npu, nfa, nro, nrg, nsp, nfo, nli, touch_bits[24];
   float time_mod;               /* time warp */
+  float speed_scale;            /* custom level starting speed multiplier */
   float dist;                   /* forward distance travelled (progress in turned levels) */
   /* camera triggers: static target, offset, zoom */
   float cam_tx, cam_ty, cam_off_x, cam_off_y, zoom;
