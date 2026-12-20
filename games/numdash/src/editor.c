@@ -343,12 +343,12 @@ static void save_confirm_tick(void) {
 
 static void save_confirm_draw(void) {
   ui_dim(150);
-  ui_window_brown(18, 72, 284, 104);
-  ui_title(FONT_BIG, 160, 91, T("SAVE CHANGES?"));
-  ui_title(FONT_SMALL, 160, 116, T("THIS LEVEL HAS UNSAVED CHANGES"));
-  ui_text_button(68, 151, 76, 24, T("SAVE"), BTN_GREEN, save_confirm_sel == 0 ? 1.1f : 1);
-  ui_text_button(160, 151, 88, 24, T("DON'T SAVE"), BTN_GRAY, save_confirm_sel == 1 ? 1.1f : 1);
-  ui_text_button(252, 151, 76, 24, T("CANCEL"), BTN_PINK, save_confirm_sel == 2 ? 1.1f : 1);
+  ui_window_brown(18, 62, 284, 124);
+  ui_title(FONT_BIG, 160, 82, T("SAVE CHANGES?"));
+  ui_title(FONT_SMALL, 160, 106, T("THIS LEVEL HAS UNSAVED CHANGES"));
+  ui_text_button(104, 137, 82, 24, T("SAVE"), BTN_GREEN, save_confirm_sel == 0 ? 1.05f : 1);
+  ui_text_button(216, 137, 100, 24, T("DON'T SAVE"), BTN_GRAY, save_confirm_sel == 1 ? 1.05f : 1);
+  ui_text_button(160, 169, 82, 22, T("CANCEL"), BTN_PINK, save_confirm_sel == 2 ? 1.05f : 1);
 }
 
 static void place(void) {
