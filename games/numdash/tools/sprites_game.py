@@ -528,6 +528,104 @@ def ship_layers():
 
 # ---------------------------------------------------------------- registry
 
+
+# ---------------------------------------------------------------- Cherri icon set
+CHERRI_PINK = hexc('ff0080')
+CHERRI_YELLOW = hexc('ffff00')
+CHERRI_GOLD = hexc('ffb900')
+
+
+def cherri_poly(a, pts, color, scale=0.82):
+    """Layered gold / black / colour silhouette, matching the Cherri decals."""
+    cx = sum(x for x, _ in pts) / len(pts)
+    cy = sum(y for _, y in pts) / len(pts)
+    inner = [(cx + (x - cx) * scale, cy + (y - cy) * scale) for x, y in pts]
+    core = [(cx + (x - cx) * (scale - 0.10), cy + (y - cy) * (scale - 0.10)) for x, y in pts]
+    a.paint(a.poly_mask(pts), CHERRI_GOLD, 1.0)
+    a.paint(a.poly_mask(inner), BLACK, 1.0)
+    a.paint(a.poly_mask(core), color, 1.0)
+
+
+def cherri_cube_art():
+    a = Art(px(42), px(42))
+    u, v = a.grid()
+    a.paint(a.ellipse_mask(-1, 0, 18, 17), CHERRI_GOLD, 1)
+    a.paint(a.ellipse_mask(-1, 0, 16, 15), BLACK, 1)
+    a.paint(a.ellipse_mask(2, 0, 13, 13), CHERRI_YELLOW, 1)
+    # pink helmet panels and rear fins
+    cherri_poly(a, [(-18, 10), (-10, 18), (1, 17), (-5, 9), (-13, 5)], CHERRI_PINK)
+    cherri_poly(a, [(-19, -2), (-12, 4), (-7, -3), (-14, -9)], CHERRI_PINK)
+    cherri_poly(a, [(-13, -13), (-4, -17), (8, -14), (2, -8), (-7, -8)], CHERRI_PINK)
+    # skull eyes and nasal notch
+    a.paint(a.ellipse_mask(5, 3, 4.3, 6), BLACK, 1)
+    a.paint(a.ellipse_mask(-3, 2, 4.8, 6.5), BLACK, 1)
+    a.paint(a.poly_mask([(7,-6),(11,-9),(13,-5),(10,-2)]), BLACK, 1)
+    return a
+
+
+def cherri_ship_art():
+    a = Art(px(42), px(42))
+    a.paint(a.ellipse_mask(-2, 0, 17, 17), CHERRI_GOLD, 1)
+    a.paint(a.ellipse_mask(-2, 0, 15, 15), BLACK, 1)
+    a.paint(a.ellipse_mask(-2, 0, 12.5, 12.5), CHERRI_PINK, 1)
+    a.paint(a.ellipse_mask(-2, 0, 8.5, 8.5), CHERRI_YELLOW, 1)
+    for y in (-10, 10):
+        cherri_poly(a, [(9,y-4),(18,y-4),(20,y-2),(20,y+2),(18,y+4),(9,y+4)], CHERRI_PINK)
+        a.paint(a.rect_mask(12,y-2,16,y+2), CHERRI_YELLOW, 1)
+    return a
+
+
+def cherri_ball_art():
+    a = Art(px(42), px(42))
+    pts=[(-18,7),(-15,15),(-9,12),(-5,17),(0,12),(5,17),(10,12),(16,15),(19,7),(16,1),(18,-7),(10,-12),(3,-10),(0,-16),(-5,-11),(-13,-13),(-18,-5)]
+    cherri_poly(a, pts, CHERRI_PINK, .88)
+    jaw=[(-15,1),(-11,-7),(-6,-4),(-2,-10),(2,-4),(7,-9),(12,-3),(16,2),(12,-12),(7,-16),(-8,-16),(-14,-10)]
+    a.paint(a.poly_mask(jaw), CHERRI_YELLOW, 1)
+    for x in (-7,8):
+        a.paint(a.ellipse_mask(x,5,2.5,3), BLACK, 1)
+    a.paint(a.poly_mask([(-3,-11),(0,-7),(3,-11),(2,-14),(-2,-14)]), CHERRI_PINK, 1)
+    return a
+
+
+def cherri_ufo_art():
+    a = Art(px(42), px(42))
+    outer=[(0,20),(5,12),(15,15),(12,6),(20,0),(12,-6),(15,-15),(5,-12),(0,-20),(-5,-12),(-15,-15),(-12,-6),(-20,0),(-12,6),(-15,15),(-5,12)]
+    cherri_poly(a, outer, CHERRI_PINK, .9)
+    star=[(0,10),(3,4),(10,3),(4,-1),(3,-9),(0,-5),(-3,-9),(-4,-1),(-10,3),(-3,4)]
+    a.paint(a.poly_mask(star), CHERRI_YELLOW, 1)
+    return a
+
+
+def cherri_wave_art():
+    a = Art(px(44), px(42))
+    body=[(-20,-7),(-10,-7),(-4,-5),(4,-7),(12,-4),(19,0),(13,7),(7,8),(2,5),(-5,8),(-12,7),(-20,13),(-16,4)]
+    cherri_poly(a, body, CHERRI_PINK, .88)
+    a.paint(a.ellipse_mask(13,2,2.5,3), CHERRI_YELLOW, 1)
+    a.paint(a.ellipse_mask(13,2,1.2,1.6), BLACK, 1)
+    # rib bones and teeth
+    for x in (-7,-1,5):
+        a.paint(a.rect_mask(x-1,-5,x+1,5), CHERRI_YELLOW, 1)
+        a.paint(a.rect_mask(x-2,-1,x+2,1), BLACK, 1)
+    for x in (2,8,14):
+        a.paint(a.poly_mask([(x-2,8),(x,13),(x+2,8)]), CHERRI_YELLOW, 1)
+    return a
+
+
+def cherri_swing_art():
+    a = Art(px(42), px(42))
+    cherri_poly(a, [(-18,18),(18,18),(18,-18),(-18,-18)], CHERRI_PINK, .9)
+    a.paint(a.rect_mask(-11,-11,11,11), CHERRI_PINK, 1)
+    # ears and cheek marks
+    for x in (-11,11):
+        a.paint(a.rect_mask(x-2,13,x+2,18), CHERRI_YELLOW, 1)
+        a.paint(a.ellipse_mask(x,-1,1.8,2), CHERRI_PINK, 1)
+    a.paint(a.ellipse_mask(0,-8,8,6), CHERRI_YELLOW, 1)
+    for x in (-7,7):
+        a.paint(a.ellipse_mask(x,2,2.3,2.8), BLACK, 1)
+    a.paint(a.poly_mask([(-3,-7),(0,-5),(3,-7),(2,-9),(-2,-9)]), BLACK, 1)
+    return a
+
+
 def game_sprites():
     """Ordered list of (name, art, fmt)."""
     out = []
@@ -592,4 +690,10 @@ def game_sprites():
     bp, bs = ball_layers()
     add('ball1_p', bp, 'LA44')
     add('ball1_s', bs, 'LA44')
+    add('cherri_cube98', cherri_cube_art(), 'PAL4')
+    add('cherri_ship47', cherri_ship_art(), 'PAL4')
+    add('cherri_ball1', cherri_ball_art(), 'PAL4')
+    add('cherri_ufo37', cherri_ufo_art(), 'PAL4')
+    add('cherri_wave17', cherri_wave_art(), 'PAL4')
+    add('cherri_swing41', cherri_swing_art(), 'PAL4')
     return out
