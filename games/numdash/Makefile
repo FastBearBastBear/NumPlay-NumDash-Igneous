@@ -33,7 +33,9 @@ assets:
 build/.stamp:
 	mkdir -p build
 	touch $@
-build/icon.o: assets/icon.png node_modules/nwlink/bin/nwlink | build/.stamp
+build/icon-invisible.png: assets/icon-invisible.png.b64 | build/.stamp
+	base64 -d $< > $@
+build/icon.o: build/icon-invisible.png node_modules/nwlink/bin/nwlink | build/.stamp
 	$(NWLINK) png-icon-o $< $@
 build/arm/%.o: src/%.c $(HEADERS) node_modules/nwlink/bin/nwlink | build/.stamp
 	mkdir -p build/arm
