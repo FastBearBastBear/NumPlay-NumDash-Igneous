@@ -464,9 +464,8 @@ obj('ORB_GREEN', [1022], SPECIAL, 36, 36, [('orb_green', 0, 0, 'SPECIAL', 'WHITE
 obj('KEY', [1275], SPECIAL, 25, 20, [('key', 0, 0, 'COIN', 'BASE', 0), ('key_detail', 0, 0, 'COIN', 'DETAIL', 0)], special='KEY', base=1, detail=1011)
 obj('KEYHOLE', [1276], NONE, 0, 0, [('keyhole', 0, 0, T1, 'BASE', 0), ('keyhole_detail', 0, 0, T1, 'DETAIL', 0)], base=1, detail=1012)
 # Appended to preserve all existing custom-object indices.
-obj('SPEED_FASTEST', [204], SPECIAL, 70, 56, [('speed4', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_4')
 
 # reach of the big ones (units), for streaming
 RADIUS = {'GLOW_OUTER_L': 45, 'OUT_WSLOPE': 50, 'BLOCK_WSLOPE': 50, 'DECO_WSLOPE': 50, 'NEON_WSLOPE': 50, 'SHINE_L': 80, 'SHINE_M': 70,
           'SPLIT_CIRCLE_L': 70, 'SPLIT_CIRCLE_M': 60, 'SPLIT_CIRCLE_S': 50, 'COGSAW_L': 50, 'DARKBLADE_L': 50, 'BEAST': 60, 'FIRE_LARGE': 55,
-          'FIRE_BURST': 50, 'TELEPORT': 60, 'DUAL_PORTAL': 50, 'DUAL_EXIT': 50, 'SPEED_FASTER': 45, 'SPEED_FASTEST': 48}
+          'FIRE_BURST': 50, 'TELEPORT': 60, 'DUAL_PORTAL': 50, 'DUAL_EXIT': 50, 'SPEED_FASTER': 45}
