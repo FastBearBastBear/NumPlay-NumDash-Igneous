@@ -254,7 +254,7 @@ static void test_storage(void) {
 
 static void test_custom(void) {
   static LObj a[CUSTOM_MAX], b[CUSTOM_MAX];
-  static uint8_t buf[16 + CUSTOM_MAX * 8];
+  static uint8_t buf[17 + CUSTOM_MAX * 8];
   unsigned n = 0, x = 15;
   for (unsigned i = 0; i < 600; i++) {
     x += (i * 7) % 3 == 0 ? 30 : 0;
