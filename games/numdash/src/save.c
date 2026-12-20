@@ -33,14 +33,14 @@ void progress_defaults(Progress *p) {
 
 /* numdash.nds remains compatible with the original three custom slots. The
    two added slots' statistics live in a separate fixed-size numdash.ndc record. */
-#define SAVED_CUSTOM_SLOTS 3
+#define PROGRESS_CUSTOM_SLOTS 3
 #define CUSTOM_EXTRA_BYTES 40
 static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
   memset(out, 0, CUSTOM_EXTRA_BYTES);
   memcpy(out, "NDC1", 4);
   out[8] = 1;
   uint8_t *q = out + 12;
-  for (int i = SAVED_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
     const LevelStat *v = &p->lv[LEVEL_COUNT + i];
     q[0] = v->normal; q[1] = v->practice; q[2] = v->coins;
     wr32(q + 3, v->attempts); wr32(q + 7, v->jumps);
@@ -51,10 +51,10 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   if (len < CUSTOM_EXTRA_BYTES || memcmp(in, "NDC1", 4) ||
       rd32(in + 4) != nd_crc32(in + 8, CUSTOM_EXTRA_BYTES - 8) || in[8] != 1) return false;
   const uint8_t *q = in + 12;
-  for (int i = SAVED_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11)
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
   q = in + 12;
-  for (int i = SAVED_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
     LevelStat *v = &p->lv[LEVEL_COUNT + i];
     v->normal = q[0]; v->practice = q[1]; v->coins = q[2];
     v->attempts = rd32(q + 3); v->jumps = rd32(q + 7);
@@ -73,14 +73,14 @@ static uint8_t main_last(const Progress *p) {
 }
 #endif
 void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]) {
-  _Static_assert(12 + (LEVEL_BASE + SAVED_CUSTOM_SLOTS) * 11 + 12 <= PROGRESS_BYTES, "progress record too small");
+  _Static_assert(12 + (LEVEL_BASE + PROGRESS_CUSTOM_SLOTS) * 11 + 12 <= PROGRESS_BYTES, "progress record too small");
   memset(out, 0, PROGRESS_BYTES);
   memcpy(out, "NDS1", 4);
   out[8] = 2;
   out[9] = LEVEL_BASE;
-  out[10] = SAVED_CUSTOM_SLOTS;
+  out[10] = PROGRESS_CUSTOM_SLOTS;
   uint8_t *q = out + 12;
-  for (int i = 0; i < LEVEL_BASE + SAVED_CUSTOM_SLOTS; i++, q += 11) {
+  for (int i = 0; i < LEVEL_BASE + PROGRESS_CUSTOM_SLOTS; i++, q += 11) {
 #if ND_EXTRA_LEVELS
     const LevelStat *s = &p->lv[i < LEVEL_BASE ? i : i - LEVEL_BASE + LEVEL_COUNT];
 #else
@@ -104,14 +104,14 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
   /* A save from a release with fewer levels keeps its stats: the custom
      slots follow the built-in levels, so they move up. */
   int levels = in[9], stride = in[8] == 1 ? 12 : 11, a = stride - 8;
-  if (in[8] < 1 || in[8] > 2 || levels == 0 || levels > LEVEL_COUNT || in[10] != SAVED_CUSTOM_SLOTS ||
-      12 + (levels + SAVED_CUSTOM_SLOTS) * stride + 12 > PROGRESS_BYTES) return false;
+  if (in[8] < 1 || in[8] > 2 || levels == 0 || levels > LEVEL_COUNT || in[10] != PROGRESS_CUSTOM_SLOTS ||
+      12 + (levels + PROGRESS_CUSTOM_SLOTS) * stride + 12 > PROGRESS_BYTES) return false;
   const uint8_t *q = in + 12;
-  for (int i = 0; i < levels + SAVED_CUSTOM_SLOTS; i++, q += stride)
+  for (int i = 0; i < levels + PROGRESS_CUSTOM_SLOTS; i++, q += stride)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
   progress_defaults(p);
   q = in + 12;
-  for (int i = 0; i < levels + SAVED_CUSTOM_SLOTS; i++, q += stride) {
+  for (int i = 0; i < levels + PROGRESS_CUSTOM_SLOTS; i++, q += stride) {
     LevelStat *s = &p->lv[i < levels ? i : i - levels + LEVEL_COUNT];
     s->normal = q[0]; s->practice = q[1]; s->coins = q[2];
     s->attempts = rd32(q + a);
@@ -122,7 +122,7 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
   p->color2 = q[9] < 42 ? q[9] : 3;
   p->options = q[10];
   int last = q[11] < levels ? q[11] : q[11] - levels + LEVEL_COUNT;
-  p->last_level = q[11] < levels + SAVED_CUSTOM_SLOTS ? (uint8_t)last : 0;
+  p->last_level = q[11] < levels + PROGRESS_CUSTOM_SLOTS ? (uint8_t)last : 0;
   return true;
 }
 
@@ -275,7 +275,7 @@ bool legacy_decode(const uint8_t *in, size_t size, Progress *p, LObj *objs, unsi
   unsigned used = 0;
   memset(counts, 0, sizeof(unsigned) * CUSTOM_SLOTS);
   memset(metas, 0, sizeof(CustomMeta) * CUSTOM_SLOTS);
-  for (int s = 0; s < SAVED_CUSTOM_SLOTS; s++) {
+  for (int s = 0; s < PROGRESS_CUSTOM_SLOTS; s++) {
     if (n + 6 > size) return false;
     unsigned count = rd16(in + n), length = rd16(in + n + 2);
     metas[s] = (CustomMeta){0, (uint16_t)length, in[n + 4], 0, count > 0};
