@@ -176,6 +176,9 @@ assert LOBJ_TYPES <= 256
 OBJECTS += objdefs_dl.OBJS
 import objdefs_dash  # noqa: E402  (Dash's)
 OBJECTS += objdefs_dash.OBJS
+# Custom Fastest portal: appended before EXTRA_FIRST so old object indices stay stable.
+OBJECTS.append(('SPEED_FASTEST', [204], SPECIAL, 70, 56, 'SPEED_4', 0,
+                [('speed4', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)]))
 # Meltdown's and SubZero's, only in NumDash.nwa (ND_EXTRA_LEVELS): types from
 # EXTRA_FIRST on; the other levels are compiled without their GD ids (EXTRA_IDS)
 import objdefs_ms  # noqa: E402
