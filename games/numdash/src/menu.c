@@ -286,11 +286,22 @@ static void garage_draw(void) {
   ui_gradient_bg(rgb(170, 170, 170));
   gfx_sprite(SPR_ARROW_BACK, 22, 26, 0, 0xffff, 256, BLEND_NORMAL);
   ui_title(FONT_BIG, 160, 30, T("ICON KIT"));
-  /* preview on a small floor */
-  gfx_round_rect(70, 84, 180, 4, 2, 0, 90);
-  float bob = 0;
-  scene_draw_player_icon(MODE_CUBE, 124, 64 + bob, 0, 1.6f, app_p1(), app_p2(), false, 256);
-  scene_draw_player_icon(MODE_SHIP, 204, 66, 0, 1.3f, app_p1(), app_p2(), false, 256);
+  /* Show every playable icon in game-mode order. */
+  static const uint8_t icon_modes[8] = {
+    MODE_CUBE, MODE_SHIP, MODE_BALL, MODE_UFO,
+    MODE_WAVE, MODE_ROBOT, MODE_SPIDER, MODE_SWING
+  };
+  static const char *const icon_labels[8] = {
+    T("CUBE"), T("SHIP"), T("BALL"), T("UFO"),
+    T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
+  };
+  for (int i = 0; i < 8; i++) {
+    int x = 24 + i * 38;
+    scene_draw_player_icon(icon_modes[i], x, 66, 0, 0.9f,
+                           app_p1(), app_p2(), false, 256);
+    gfx_text_center(FONT_TINY, x, 91, icon_labels[i],
+                    rgb(255, 255, 255), rgb(255, 255, 255), 36);
+  }
   ui_text_button(118, 108, 84, 22, T("COLOR 1"), app.garage_tab == 0 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 0 ? 1.08f : 1);
   ui_text_button(202, 108, 84, 22, T("COLOR 2"), app.garage_tab == 1 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 1 ? 1.08f : 1);
   int cur = app.garage_tab == 0 ? progress.color1 : progress.color2;
