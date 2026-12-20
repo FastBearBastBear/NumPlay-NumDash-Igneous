@@ -14,7 +14,7 @@ SP = ['NONE', 'PAD_Y', 'PAD_P', 'PAD_B', 'ORB_Y', 'ORB_P', 'ORB_B', 'GRAV_N', 'G
       'PORTAL_WAVE', 'PORTAL_ROBOT', 'SPEED_0', 'SPEED_1', 'SPEED_2', 'SPEED_3', 'DUAL_ON', 'DUAL_OFF',
       'TELEPORT', 'ORB_G', 'KEY', 'TOUCH', 'PORTAL_SPIDER', 'PORTAL_SWING', 'ORB_DASH', 'ORB_DASH_G', 'ORB_SPIDER',
       'ORB_R', 'PAD_R', 'ORB_T', 'TELEPORT2', 'ITEM', 'FORCE', 'FORCE_CIRCLE', 'STOP_DASH',
-      'ARM_HEAD', 'ARM_SLIDE', 'ARM_FLIP', 'ARM_NOAUTO', 'MIRROR_ON', 'MIRROR_OFF', 'SPEED_4']
+      'ARM_HEAD', 'ARM_SLIDE', 'ARM_FLIP', 'ARM_NOAUTO', 'MIRROR_ON', 'MIRROR_OFF']
 # Colour types for draw parts
 CT = ['OBJ', 'BLACK', 'WHITE', 'P1ADD', 'P2ADD', 'LBG', 'GLOW', 'GLOW_Y', 'GLOW_B', 'GLOW_P', 'BASE', 'DETAIL', 'BASE_D',
       'BASE_L', 'DETAIL_D', 'RAIN0', 'RAIN1', 'RAIN2', 'RAIN3', 'RAIN4', 'RAIN5']
@@ -167,7 +167,7 @@ EDITOR = ['BLOCK', 'GRID_T', 'GRID_TL', 'GRID_LTR', 'GRID_LR', 'GRID_C', 'PLANK'
           'ORB_Y', 'ORB_P', 'ORB_B', 'ORB_GREEN', 'RED_ORB', 'TOGGLE_ORB', 'DASH_ORB', 'DASH_ORB_G', 'SPIDER_ORB',
           'PORTAL_SHIP', 'PORTAL_CUBE', 'PORTAL_BALL', 'UFO_PORTAL', 'WAVE_PORTAL', 'ROBOT_PORTAL', 'SPIDER_PORTAL', 'SWING_PORTAL', 'GRAV_F', 'GRAV_N',
           'COIN', 'GRID_DECO', 'ROD1', 'ROD2', 'ROD3', 'DSPIKES3', 'DSPIKES4', 'CHAIN', 'STAR',
-          'SIZE_NORMAL', 'SIZE_MINI', 'SPEED_SLOW', 'SPEED_NORMAL', 'SPEED_FAST', 'SPEED_FASTER', 'SPEED_FASTEST', 'DUAL_PORTAL', 'DUAL_EXIT', 'TELEPORT', 'TELEPORT2', 'MIRROR_ON', 'MIRROR_OFF']
+          'SIZE_NORMAL', 'SIZE_MINI', 'SPEED_SLOW', 'SPEED_NORMAL', 'SPEED_FAST', 'SPEED_FASTER', 'DUAL_PORTAL', 'DUAL_EXIT', 'TELEPORT', 'TELEPORT2', 'MIRROR_ON', 'MIRROR_OFF']
 
 import math  # noqa: E402
 import objdefs_dl  # noqa: E402  (Deadlocked's objects, after the ones above)
@@ -176,9 +176,6 @@ assert LOBJ_TYPES <= 256
 OBJECTS += objdefs_dl.OBJS
 import objdefs_dash  # noqa: E402  (Dash's)
 OBJECTS += objdefs_dash.OBJS
-# Custom Fastest portal: appended before EXTRA_FIRST so old object indices stay stable.
-OBJECTS.append(('SPEED_FASTEST', [204], SPECIAL, 70, 56, 'SPEED_4', 0,
-                [('speed4', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)]))
 # Meltdown's and SubZero's, only in NumDash.nwa (ND_EXTRA_LEVELS): types from
 # EXTRA_FIRST on; the other levels are compiled without their GD ids (EXTRA_IDS)
 import objdefs_ms  # noqa: E402
