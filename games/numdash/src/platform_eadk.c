@@ -32,7 +32,7 @@ static uint32_t scan_keys(void) {
     {eadk_key_ok, K_OK}, {eadk_key_exe, K_EXE}, {eadk_key_back, K_BACK}, {eadk_key_home, K_HOME},
     {eadk_key_toolbox, K_TOOL}, {eadk_key_shift, K_SHIFT},
     {eadk_key_backspace, K_ERASE}, {eadk_key_var, K_SAVE}, {eadk_key_alpha, K_UNDO}, {eadk_key_comma, K_REDO},
-    {eadk_key_zero, K_CHECK}, {eadk_key_plus, K_PLUS}, {eadk_key_minus, K_MINUS},
+    {eadk_key_zero, K_CHECK}, {eadk_key_dot, K_CHECKPOINT_DELETE}, {eadk_key_plus, K_PLUS}, {eadk_key_minus, K_MINUS},
     {eadk_key_xnt, K_COPY}, {eadk_key_ln, K_PROPS}};
   for (unsigned i = 0; i < sizeof(map) / sizeof(map[0]); i++)
     if (eadk_keyboard_key_down(k, (eadk_key_t)map[i].key)) out |= map[i].bit;
