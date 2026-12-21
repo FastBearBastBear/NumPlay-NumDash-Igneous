@@ -906,14 +906,13 @@ void creator_tick(void) {
 
   int column = app.row / 4;
   int vertical = (app.row % 4) * 2 + (app.sel != 0);
-  if (app_hit(K_UP)) {
-    if (vertical == 0) {
-      column ^= 1;
-      vertical = 7;
-    } else {
-      vertical--;
-    }
+  /* The top EDIT entry in either column links back to the KEYS guide. */
+  if (app_hit(K_UP) && vertical == 0) {
+    app.row = -1;
+    app.sel = 0;
+    return;
   }
+  if (app_hit(K_UP)) vertical--;
   if (app_hit(K_DOWN)) {
     if (vertical == 7) {
       column ^= 1;
