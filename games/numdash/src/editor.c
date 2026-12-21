@@ -944,38 +944,39 @@ void creator_tick(void) {
 void creator_draw(void) {
   ui_gradient_bg(rgb(0, 102, 255));
   gfx_sprite(SPR_ARROW_BACK, 22, 26, 0, 0xffff, 256, BLEND_NORMAL);
-  /* Two columns of four compact level cards. */
-  gfx_round_rect(8, 42, 304, 182, 4, 0, 256);
-  gfx_vgrad(10, 44, 4, 178, rgb(190, 242, 72), rgb(80, 150, 30));
-  gfx_vgrad(306, 44, 4, 178, rgb(190, 242, 72), rgb(80, 150, 30));
+  /* Larger two-column cards, with a dedicated footer band for the controls. */
+  gfx_round_rect(8, 42, 304, 170, 4, 0, 256);
+  gfx_vgrad(10, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
+  gfx_vgrad(306, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   ui_top_bar(34, false);
   ui_title(FONT_BIG, 160, 30, T("MY LEVELS"));
   for (int i = 0; i < CUSTOM_SLOTS; i++) {
     int col = i / 4, row = i % 4;
-    int x = col ? 162 : 12;
-    int y = 44 + row * 45;
+    int x = col ? 162 : 10;
+    int y = 44 + row * 42;
     color_t c = row & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
-    gfx_fill(x, y, 146, 43, c);
-    gfx_fill(x, y + 42, 146, 1, rgb(120, 60, 30));
+    gfx_fill(x, y, 148, 40, c);
+    gfx_fill(x, y + 39, 148, 1, rgb(120, 60, 30));
     const CustomMeta *m = &custom_meta[i];
-    gfx_text(FONT_SMALL, x + 5, y + 15, slot_names[i], 0xffff, 0xffff, 256);
+    gfx_text(FONT_SMALL, x + 5, y + 13, slot_names[i], 0xffff, 0xffff, 256);
     char buf[24];
     int n = gfx_format_uint(buf, m->exists ? m->count : 0);
     memcpy(buf + n, T(" OBJ"), strlen(T(" OBJ")) + 1);
-    gfx_text(FONT_SMALL, x + 5, y + 33, buf, rgb(255, 230, 190), rgb(255, 230, 190), 256);
+    gfx_text(FONT_SMALL, x + 5, y + 31, buf, rgb(255, 230, 190), rgb(255, 230, 190), 256);
     const LevelStat *st = &progress.lv[LEVEL_COUNT + i];
     if (m->exists && m->count) {
       n = gfx_format_uint(buf, st->normal);
       memcpy(buf + n, "%", 2);
-      gfx_text(FONT_SMALL, x + 63, y + 33, buf, 0xffff, 0xffff, 256);
+      gfx_text(FONT_SMALL, x + 63, y + 31, buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
-    ui_text_button(x + 103, y + 4, 39, 18, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.08f : 1);
-    ui_text_button(x + 103, y + 24, 39, 18, T("PLAY"), BTN_CYAN, selected && app.sel == 1 ? 1.08f : 1);
+    ui_text_button(x + 99, y + 2, 44, 17, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.08f : 1);
+    ui_text_button(x + 99, y + 21, 44, 17, T("PLAY"), BTN_CYAN, selected && app.sel == 1 ? 1.08f : 1);
   }
-  gfx_round_rect(8, 226, 304, 8, 3, 0, 256);
-  gfx_vgrad(10, 227, 300, 5, rgb(190, 242, 72), rgb(80, 150, 30));
-  gfx_text_center(FONT_SMALL, 160, 242, T("ARROWS: MOVE / SWITCH LAYER    OK: SELECT"), 0xffff, 0xffff, 256);
+  /* Keep the navigation hint inside the display rather than below its edge. */
+  gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
+  gfx_vgrad(10, 217, 300, 14, rgb(190, 242, 72), rgb(80, 150, 30));
+  gfx_text_center(FONT_SMALL, 160, 229, T("ARROWS: MOVE / SWITCH LAYER    OK: SELECT"), 0xffff, 0xffff, 256);
   ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 ? BTN_GREEN : BTN_GRAY, app.row < 0 ? 1.12f : 1);
   if (keys_open) keys_draw();
 }
