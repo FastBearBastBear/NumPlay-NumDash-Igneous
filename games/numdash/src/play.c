@@ -582,12 +582,11 @@ void play_draw(void) {
     label_y += 12;
   }
   if (app.noclip) {
-    char deaths[20];
-    int n = (int)strlen(T("Noclip"));
-    memcpy(deaths, T("Noclip"), (size_t)n);
-    deaths[n++] = ' ';
-    gfx_format_uint(deaths + n, app.noclip_deaths);
-    gfx_text(FONT_SMALL, 5, label_y, deaths, rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    char deaths[16];
+    gfx_text(FONT_SMALL, 5, label_y, T("Noclip"), rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    gfx_format_uint(deaths, app.noclip_deaths);
+    gfx_text(FONT_SMALL, 9 + gfx_text_width(FONT_SMALL, T("Noclip")), label_y,
+             deaths, rgb(255, 255, 255), rgb(255, 255, 255), 105);
   }
   if (!app.paused && !app.end_menu && !app.g.complete) gfx_sprite(SPR_BTN_PAUSE, 302, 16, 0, 0xffff, 110, BLEND_NORMAL);
   if (app.paused) pause_draw();
