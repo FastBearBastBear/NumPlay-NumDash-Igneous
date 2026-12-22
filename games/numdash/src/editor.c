@@ -980,13 +980,13 @@ void creator_draw(void) {
       gfx_text(FONT_SMALL, x + 63, y + 31, buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
-    ui_text_button(x + 99, y + 2, 44, 17, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.08f : 1);
-    ui_text_button(x + 99, y + 21, 44, 17, T("PLAY"), BTN_CYAN, selected && app.sel == 1 ? 1.08f : 1);
+    ui_text_button(x + 99, y + 2, 44, 17, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.12f : 1);
+    ui_text_button(x + 99, y + 21, 44, 17, T("PLAY"), BTN_CYAN, selected && app.sel == 1 ? 1.12f : 1);
   }
   /* Keep the navigation hint inside the display rather than below its edge. */
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
   gfx_vgrad(10, 217, 300, 14, rgb(190, 242, 72), rgb(80, 150, 30));
   gfx_text_center(FONT_SMALL, 160, 229, T("ARROWS: MOVE / SWITCH LAYER    OK: SELECT"), 0xffff, 0xffff, 256);
-  ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 ? BTN_GREEN : BTN_GRAY, app.row < 0 ? 1.12f : 1);
+  ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 ? BTN_GREEN : BTN_GRAY, app.row < 0 ? 1.16f : 1);
   if (keys_open) keys_draw();
 }
