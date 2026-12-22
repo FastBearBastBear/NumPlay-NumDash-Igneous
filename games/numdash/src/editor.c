@@ -22,7 +22,7 @@ static int undo_len, redo_len;
 static SceneOpts opts;
 static bool settings_open;
 static bool animated_colors;
-static int settings_sel, clear_armed;
+static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
@@ -462,9 +462,10 @@ static void pick(void) {
 
 static void settings_tick(void) {
   if (app_hit(K_BACK | K_PROPS)) { settings_open = false; return; }
-  if (app_hit(K_UP)) settings_sel = (settings_sel + 6) % 7;
-  if (app_hit(K_DOWN)) settings_sel = (settings_sel + 1) % 7;
+  if (app_hit(K_UP)) settings_sel = (settings_sel + 7) % 8;
+  if (app_hit(K_DOWN)) settings_sel = (settings_sel + 1) % 8;
   if (settings_sel != 6) clear_armed = 0;
+  if (settings_sel != 7) reset_armed = 0;
   int d = app_hit(K_RIGHT) ? 1 : app_hit(K_LEFT) ? -1 : 0;
   if (settings_sel == 0 && app_accept()) {
     animated_colors = !animated_colors;
@@ -512,17 +513,26 @@ static void settings_tick(void) {
       edited();
     }
   }
-  if (settings_sel == 6 && app_accept()) {
-    if (clear_armed) {
+  if ((settings_sel == 6 || settings_sel == 7) && app_accept()) {
+    bool reset = settings_sel == 7;
+    int *armed = reset ? &reset_armed : &clear_armed;
+    if (*armed) {
       count = 0;
       undo_len = redo_len = 0;
-      clear_armed = 0;
+      clear_armed = reset_armed = 0;
       progress.custom_star_claimed &= (uint8_t)~(1u << app.slot);
       app_save_progress();
+      if (reset) {
+        /* Reset restores every level setting to its new-level default. */
+        meta.theme = 0;
+        meta.flags = (uint8_t)(1u << 5); /* Normal start speed */
+        meta.stars = 0;
+        meta.stars_enabled = false;
+      }
       edited();
-      app_notice(T("LEVEL CLEARED"));
+      app_notice(reset ? T("LEVEL RESET") : T("LEVEL CLEARED"));
     } else {
-      clear_armed = 1;
+      *armed = 1;
     }
   }
 }
@@ -586,7 +596,7 @@ void editor_tick(void) {
   if (h & K_REDO) redo_last();
   if (h & K_COPY) pick();
   if (h & K_SAVE) app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
-  if (h & K_PROPS) { settings_open = true; settings_sel = 0; clear_armed = 0; }
+  if (h & K_PROPS) { settings_open = true; settings_sel = 0; clear_armed = reset_armed = 0; }
 }
 
 void editor_frame(float dt) {
@@ -877,15 +887,15 @@ static void settings_draw(void) {
     Level preview; memset(&preview, 0, sizeof(preview)); theme_animation(&preview, theme);
     memcpy(bg, preview.colors[CH_BG], 3); memcpy(g1, preview.colors[CH_G1], 3);
   }
-  static const char *const labels[7] = {
+  static const char *const labels[6] = {
     T("COLORS"), T("START MODE"), T("START SIZE"), T("START DUAL"),
-    T("START SPEED"), T("STARS"), T("CLEAR LEVEL")
+    T("START SPEED"), T("STARS")
   };
   static const char *const start_modes[8] = {
     T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
   };
   static const char *const speeds[5] = {T("NORMAL"), T("FAST"), T("FASTER"), T("FASTEST 1.849X"), T("SLOW")};
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < 6; i++) {
     int y = 56 + i * 22;
     color_t t = settings_sel == i ? GOLD_TOP : 0xffff, b = settings_sel == i ? GOLD_BOTTOM : 0xffff;
     gfx_text(FONT_SMALL, 48, y + 4, labels[i], t, b, 256);
@@ -908,7 +918,12 @@ static void settings_draw(void) {
   } else {
     gfx_text(FONT_SMALL, 180, 170, T("OFF"), 0xffff, 0xffff, 256);
   }
-  ui_text_button(198, 188, 90, 20, clear_armed ? T("SURE?") : T("CLEAR"), clear_armed ? BTN_PINK : BTN_GRAY, settings_sel == 6 ? 1.08f : 1);
+  gfx_text(FONT_SMALL, 48, 188, T("LEVEL"), settings_sel >= 6 ? GOLD_TOP : 0xffff,
+           settings_sel >= 6 ? GOLD_BOTTOM : 0xffff, 256);
+  ui_text_button(145, 188, 82, 20, clear_armed ? T("SURE?") : T("CLEAR"), clear_armed ? BTN_PINK : BTN_GRAY,
+                 settings_sel == 6 ? 1.08f : 1);
+  ui_text_button(238, 188, 82, 20, reset_armed ? T("SURE?") : T("RESET"), reset_armed ? BTN_PINK : BTN_GRAY,
+                 settings_sel == 7 ? 1.08f : 1);
   gfx_text_center(FONT_SMALL, 160, 216, T("LEFT RIGHT: CHANGE    BACK: CLOSE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
 }
 
