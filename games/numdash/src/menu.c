@@ -183,10 +183,11 @@ static void popup_draw(void) {
     }
     stars += progress.custom_stars;
     stat_row(74, T("TOTAL JUMPS"), progress.jumps, -1);
-    stat_row(98, T("TOTAL ATTEMPTS"), progress.attempts, -1);
-    stat_row(122, T("COMPLETED LEVELS"), completed, -1);
-    stat_row(146, T("STARS"), stars, SPR_STAR_UI);
-    stat_row(170, T("SECRET COINS"), coins, SPR_COIN_UI);
+    stat_row(98, T("NORMAL ATTEMPTS"), progress.attempts - progress.practice_attempts, -1);
+    stat_row(116, T("PRACTICE ATTEMPTS"), progress.practice_attempts, -1);
+    stat_row(140, T("COMPLETED LEVELS"), completed, -1);
+    stat_row(164, T("STARS"), stars, SPR_STAR_UI);
+    stat_row(188, T("SECRET COINS"), coins, SPR_COIN_UI);
   } else {
     static const char *const pages[2][8] = {
       {T("HOW TO PLAY"), T("OK, EXE OR UP: JUMP"), T("HOLD TO KEEP JUMPING OR TO FLY"), T("TAP IN MID AIR ON AN ORB"), T("BACK: PAUSE    HOME: SAVE AND QUIT"),
