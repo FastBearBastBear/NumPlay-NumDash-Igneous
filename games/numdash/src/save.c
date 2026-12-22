@@ -28,7 +28,7 @@ void progress_defaults(Progress *p) {
   memset(p, 0, sizeof(*p));
   p->color1 = 0;
   p->color2 = 3;
-  p->options = OPT_PERCENT | OPT_BAR;
+  p->options = OPT_PERCENT | OPT_BAR | OPT_FLASH_NOCLIP;
   p->editor_scroll_reset = true;
 }
 
