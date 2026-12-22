@@ -29,6 +29,7 @@ void progress_defaults(Progress *p) {
   p->color1 = 0;
   p->color2 = 3;
   p->options = OPT_PERCENT | OPT_BAR;
+  p->editor_scroll_reset = true;
 }
 
 /* numdash.nds remains compatible with the original three custom slots. The
@@ -97,6 +98,7 @@ void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]) {
 #else
   q[8] = p->color1; q[9] = p->color2; q[10] = p->options; q[11] = p->last_level;
 #endif
+  out[PROGRESS_BYTES - 1] = p->editor_scroll_reset ? 1 : 2;
   wr32(out + 4, nd_crc32(out + 8, PROGRESS_BYTES - 8));
 }
 
@@ -122,6 +124,7 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
   p->color1 = q[8] < 42 ? q[8] : 0;
   p->color2 = q[9] < 42 ? q[9] : 3;
   p->options = q[10];
+  p->editor_scroll_reset = in[PROGRESS_BYTES - 1] != 2;
   int last = q[11] < levels ? q[11] : q[11] - levels + LEVEL_COUNT;
   p->last_level = q[11] < levels + PROGRESS_CUSTOM_SLOTS ? (uint8_t)last : 0;
   return true;
