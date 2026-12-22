@@ -720,11 +720,13 @@ static bool keys_tick(void) {
  * show the sprite above its name so objects remain identifiable even when a
  * source sprite is missing or too similar to another object. */
 static const char *const editor_icon_names[EDITOR_TYPES] = {
-  "BLOCK", "GRID T", "GRID TL", "GRID LTR", "GRID LR", "GRID C", "PLANK",
-  "SPIKE", "SM SPIKE", "MD SPIKE", "PIT", "Y PAD", "P PAD", "B PAD", "R PAD",
+  "BLOCK", "INV BLOCK", "INV SLAB", "GRID T", "GRID TL", "GRID LTR", "GRID LR", "GRID C", "PLANK",
+  "SPIKE", "SM SPIKE", "MD SPIKE", "INV SPIKE", "INV SM SPIKE", "INV TINY SPIKE", "INV HALF SPIKE",
+  "CLUB SPIKE", "CLUB SM SPIKE", "CLUB TINY SPIKE", "PIT", "Y PAD", "P PAD", "B PAD", "R PAD",
   "Y ORB", "P ORB", "B ORB", "G ORB", "R ORB", "TOGGLE", "DASH", "DASH G", "SPIDER",
   "SHIP", "CUBE", "BALL", "UFO", "WAVE", "ROBOT", "SPIDER", "SWING", "GRAV F", "GRAV N",
-  "COIN", "GRID DEC", "ROD 1", "ROD 2", "ROD 3", "D SPIKE 3", "D SPIKE 4", "CHAIN", "STAR", "NORMAL", "MINI", "SLOW", "NORMAL SPD", "FAST", "FASTER", "FASTEST", "DUAL ON", "DUAL OFF", "MIRROR ON", "MIRROR OFF"
+  "COIN", "GRID DEC", "ROD 1", "ROD 2", "ROD 3", "D SPIKE 3", "D SPIKE 4", "CHAIN", "STAR",
+  "NORMAL", "MINI", "SLOW", "NORMAL SPD", "FAST", "FASTER", "FASTEST", "DUAL ON", "DUAL OFF", "MIRROR ON", "MIRROR OFF"
 };
 
 static const char *editor_icon_fallback(int type) {
