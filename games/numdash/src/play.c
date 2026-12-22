@@ -92,6 +92,8 @@ static void begin_attempt(bool first) {
   app.auto_check_t = 0;
   respawn_phase = first ? 0 : 8;
   respawn_t = 0;
+  app.g.noclip = app.noclip;
+  app.g.noclip_deaths = app.noclip_deaths;
 }
 
 bool play_start(int level, bool practice, bool testing) {
@@ -101,6 +103,9 @@ bool play_start(int level, bool practice, bool testing) {
   bool ok = level < LEVEL_COUNT ? level_load_builtin(&app.L, (unsigned)level) : editor_load_slot(level - LEVEL_COUNT, &app.L);
   if (!ok) return false;
   app.attempt = 0;
+  app.noclip = false;
+  app.noclip_deaths = 0;
+  app.noclip_flash_t = 0;
   app.session_jumps = 0;
   app.session_ticks = 0;
   app.checkpoint_count = 0;
@@ -279,14 +284,23 @@ void play_tick(void) {
     app.pause_t = 0;
     return;
   }
-  if (app.practice && app_hit(K_ERASE | K_CHECKPOINT_DELETE) && app.checkpoint_count)
+  if (app_hit(K_ERASE)) {
+    app.noclip = !app.noclip;
+    g->noclip = app.noclip;
+  }
+  if (app.practice && app_hit(K_CHECKPOINT_DELETE) && app.checkpoint_count)
     app.checkpoint_count--;
   if (g->dead || g->complete) return;
   if (app.practice && app_hit(K_CHECK)) place_checkpoint();
   uint32_t jump_keys = app.keys & (K_OK | K_EXE | K_UP);
   if (wait_for_jump_release && !jump_keys) wait_for_jump_release = false;
   bool hold = !wait_for_jump_release && jump_keys != 0;
+  uint32_t noclip_before = g->noclip_deaths;
   game_step(g, hold);
+  if (g->noclip_deaths != noclip_before) {
+    app.noclip_deaths = g->noclip_deaths;
+    if (progress.options & OPT_FLASH_NOCLIP) app.noclip_flash_t = 0.3f;
+  }
   app.session_ticks++;
   if (g->dead) {
     on_death();
@@ -348,6 +362,7 @@ static void complete_update(float dt) {
 
 void play_frame(float dt) {
   Game *g = &app.g;
+  if (app.noclip_flash_t > 0) app.noclip_flash_t = fmaxf(0, app.noclip_flash_t - dt);
   if (app.paused) {
     app.pause_t += dt;
   } else {
@@ -552,8 +567,25 @@ static void end_draw(void) {
 
 void play_draw(void) {
   scene_draw();
-  if (app.testing)
-    gfx_text(FONT_SMALL, 5, 15, T("Playtesting"), rgb(255, 255, 255), rgb(255, 255, 255), 105);
+  if (app.noclip_flash_t > 0)
+    gfx_blend(0, 0, GFX_W, GFX_H, rgb(255, 0, 0), (unsigned)(128.0f * app.noclip_flash_t / 0.3f));
+  int label_y = 15;
+  if (app.testing) {
+    gfx_text(FONT_SMALL, 5, label_y, T("Playtesting"), rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    label_y += 12;
+  }
+  if (app.practice) {
+    gfx_text(FONT_SMALL, 5, label_y, T("Practice"), rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    label_y += 12;
+  }
+  if (app.noclip) {
+    char deaths[20];
+    int n = (int)strlen(T("Noclip"));
+    memcpy(deaths, T("Noclip"), (size_t)n);
+    deaths[n++] = ' ';
+    gfx_format_uint(deaths + n, app.noclip_deaths);
+    gfx_text(FONT_SMALL, 5, label_y, deaths, rgb(255, 255, 255), rgb(255, 255, 255), 105);
+  }
   if (rays_on) draw_rays();
   fx_draw_screen();
   if (popup) draw_popup();
