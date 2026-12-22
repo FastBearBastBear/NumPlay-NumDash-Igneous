@@ -1016,8 +1016,8 @@ void creator_draw(void) {
       gfx_text(FONT_SMALL, x + 63, y + 31, buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
-    ui_text_button(x + 99, y + 2, 44, 17, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(x + 99, y + 21, 44, 17, T("PLAY"), BTN_CYAN, selected && app.sel == 1 ? 1.12f : 1);
+    ui_text_button(x + 102, y + 4, 44, 17, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.12f : 1);
+    ui_text_button(x + 102, y + 23, 44, 17, T("PLAY"), BTN_CYAN, selected && app.sel == 1 ? 1.12f : 1);
   }
   /* Keep the navigation hint inside the display rather than below its edge. */
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
