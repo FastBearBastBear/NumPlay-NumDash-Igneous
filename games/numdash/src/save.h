@@ -23,7 +23,7 @@ typedef struct {
   uint32_t attempts, jumps;          /* totals */
   uint32_t practice_attempts;       /* practice-mode attempts */
   uint8_t color1, color2, options, last_level;
-  bool editor_scroll_reset;
+  bool editor_scroll_reset, flash_noclip;
   uint8_t custom_star_claimed;
   uint8_t custom_stars;
 } Progress;
