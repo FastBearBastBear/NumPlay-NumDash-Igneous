@@ -168,9 +168,9 @@ static void popup_draw(void) {
   if (s < 0.85f) return;
   if (popup == POP_SETTINGS) {
     ui_title(FONT_BIG, 160, 44, T("SETTINGS"));
-    for (int i = 0; i < 8; i++) {
-      int y = 58 + i * 18;
-      bool on = i == 7 ? progress.editor_scroll_reset : (progress.options & option_bits[i]) != 0, focus = popup_sel == i;
+    for (int i = 0; i < 9; i++) {
+      int y = 55 + i * 16;
+      bool on = i == 7 ? progress.editor_scroll_reset : i == 8 ? progress.flash_noclip : (progress.options & option_bits[i]) != 0, focus = popup_sel == i;
       ui_checkbox(92, y, on, focus ? 1.15f + 0.03f * sinf(app.t * 6) : 1.0f);
       gfx_text(FONT_SMALL, 108, y + 4, option_names[i], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
     }
