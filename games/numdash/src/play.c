@@ -553,6 +553,8 @@ static void end_draw(void) {
 
 void play_draw(void) {
   scene_draw();
+  if (app.testing)
+    gfx_text(FONT_SMALL, 5, 15, T("Playtesting"), rgb(255, 255, 255), rgb(255, 255, 255), 105);
   if (rays_on) draw_rays();
   fx_draw_screen();
   if (popup) draw_popup();
