@@ -213,7 +213,10 @@ static bool save_level(void) {
   if (ok) {
     custom_meta[app.slot] = meta;
     app.dirty = false;
-    /* edits reset the progress of the level */
+    /* Only a successfully saved level change invalidates its completion. */
+    LevelStat *s = &progress.lv[LEVEL_COUNT + app.slot];
+    s->normal = s->practice = 0;
+    save_write_progress(&progress);
   }
   return ok;
 }
@@ -304,8 +307,6 @@ static unsigned insert_obj(LObj o) {
 static void edited(void) {
   app.dirty = true;
   fill_level(&edit_level, app.slot, &meta, count);
-  LevelStat *s = &progress.lv[LEVEL_COUNT + app.slot];
-  s->normal = s->practice = 0;
 }
 
 enum { CONFIRM_LEAVE, CONFIRM_PLAY };
