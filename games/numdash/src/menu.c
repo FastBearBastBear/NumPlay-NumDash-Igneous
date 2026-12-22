@@ -126,7 +126,7 @@ static void main_draw(void) {
 /* ------------------------------------------------------------ popups */
 
 static const char *const option_names[9] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI"), T("EDITOR SCROLL RESET"), T("FLASH NOCLIP")};
-static const uint8_t option_bits[8] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE, OPT_CHERRI, OPT_FLASH_NOCLIP};
+static const uint8_t option_bits[7] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE, OPT_CHERRI};
 
 static void popup_tick(void) {
   if (app_hit(K_BACK)) {
@@ -139,7 +139,8 @@ static void popup_tick(void) {
     if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 9);
     if (app_accept() || app_hit(K_LEFT | K_RIGHT)) {
       if (popup_sel == 7) progress.editor_scroll_reset = !progress.editor_scroll_reset;
-      else progress.options ^= option_bits[popup_sel == 8 ? 7 : popup_sel];
+      else if (popup_sel == 8) progress.flash_noclip = !progress.flash_noclip;
+      else progress.options ^= option_bits[popup_sel];
     }
   } else if (popup == POP_HELP) {
     if (app_hit(K_LEFT | K_RIGHT)) help_page ^= 1;
