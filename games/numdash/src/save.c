@@ -294,7 +294,7 @@ bool legacy_decode(const uint8_t *in, size_t size, Progress *p, LObj *objs, unsi
   for (int s = 0; s < PROGRESS_CUSTOM_SLOTS; s++) {
     if (n + 6 > size) return false;
     unsigned count = rd16(in + n), length = rd16(in + n + 2);
-    metas[s] = (CustomMeta){0, (uint16_t)length, in[n + 4], 0, count > 0};
+    metas[s] = (CustomMeta){0, (uint16_t)length, in[n + 4], 0, 0, false, count > 0};
     counts[s] = 0;
     n += 6;
     for (unsigned j = 0; j < count; j++, n += stride) {
