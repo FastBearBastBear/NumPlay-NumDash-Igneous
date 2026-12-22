@@ -32,6 +32,9 @@ typedef struct {
   Level L;
   Game g;
   bool practice, testing, paused, has_level;
+  bool noclip;
+  uint32_t noclip_deaths;
+  float noclip_flash_t;
   unsigned attempt, session_jumps;
   uint32_t session_ticks;     /* time played in this session (complete screen) */
   float death_t, complete_t, end_menu_t, newbest_t, pause_t;
