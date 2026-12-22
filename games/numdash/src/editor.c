@@ -180,6 +180,7 @@ static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L->colors[CH_LINE], 255, 3);
   memset(L->colors[CH_OBJ], 255, 3);
   L->bpm = 120;
+  L->stars = m->stars_enabled ? m->stars : 0;
   L->start_mode = (m->flags & 7) <= MODE_SWING ? (m->flags & 7) : MODE_CUBE;
   L->start_mini = (m->flags >> 3) & 1;
   L->start_dual = (m->flags >> 4) & 1;
@@ -461,9 +462,9 @@ static void pick(void) {
 
 static void settings_tick(void) {
   if (app_hit(K_BACK | K_PROPS)) { settings_open = false; return; }
-  if (app_hit(K_UP)) settings_sel = (settings_sel + 5) % 6;
-  if (app_hit(K_DOWN)) settings_sel = (settings_sel + 1) % 6;
-  if (settings_sel != 5) clear_armed = 0;
+  if (app_hit(K_UP)) settings_sel = (settings_sel + 6) % 7;
+  if (app_hit(K_DOWN)) settings_sel = (settings_sel + 1) % 7;
+  if (settings_sel != 6) clear_armed = 0;
   int d = app_hit(K_RIGHT) ? 1 : app_hit(K_LEFT) ? -1 : 0;
   if (settings_sel == 0 && app_accept()) {
     animated_colors = !animated_colors;
@@ -498,11 +499,26 @@ static void settings_tick(void) {
     meta.flags = (uint8_t)((meta.flags & 0x1f) | (start_speed_order[speed] << 5));
     edited();
   }
-  if (settings_sel == 5 && app_accept()) {
+  if (settings_sel == 5) {
+    if (app_accept()) {
+      meta.stars_enabled = !meta.stars_enabled;
+      if (meta.stars_enabled && !meta.stars) meta.stars = 1;
+      fill_level(&edit_level, app.slot, &meta, count);
+      edited();
+    } else if (d && meta.stars_enabled) {
+      int rating = (int)meta.stars + d;
+      meta.stars = (uint8_t)clampi(rating, 1, 20);
+      fill_level(&edit_level, app.slot, &meta, count);
+      edited();
+    }
+  }
+  if (settings_sel == 6 && app_accept()) {
     if (clear_armed) {
       count = 0;
       undo_len = redo_len = 0;
       clear_armed = 0;
+      progress.custom_star_claimed &= (uint8_t)~(1u << app.slot);
+      app_save_progress();
       edited();
       app_notice(T("LEVEL CLEARED"));
     } else {
@@ -861,28 +877,38 @@ static void settings_draw(void) {
     Level preview; memset(&preview, 0, sizeof(preview)); theme_animation(&preview, theme);
     memcpy(bg, preview.colors[CH_BG], 3); memcpy(g1, preview.colors[CH_G1], 3);
   }
-  static const char *const labels[6] = {
-    T("COLORS"), T("START MODE"), T("START SIZE"), T("START DUAL"), T("START SPEED"), T("CLEAR LEVEL")
+  static const char *const labels[7] = {
+    T("COLORS"), T("START MODE"), T("START SIZE"), T("START DUAL"),
+    T("START SPEED"), T("STARS"), T("CLEAR LEVEL")
   };
   static const char *const start_modes[8] = {
     T("CUBE"), T("SHIP"), T("BALL"), T("UFO"), T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
   };
   static const char *const speeds[5] = {T("NORMAL"), T("FAST"), T("FASTER"), T("FASTEST 1.849X"), T("SLOW")};
-  for (int i = 0; i < 6; i++) {
-    int y = 62 + i * 25;
+  for (int i = 0; i < 7; i++) {
+    int y = 56 + i * 22;
     color_t t = settings_sel == i ? GOLD_TOP : 0xffff, b = settings_sel == i ? GOLD_BOTTOM : 0xffff;
     gfx_text(FONT_SMALL, 48, y + 4, labels[i], t, b, 256);
   }
-  gfx_round_rect(157, 56, 16, 15, 3, 0, 256);
-  gfx_fill(158, 57, 14, 13, rgb(bg[0], bg[1], bg[2]));
-  gfx_text(FONT_SMALL, 126, 67, T("A"), 0xffff, 0xffff, 256);
-  ui_checkbox(145, 63, animated_colors, 1.0f);
-  gfx_text(FONT_SMALL, 180, 66, theme_label(theme), 0xffff, 0xffff, 256);
-  gfx_text(FONT_SMALL, 180, 91, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
-  gfx_text(FONT_SMALL, 180, 116, (meta.flags & (1u << 3)) ? T("MINI") : T("NORMAL"), 0xffff, 0xffff, 256);
-  gfx_text(FONT_SMALL, 180, 141, (meta.flags & (1u << 4)) ? T("ON") : T("OFF"), 0xffff, 0xffff, 256);
-  gfx_text(FONT_SMALL, 180, 166, speeds[start_speed_position((meta.flags >> 5) & 7)], 0xffff, 0xffff, 256);
-  ui_text_button(198, 184, 90, 20, clear_armed ? T("SURE?") : T("CLEAR"), clear_armed ? BTN_PINK : BTN_GRAY, settings_sel == 5 ? 1.08f : 1);
+  gfx_round_rect(157, 50, 16, 15, 3, 0, 256);
+  gfx_fill(158, 51, 14, 13, rgb(bg[0], bg[1], bg[2]));
+  gfx_text(FONT_SMALL, 126, 61, T("A"), 0xffff, 0xffff, 256);
+  ui_checkbox(145, 57, animated_colors, 1.0f);
+  gfx_text(FONT_SMALL, 180, 60, theme_label(theme), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 82, start_modes[(meta.flags & 7) < 8 ? (meta.flags & 7) : 0], 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 104, (meta.flags & (1u << 3)) ? T("MINI") : T("NORMAL"), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 126, (meta.flags & (1u << 4)) ? T("ON") : T("OFF"), 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 180, 148, speeds[start_speed_position((meta.flags >> 5) & 7)], 0xffff, 0xffff, 256);
+  gfx_text(FONT_SMALL, 126, 170, T("A"), 0xffff, 0xffff, 256);
+  ui_checkbox(145, 167, meta.stars_enabled, 1.0f);
+  if (meta.stars_enabled) {
+    char rating[8]; gfx_format_uint(rating, meta.stars);
+    gfx_text(FONT_SMALL, 180, 170, rating, 0xffff, 0xffff, 256);
+    gfx_sprite(SPR_STAR_UI, 196, 166, 0, 0xffff, 256, BLEND_NORMAL);
+  } else {
+    gfx_text(FONT_SMALL, 180, 170, T("OFF"), 0xffff, 0xffff, 256);
+  }
+  ui_text_button(198, 188, 90, 20, clear_armed ? T("SURE?") : T("CLEAR"), clear_armed ? BTN_PINK : BTN_GRAY, settings_sel == 6 ? 1.08f : 1);
   gfx_text_center(FONT_SMALL, 160, 216, T("LEFT RIGHT: CHANGE    BACK: CLOSE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
 }
 
@@ -892,6 +918,15 @@ void editor_draw(void) {
   panel();
   const int y0 = 12 - NP_TEXT_EXTRA, y1 = 24 + 2 * NP_TEXT_EXTRA; /* (further apart for Chinese letters) */
   gfx_text(FONT_SMALL, 6, y0, slot_names[app.slot], 0xffff, 0xffff, 230);
+  if (meta.stars_enabled) {
+    int sx = 12 + gfx_text_width(FONT_SMALL, slot_names[app.slot]);
+    if (sx > 205) sx = 205;
+    gfx_sprite(SPR_STAR_UI, sx, y0 + 5, 0, 0xffff, 256, BLEND_NORMAL);
+    char star_count[8]; gfx_format_uint(star_count, meta.stars);
+    gfx_text(FONT_SMALL, sx + 10, y0, star_count,
+             (progress.custom_star_claimed & (1u << app.slot)) ? rgb(255, 220, 30) : 0xffff,
+             (progress.custom_star_claimed & (1u << app.slot)) ? rgb(255, 180, 0) : 0xffff, 230);
+  }
   if (app.dirty) gfx_text(FONT_SMALL, 6, y1, T("UNSAVED"), rgb(255, 220, 120), rgb(255, 180, 60), 230);
   gfx_text_right(FONT_SMALL, 314, y0, T("EXE: PLAYTEST"), 0xffff, 0xffff, 200);
   gfx_text_right(FONT_SMALL, 314, y1, T("LN: SETTINGS"), 0xffff, 0xffff, 200);
