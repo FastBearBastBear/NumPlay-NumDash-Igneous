@@ -191,7 +191,7 @@ static void popup_draw(void) {
       {T("HOW TO PLAY"), T("OK, EXE OR UP: JUMP"), T("HOLD TO KEEP JUMPING OR TO FLY"), T("TAP IN MID AIR ON AN ORB"), T("BACK: PAUSE    HOME: SAVE AND QUIT"),
        T("PRACTICE: 0 PLACES A CHECKPOINT"), T("BACKSPACE REMOVES THE LAST ONE"), T("START PRACTICE FROM THE PAUSE MENU")},
       {T("LEVEL EDITOR"), T("ARROWS: MOVE    OK: USE TOOL"), T("0: BUILD / EDIT / DELETE"), T("+ -  OR TOOLBOX: PICK OBJECT"), T("SHIFT: ROTATE    XNT: COPY"),
-       T("ALPHA: UNDO    BACKSPACE: ERASE"), T("VAR: SAVE    LN: LEVEL SETTINGS"), T("EXE: PLAYTEST    BACK: EXIT")}};
+       T("ALPHA: UNDO    BACKSPACE: ERASE"), T("1-9: SELECT PAGE    VAR: SAVE"), T("LN: SETTINGS    EXE: PLAYTEST    BACK: EXIT")}};
     ui_title(FONT_BIG, 160, 44, pages[help_page][0]);
     for (int i = 1; i < 8; i++) gfx_text_center(FONT_SMALL, 160, 58 + i * 18, pages[help_page][i], 0xffff, 0xffff, 256);
     ui_nav_dots(160, 206, 2, help_page);
