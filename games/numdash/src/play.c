@@ -299,7 +299,7 @@ void play_tick(void) {
   game_step(g, hold);
   if (g->noclip_deaths != noclip_before) {
     app.noclip_deaths = g->noclip_deaths;
-    if (progress.options & OPT_FLASH_NOCLIP) app.noclip_flash_t = 0.3f;
+    if progress.flash_noclip app.noclip_flash_t = 0.3f;
   }
   app.session_ticks++;
   if (g->dead) {
