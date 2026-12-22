@@ -548,6 +548,14 @@ void editor_tick(void) {
   app.cur_y = clampi(app.cur_y, 0, 39);
   if (h & (K_PLUS | K_TOOL)) { app.brush = (app.brush + 1) % EDITOR_TYPES; app.edit_mode = MODE_BUILD; }
   if (h & K_MINUS) { app.brush = (app.brush + EDITOR_TYPES - 1) % EDITOR_TYPES; app.edit_mode = MODE_BUILD; }
+  static const uint32_t page_keys[9] = {K_PAGE1, K_PAGE2, K_PAGE3, K_PAGE4, K_PAGE5, K_PAGE6, K_PAGE7, K_PAGE8, K_PAGE9};
+  for (int page = 0; page < 9; page++) if ((h & page_keys[page]) && page < PAGES) {
+    int object_in_page = progress.editor_scroll_reset ? 0 : app.brush % PAGE_ITEMS;
+    app.edit_page = page;
+    app.brush = page * PAGE_ITEMS + object_in_page;
+    if (app.brush >= EDITOR_TYPES) app.brush = EDITOR_TYPES - 1;
+    app.edit_mode = MODE_BUILD;
+  }
   app.edit_page = app.brush / PAGE_ITEMS;
   if (h & K_SHIFT) app.rotate = (app.rotate + 1) & 3;
   if (h & K_CHECK) app.edit_mode = (app.edit_mode + 1) % 3;
