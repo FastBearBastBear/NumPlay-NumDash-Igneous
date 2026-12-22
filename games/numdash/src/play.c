@@ -279,11 +279,10 @@ void play_tick(void) {
     app.pause_t = 0;
     return;
   }
+  if (app.practice && app_hit(K_ERASE | K_CHECKPOINT_DELETE) && app.checkpoint_count)
+    app.checkpoint_count--;
   if (g->dead || g->complete) return;
-  if (app.practice) {
-    if (app_hit(K_CHECK)) place_checkpoint();
-    if (app_hit(K_ERASE | K_CHECKPOINT_DELETE) && app.checkpoint_count) app.checkpoint_count--;
-  }
+  if (app.practice && app_hit(K_CHECK)) place_checkpoint();
   uint32_t jump_keys = app.keys & (K_OK | K_EXE | K_UP);
   if (wait_for_jump_release && !jump_keys) wait_for_jump_release = false;
   bool hold = !wait_for_jump_release && jump_keys != 0;
