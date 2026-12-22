@@ -125,8 +125,8 @@ static void main_draw(void) {
 
 /* ------------------------------------------------------------ popups */
 
-static const char *const option_names[8] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI"), T("EDITOR SCROLL RESET")};
-static const uint8_t option_bits[7] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE, OPT_CHERRI};
+static const char *const option_names[9] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI"), T("EDITOR SCROLL RESET"), T("FLASH NOCLIP")};
+static const uint8_t option_bits[8] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE, OPT_CHERRI, OPT_FLASH_NOCLIP};
 
 static void popup_tick(void) {
   if (app_hit(K_BACK)) {
@@ -135,11 +135,11 @@ static void popup_tick(void) {
     return;
   }
   if (popup == POP_SETTINGS) {
-    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, 8);
-    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 8);
+    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, 9);
+    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 9);
     if (app_accept() || app_hit(K_LEFT | K_RIGHT)) {
       if (popup_sel == 7) progress.editor_scroll_reset = !progress.editor_scroll_reset;
-      else progress.options ^= option_bits[popup_sel];
+      else progress.options ^= option_bits[popup_sel == 8 ? 7 : popup_sel];
     }
   } else if (popup == POP_HELP) {
     if (app_hit(K_LEFT | K_RIGHT)) help_page ^= 1;
@@ -191,7 +191,7 @@ static void popup_draw(void) {
   } else {
     static const char *const pages[2][8] = {
       {T("HOW TO PLAY"), T("OK, EXE OR UP: JUMP"), T("HOLD TO KEEP JUMPING OR TO FLY"), T("TAP IN MID AIR ON AN ORB"), T("BACK: PAUSE    HOME: SAVE AND QUIT"),
-       T("PRACTICE: 0 PLACES A CHECKPOINT"), T("BACKSPACE REMOVES THE LAST ONE"), T("START PRACTICE FROM THE PAUSE MENU")},
+       T("PRACTICE: 0 PLACES A CHECKPOINT"), T(". REMOVES THE LAST ONE    BACKSPACE: NOCLIP"), T("START PRACTICE FROM THE PAUSE MENU")},
       {T("LEVEL EDITOR"), T("ARROWS: MOVE    OK: USE TOOL"), T("0: BUILD / EDIT / DELETE"), T("+ -  OR TOOLBOX: PICK OBJECT"), T("SHIFT: ROTATE    XNT: COPY"),
        T("ALPHA: UNDO    BACKSPACE: ERASE"), T("1-9: SELECT PAGE    VAR: SAVE"), T("LN: SETTINGS    EXE: PLAYTEST    BACK: EXIT")}};
     ui_title(FONT_BIG, 160, 44, pages[help_page][0]);
