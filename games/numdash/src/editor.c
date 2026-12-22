@@ -525,6 +525,7 @@ static void settings_tick(void) {
       if (reset) {
         /* Reset restores every level setting to its new-level default. */
         meta.theme = 0;
+        animated_colors = false;
         meta.flags = (uint8_t)(1u << 5); /* Normal start speed */
         meta.stars = 0;
         meta.stars_enabled = false;
