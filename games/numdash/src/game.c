@@ -104,6 +104,7 @@ static void kill(Game *g, int obj) {
 #ifdef ND_PROBE
   if (nd_noclip) { if (nd_on_kill) nd_on_kill(g, obj); return; }
 #endif
+  if (g->noclip) { g->noclip_deaths++; return; }
   if (g->dead) return;
   g->dead = true;
   g->death_obj = obj < 0 ? 0xffff : (uint16_t)obj;
