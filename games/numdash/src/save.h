@@ -21,6 +21,7 @@ typedef struct {
   LevelStat lv[LEVEL_SLOTS];
   uint32_t attempts, jumps;          /* totals */
   uint8_t color1, color2, options, last_level;
+  bool editor_scroll_reset;
 } Progress;
 
 typedef struct {
