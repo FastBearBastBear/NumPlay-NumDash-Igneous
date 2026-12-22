@@ -299,7 +299,7 @@ void play_tick(void) {
   game_step(g, hold);
   if (g->noclip_deaths != noclip_before) {
     app.noclip_deaths = g->noclip_deaths;
-    if progress.flash_noclip app.noclip_flash_t = 0.3f;
+    if (progress.flash_noclip) app.noclip_flash_t = 0.3f;
   }
   app.session_ticks++;
   if (g->dead) {
@@ -567,6 +567,9 @@ static void end_draw(void) {
 
 void play_draw(void) {
   scene_draw();
+  if (rays_on) draw_rays();
+  fx_draw_screen();
+  if (popup) draw_popup();
   if (app.noclip_flash_t > 0)
     gfx_blend(0, 0, GFX_W, GFX_H, rgb(255, 0, 0), (unsigned)(128.0f * app.noclip_flash_t / 0.3f));
   int label_y = 15;
@@ -586,9 +589,6 @@ void play_draw(void) {
     gfx_format_uint(deaths + n, app.noclip_deaths);
     gfx_text(FONT_SMALL, 5, label_y, deaths, rgb(255, 255, 255), rgb(255, 255, 255), 105);
   }
-  if (rays_on) draw_rays();
-  fx_draw_screen();
-  if (popup) draw_popup();
   if (!app.paused && !app.end_menu && !app.g.complete) gfx_sprite(SPR_BTN_PAUSE, 302, 16, 0, 0xffff, 110, BLEND_NORMAL);
   if (app.paused) pause_draw();
   if (app.end_menu) end_draw();
