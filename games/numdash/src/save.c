@@ -98,6 +98,8 @@ void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]) {
 #else
   q[8] = p->color1; q[9] = p->color2; q[10] = p->options; q[11] = p->last_level;
 #endif
+  out[189] = p->custom_star_claimed;
+  out[190] = p->custom_stars;
   out[PROGRESS_BYTES - 1] = p->editor_scroll_reset ? 1 : 2;
   wr32(out + 4, nd_crc32(out + 8, PROGRESS_BYTES - 8));
 }
@@ -125,6 +127,8 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
   p->color2 = q[9] < 42 ? q[9] : 3;
   p->options = q[10];
   p->editor_scroll_reset = in[PROGRESS_BYTES - 1] != 2;
+  p->custom_star_claimed = in[189];
+  p->custom_stars = in[190];
   int last = q[11] < levels ? q[11] : q[11] - levels + LEVEL_COUNT;
   p->last_level = q[11] < levels + PROGRESS_CUSTOM_SLOTS ? (uint8_t)last : 0;
   return true;
@@ -194,13 +198,15 @@ static bool get_varint(const uint8_t *in, size_t len, size_t *pos, uint32_t *v) 
 }
 
 size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint8_t *out, size_t cap) {
-  if (cap < 17 || count > CUSTOM_MAX) return 0;
-  memcpy(out, "NDL3", 4);
+  if (cap < 19 || count > CUSTOM_MAX || m->stars > 20) return 0;
+  memcpy(out, "NDL4", 4);
   wr16(out + 10, count);
   wr16(out + 12, m->end_x);
   wr16(out + 14, m->theme);
   out[16] = m->flags;
-  size_t n = 17;
+  out[17] = m->stars_enabled ? 1 : 0;
+  out[18] = m->stars;
+  size_t n = 19;
   int px = 0, py = 0;
   for (unsigned i = 0; i < count; i++) {
     const LObj *o = &objs[i];
@@ -215,16 +221,17 @@ size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint
     px = o->x;
     py = o->y;
   }
-  wr16(out + 8, (unsigned)(n - 17));
+  wr16(out + 8, (unsigned)(n - 19));
   wr32(out + 4, nd_crc32(out + 8, n - 8));
   return n;
 }
 
 bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, CustomMeta *m) {
-  if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4) && memcmp(in, "NDL3", 4))) return false;
+  if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4) && memcmp(in, "NDL3", 4) && memcmp(in, "NDL4", 4))) return false;
   bool v2 = memcmp(in, "NDL1", 4) != 0;
-  bool v3 = !memcmp(in, "NDL3", 4);
-  size_t header = v3 ? 17 : 16;
+  bool v3 = !memcmp(in, "NDL3", 4) || !memcmp(in, "NDL4", 4);
+  bool v4 = !memcmp(in, "NDL4", 4);
+  size_t header = v4 ? 19 : v3 ? 17 : 16;
   if (len < header) return false;
   size_t n = header + rd16(in + 8);
   unsigned count = rd16(in + 10);
@@ -247,6 +254,8 @@ bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, Cust
   m->end_x = (uint16_t)rd16(in + 12);
   m->theme = v3 ? (uint16_t)rd16(in + 14) : in[14];
   m->flags = v3 ? in[16] : in[15];
+  m->stars_enabled = v4 && in[17] != 0;
+  m->stars = v4 && in[18] <= 20 ? in[18] : 0;
   m->exists = true;
   return true;
 }
