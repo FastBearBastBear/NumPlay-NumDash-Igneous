@@ -181,6 +181,7 @@ static void popup_draw(void) {
       if (progress.lv[i].normal >= 100) { completed++; stars += level_defs[i].stars; }
       coins += (unsigned)__builtin_popcount(progress.lv[i].coins);
     }
+    stars += progress.custom_stars;
     stat_row(74, T("TOTAL JUMPS"), progress.jumps, -1);
     stat_row(98, T("TOTAL ATTEMPTS"), progress.attempts, -1);
     stat_row(122, T("COMPLETED LEVELS"), completed, -1);
