@@ -34,12 +34,13 @@ void progress_defaults(Progress *p) {
 
 /* numdash.nds remains compatible with the original three custom slots. The
    two added slots' statistics live in a separate fixed-size numdash.ndc record. */
-#define CUSTOM_EXTRA_BYTES (12 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11)
+#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11)
 static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
   memset(out, 0, CUSTOM_EXTRA_BYTES);
-  memcpy(out, "NDC2", 4);
-  out[8] = 2;
-  uint8_t *q = out + 12;
+  memcpy(out, "NDC3", 4);
+  out[8] = 3;
+  wr32(out + 12, p->practice_attempts);
+  uint8_t *q = out + 16;
   for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
     const LevelStat *v = &p->lv[LEVEL_COUNT + i];
     q[0] = v->normal; q[1] = v->practice; q[2] = v->coins;
@@ -50,12 +51,15 @@ static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTE
 static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   size_t old_size = 40;
   bool old_format = len >= old_size && !memcmp(in, "NDC1", 4) && in[8] == 1 && rd32(in + 4) == nd_crc32(in + 8, old_size - 8);
-  bool new_format = len >= CUSTOM_EXTRA_BYTES && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, CUSTOM_EXTRA_BYTES - 8);
-  if (!old_format && !new_format) return false;
-  const uint8_t *q = in + 12;
+  bool v2_format = len >= 67 && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, 67 - 8);
+  bool new_format = len >= CUSTOM_EXTRA_BYTES && !memcmp(in, "NDC3", 4) && in[8] == 3 && rd32(in + 4) == nd_crc32(in + 8, CUSTOM_EXTRA_BYTES - 8);
+  if (!old_format && !v2_format && !new_format) return false;
+  const uint8_t *q = in + (new_format ? 16 : 12);
   for (int i = PROGRESS_CUSTOM_SLOTS; i < (old_format ? 5 : CUSTOM_SLOTS); i++, q += 11)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
-  q = in + 12;
+  if (new_format) p->practice_attempts = rd32(in + 12);
+  else p->practice_attempts = 0;
+  q = in + (new_format ? 16 : 12);
   for (int i = PROGRESS_CUSTOM_SLOTS; i < (old_format ? 5 : CUSTOM_SLOTS); i++, q += 11) {
     LevelStat *v = &p->lv[LEVEL_COUNT + i];
     v->normal = q[0]; v->practice = q[1]; v->coins = q[2];
