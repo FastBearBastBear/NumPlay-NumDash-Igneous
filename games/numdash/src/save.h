@@ -22,12 +22,16 @@ typedef struct {
   uint32_t attempts, jumps;          /* totals */
   uint8_t color1, color2, options, last_level;
   bool editor_scroll_reset;
+  uint8_t custom_star_claimed;
+  uint8_t custom_stars;
 } Progress;
 
 typedef struct {
   uint16_t count, end_x;
   uint16_t theme;
   uint8_t flags;
+  uint8_t stars;
+  bool stars_enabled;
   bool exists;
 } CustomMeta;
 
