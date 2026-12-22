@@ -196,6 +196,16 @@ static void on_complete(void) {
       s->normal = 100;
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
+      if (app.level >= LEVEL_COUNT) {
+        unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
+        uint8_t bit = (uint8_t)(1u << slot);
+        if (slot < CUSTOM_SLOTS && app.L.stars && !(progress.custom_star_claimed & bit)) {
+          progress.custom_star_claimed |= bit;
+          unsigned total = progress.custom_stars + app.L.stars;
+          progress.custom_stars = (uint8_t)(total > 255 ? 255 : total);
+          stars_new = true;
+        }
+      }
     }
     app_save_progress();
   }
