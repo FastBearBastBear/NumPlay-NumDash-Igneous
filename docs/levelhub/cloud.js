@@ -366,7 +366,7 @@
       const updateStatus=updates.map(x=>'<p>UPDATE · '+esc(String(x.status||'').toUpperCase())+(x.rejection_reason?' · '+esc(x.rejection_reason):'')+'</p>').join('');
       return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p>' + updateStatus +
       (r.rejection_reason ? '<p>' + esc(r.rejection_reason) + '</p>' : '') +
-      (r.status === 'published' ? '<button class="blue" data-my-edit-description="' + r.id + '">EDIT ONLINE DESCRIPTION</button><p class="record-meta">To submit an update, select this level's downloaded copy in My Browser Library and choose SUBMIT SELECTED LEVEL.</p>' : '') +
+      (r.status === 'published' ? '<button class="blue" data-my-edit-description="' + r.id + '">EDIT ONLINE DESCRIPTION</button><p class="record-meta">To submit an update, select this level&#39;s downloaded copy in My Browser Library and choose SUBMIT SELECTED LEVEL.</p>' : '') +
       '<button class="red" data-my-delete="' + r.id + '">DELETE MY LEVEL</button></article>';
     }).join('') : '';
     document.querySelectorAll('[data-my-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.myDelete));
