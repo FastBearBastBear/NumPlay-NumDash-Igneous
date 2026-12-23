@@ -53,7 +53,7 @@
         ? '<span class="gold">★ ' + r.official_stars + '</span> OFFICIAL'
         : r.requested_stars
           ? '<span class="silver">' + '★'.repeat(r.requested_stars) + '</span> REQUESTED'
-          : 'UNRATED';
+          : 'N/A';
       const difficulty = window.numdashDifficultyHtml
         ? window.numdashDifficultyHtml(r.official_stars || r.requested_stars, r.official_stars ? 'gold' : 'silver', r.difficulty_override)
         : '';
@@ -188,7 +188,7 @@
     const rows = result.data || [];
     $('moderationPanel').classList.toggle('hidden', rows.length === 0);
     $('pendingLevels').innerHTML = rows.length ? rows.map(r =>
-      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'NONE') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="red" data-cloud-delete="' + r.id + '">DELETE</button></div></article>'
+      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'N/A') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="red" data-cloud-delete="' + r.id + '">DELETE</button></div></article>'
     ).join('') : '<div class="empty">MODERATION QUEUE IS EMPTY.</div>';
     const allLevels = await client.from('levels')
       .select('id,name,creator_name,status')
