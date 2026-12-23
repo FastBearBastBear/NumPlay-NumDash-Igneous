@@ -289,6 +289,8 @@ void editor_flush(void) {
 }
 
 void editor_open(int slot) {
+  /* A previous slot's failed save must not leave the next editor session red. */
+  storage_full = false;
   if (!app.testing) {
     app.creator_page = slot / 8;
     editor_load_slot(slot, &edit_level);
