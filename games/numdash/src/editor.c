@@ -26,7 +26,7 @@ static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
-static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5"), T("MY LEVEL 6"), T("MY LEVEL 7"), T("MY LEVEL 8")};
+static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5"), T("MY LEVEL 6"), T("MY LEVEL 7"), T("MY LEVEL 8"), T("MY LEVEL 9"), T("MY LEVEL 10"), T("MY LEVEL 11"), T("MY LEVEL 12"), T("MY LEVEL 13"), T("MY LEVEL 14"), T("MY LEVEL 15"), T("MY LEVEL 16")};
 static const char *const theme_names[THEME_STATIC_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
   T("LIME"), T("PLUM"), T("ORANGE"), T("WHITE"), T("BLACK"), T("BROWN"), T("MAROON"), T("TEAL"),
@@ -521,7 +521,7 @@ static void settings_tick(void) {
       count = 0;
       undo_len = redo_len = 0;
       clear_armed = reset_armed = 0;
-      progress.custom_star_claimed &= (uint8_t)~(1u << app.slot);
+      progress.custom_star_claimed &= (uint16_t)~(1u << app.slot);
       app_save_progress();
       if (reset) {
         /* Reset restores every level setting to its new-level default. */
