@@ -145,7 +145,7 @@ static void leave_level(void) {
 static void on_death(void) {
   int pct = (int)game_progress(&app.g);
   flush_jumps();
-  death_len = 1.0f;
+  death_len = progress.fast_reset ? 0.3f : 1.0f;
   if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (app.practice) {
@@ -163,7 +163,7 @@ static void on_death(void) {
       gfx_layer_line_color(1, 0xffff, 0xffff);
       popup = POP_NEWBEST;
       popup_t = 0;
-      death_len = 1.4f;
+      if (!progress.fast_reset) death_len = 1.4f;
     }
   }
   if (!app.practice) shake(0.15f, 1);
