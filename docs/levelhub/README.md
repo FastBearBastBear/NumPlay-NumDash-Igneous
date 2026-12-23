@@ -17,7 +17,7 @@ This folder contains the first browser-side prototype of the NumDash Level Hub.
 ## Important limitations
 This is not yet an online community service. Imports and rating edits are local to the current browser and are not visible to other people. The Rating Desk is intentionally marked as local prototype functionality; it is not secure moderation or a real admin system.
 
-Before public sharing, the next stage needs a hosted API/database and authenticated administrator access. The server should own the authoritative `rated` boolean and `officialStars` value. Public submissions should begin with `rated: false`; their requested star value should be shown in silver. When an administrator rates a level, the official value can differ from the requested value and should be shown in gold. Client-submitted data must never be allowed to set the authoritative rated state.
+An initial Supabase schema and setup guide now live in [supabase/](supabase/README.md). The schema defines accounts, private level-file storage, pending submissions, owner permissions, and admin-only moderation/rating functions. It is a foundation only; it has not yet been applied to a live project or connected to this page. Before public sharing, the next stage needs a hosted API/database and authenticated administrator access. The server should own the authoritative `rated` boolean and `officialStars` value. Public submissions should begin with `rated: false`; their requested star value should be shown in silver. When an administrator rates a level, the official value can differ from the requested value and should be shown in gold. Client-submitted data must never be allowed to set the authoritative rated state.
 
 ## File formats
 - `.ndl`: existing NumDash NDL1–NDL4 level serialization.
@@ -25,4 +25,4 @@ Before public sharing, the next stage needs a hosted API/database and authentica
 - `.ndhb`: local-library backup (NDHB1) containing each stored level and its local metadata. Restoring replaces the current browser library.
 
 ## Hosting
-The page is designed as a static page and can be hosted with GitHub Pages when Pages is enabled for the repository/branch. Public uploads, moderation, cross-user persistence, accounts, and USB transfer are not implemented in this prototype.
+The page is designed as a static page and can be hosted with GitHub Pages when Pages is enabled for the repository/branch. Public uploads, live moderation, cross-user persistence, accounts, and USB transfer are not implemented in this prototype. The Supabase schema is not active until it is applied to a project and the site integration is built.
