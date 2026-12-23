@@ -61,6 +61,58 @@
   };
 
   function status(message) { $('accountStatus').textContent = message; }
+  let storageRefreshTimer = null;
+  function formatStorageBytes(value) {
+    const n = Math.max(0, Number(value) || 0);
+    if (n < 1024) return n + ' B';
+    const units = ['KB','MB','GB','TB'];
+    let size = n, index = -1;
+    do { size /= 1024; index++; } while (size >= 1024 && index < units.length - 1);
+    return size.toFixed(2) + ' ' + units[index];
+  }
+  async function refreshStorageUsage() {
+    const panel = $('adminStorageMeter');
+    if (!panel || panel.classList.contains('hidden') || !session) return;
+    $('storageUsed').textContent = 'Refreshing…';
+    const result = await client.rpc('admin_get_storage_usage');
+    if (result.error) {
+      $('storageUsed').textContent = 'Usage unavailable';
+      $('storageRemaining').textContent = result.error.message || 'Could not read server storage.';
+      $('storageBuckets').innerHTML = '';
+      return;
+    }
+    const data = result.data || {};
+    const used = Math.max(0, Number(data.total_bytes) || 0);
+    const quota = Math.max(1, Number(data.quota_bytes) || 1073741824);
+    const remaining = Math.max(0, quota - used);
+    const percent = used / quota * 100;
+    $('storageUsed').textContent = formatStorageBytes(used) + ' used';
+    $('storageQuota').textContent = 'of ' + formatStorageBytes(quota) + ' Free plan allowance';
+    $('storageFill').style.width = Math.min(100, percent).toFixed(2) + '%';
+    $('storageFill').style.background = percent >= 90
+      ? 'linear-gradient(90deg,#ffb15e,#ff626f)'
+      : 'linear-gradient(90deg,#a8ff45,#55f4ff)';
+    $('storageRemaining').textContent = remaining > 0
+      ? formatStorageBytes(remaining) + ' remaining · ' + percent.toFixed(4) + '% used'
+      : 'Quota reached · ' + percent.toFixed(2) + '% used';
+    const buckets = Array.isArray(data.buckets) ? data.buckets : [];
+    $('storageBuckets').innerHTML = buckets.map(b =>
+      '<div class="storage-bucket"><span>' + esc(b.bucket_name || b.bucket_id || 'Storage bucket') +
+      ' (' + Number(b.object_count || 0) + ')</span><strong>' + formatStorageBytes(b.bytes) + '</strong></div>'
+    ).join('') || '<div class="storage-muted">No storage buckets found.</div>';
+    $('storageMeasured').textContent = 'All Storage buckets · updated ' +
+      (data.measured_at ? new Date(data.measured_at).toLocaleTimeString() : 'just now');
+  }
+  function showAdminStorageMeter(isAdmin) {
+    const panel = $('adminStorageMeter');
+    if (!panel) return;
+    panel.classList.toggle('hidden', !isAdmin);
+    if (storageRefreshTimer) { clearInterval(storageRefreshTimer); storageRefreshTimer = null; }
+    if (isAdmin) {
+      refreshStorageUsage();
+      storageRefreshTimer = setInterval(refreshStorageUsage, 60000);
+    }
+  }
   async function refreshNotifications() {
     const panel = $('accountInbox');
     if (!session) { panel.classList.add('hidden'); return; }
@@ -132,6 +184,7 @@
     currentRows = result.data || [];
     const adminResult = session ? await client.rpc('is_levelhub_admin') : {data:false,error:null};
     const isAdmin = !!(adminResult && !adminResult.error && adminResult.data === true);
+    showAdminStorageMeter(isAdmin);
     const recordsResult = currentRows.length
       ? await client.from('level_records').select('id,level_id,username,percent,status,display_order,created_at').in('level_id',currentRows.map(r=>r.id)).eq('status','approved')
       : {data:[],error:null};
@@ -614,6 +667,7 @@
     await loadAllCalclists();await renderCalclistAdmin();
   }
 
+  $('storageRefresh').onclick = refreshStorageUsage;
   $('calclistSort').onclick=()=>{calclistDescending.calclist=!calclistDescending.calclist;renderCalclist('calclist');};
   $('impossibleSort').onclick=()=>{calclistDescending.impossible=!calclistDescending.impossible;renderCalclist('impossible');};
   $('calclistAdd').onclick=addCalclist;
