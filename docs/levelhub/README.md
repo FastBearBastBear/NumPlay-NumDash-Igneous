@@ -5,7 +5,11 @@ This folder contains the first browser-side prototype of the NumDash Level Hub.
 ## Current prototype features
 - Editor-inspired dark/brown NumDash layout.
 - Imports and validates NDL1–NDL4 binary level files in the browser.
-- Stores imported levels locally in that browser using localStorage.
+- Stores imported levels locally in that browser using localStorage
+- Edits level names, creator names, and descriptions; removes levels from the local library
+- Detects duplicate `.ndl` imports by comparing the actual file bytes
+- Backs up and restores the complete local library using `.ndhb` backup files
+- Leaves star displays empty when no requested or official rating exists.
 - Displays requested stars in silver and officially rated stars in gold.
 - Separates the displayed silver and gold star totals.
 - Downloads the original .ndl file or an NDH1 share package containing level metadata.
@@ -17,7 +21,8 @@ Before public sharing, the next stage needs a hosted API/database and authentica
 
 ## File formats
 - `.ndl`: existing NumDash NDL1–NDL4 level serialization.
-- `.ndhub`: JSON package (NDH1) containing level metadata and a base64-encoded .ndl payload.
+- `.ndhub`: JSON package (NDH1) containing level metadata and a base64-encoded .ndl payload. Imported share packages do not establish official ratings.
+- `.ndhb`: local-library backup (NDHB1) containing each stored level and its local metadata. Restoring replaces the current browser library.
 
 ## Hosting
 The page is designed as a static page and can be hosted with GitHub Pages when Pages is enabled for the repository/branch. Public uploads, moderation, cross-user persistence, accounts, and USB transfer are not implemented in this prototype.
