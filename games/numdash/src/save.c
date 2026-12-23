@@ -65,7 +65,7 @@ static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTE
   q[4] = p->custom_gold_stars;
   wr16(q + 5, p->custom_official_mask);
   memcpy(q + 7, p->custom_official_stars, CUSTOM_SLOTS);
-  q[23] = (p->custom_page2_warned ? 1 : 0) | (p->more_deco_blocks ? 2 : 0);
+  q[23] = (p->custom_page2_warned ? 1 : 0) | (p->more_deco_blocks ? 2 : 0) | (p->cherri_unlocked ? 4 : 0);
   wr32(out + 4, nd_crc32(out + 8, CUSTOM_EXTRA_BYTES - 8));
 }
 static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
@@ -109,6 +109,7 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
       if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
     p->custom_page2_warned = (q[23] & 1) != 0;
     p->more_deco_blocks = (q[23] & 2) != 0;
+    p->cherri_unlocked = (q[23] & 4) != 0;
   }
   return true;
 }
