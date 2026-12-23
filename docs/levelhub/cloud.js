@@ -138,12 +138,25 @@
   $('signIn').onclick = () => auth('signin');
   $('signUp').onclick = () => auth('signup');
   $('googleSignIn').onclick = async () => {
-    if (!client) return;
-    const {error} = await client.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: 'https://fastbearbastbear.github.io/NumPlay-NumDash-Igneous/docs/levelhub/' }
-    });
-    if (error) status('Google sign-in failed: ' + error.message);
+    if (!client) {
+      status('Google sign-in is unavailable because the online service did not initialize. Refresh the page; if this continues, check config.js and the Supabase client script.');
+      alert('The online sign-in service is not ready. Please refresh the page and try again.');
+      return;
+    }
+    status('Connecting to Google…');
+    $('googleSignIn').disabled = true;
+    try {
+      const {data, error} = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: 'https://fastbearbastbear.github.io/NumPlay-NumDash-Igneous/docs/levelhub/' }
+      });
+      if (error) throw error;
+      if (data && data.url) window.location.assign(data.url);
+    } catch (e) {
+      status('Google sign-in failed: ' + (e.message || String(e)));
+      alert('Google sign-in failed: ' + (e.message || String(e)));
+      controls();
+    }
   };
   $('signOut').onclick = async () => {
     const {error} = await client.auth.signOut();
