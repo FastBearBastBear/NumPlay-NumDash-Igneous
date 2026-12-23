@@ -68,22 +68,71 @@
     } catch (e) { status('Upload failed: ' + e.message); }
     finally { busy = false; controls(); }
   }
+  function ndCrc32(bytes) {
+    let c = 0xffffffff;
+    for (const b of bytes) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0); }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  const rd16 = (a, p) => a[p] | (a[p + 1] << 8);
+  const rd32 = (a, p) => (a[p] | (a[p + 1] << 8) | (a[p + 2] << 16) | (a[p + 3] << 24)) >>> 0;
+  const wr16 = (a, p, v) => { a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; };
+  const wr32 = (a, p, v) => { a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; a[p + 2] = (v >>> 16) & 255; a[p + 3] = (v >>> 24) & 255; };
+  function officialSave(existing, slot, stars) {
+    const size = 16 + (16 - 3) * 11 + 24, tail = 16 + (16 - 3) * 11;
+    let out = new Uint8Array(size);
+    if (existing) {
+      const magic = new TextDecoder().decode(existing.slice(0, 4));
+      const versions = {NDC1:{version:1,size:40,offset:12,slots:5,practice:false},NDC2:{version:2,size:67,offset:12,slots:8,practice:false},NDC3:{version:3,size:71,offset:16,slots:8,practice:true},NDC4:{version:4,size:82,offset:16,slots:8,practice:true},NDC5:{version:5,size:size,offset:16,slots:16,practice:true}};
+      const v = versions[magic];
+      if (!v || existing.length < v.size || existing[8] !== v.version || rd32(existing,4) !== ndCrc32(existing.slice(8,v.size)))
+        throw new Error('The calculator’s numdash.ndc progress file is not a recognized, valid version. No save data was changed.');
+      if (magic === 'NDC5') out.set(existing.slice(0,size));
+      else {
+        out.set(new TextEncoder().encode('NDC5'),0); out[8]=5;
+        if (v.practice) wr32(out,12,rd32(existing,12));
+        let src=v.offset, dst=16;
+        for (let i=3;i<v.slots;i++,src+=11,dst+=11) out.set(existing.slice(src,src+11),dst);
+        if (magic === 'NDC4') {
+          const old=existing.slice(71,82);
+          const q=tail;
+          wr16(out,q+2,old[0]); out[q+4]=old[1]; wr16(out,q+5,old[2]);
+          out.set(old.slice(3,11),q+7);
+        }
+      }
+    } else {
+      out.set(new TextEncoder().encode('NDC5'),0); out[8]=5;
+    }
+    const mask=rd16(out,tail+5), bit=1<<slot;
+    if (stars > 0) { wr16(out,tail+5,mask|bit); out[tail+7+slot]=stars; }
+    else { wr16(out,tail+5,mask&~bit); out[tail+7+slot]=0; }
+    wr32(out,4,ndCrc32(out.slice(8)));
+    return out;
+  }
   async function downloadToCalculator() {
     if (!calc || !snapshot || busy) return;
     const record = window.numdashSelectedRecord;
     if (!record) { status('Select a level in My Browser Library first.'); return; }
     const slot = Number($('usbSlot').value) || 1, name = slotName(slot);
-    if (snapshot.files.some(f => f.name === name) &&
+    if (snapshot.files.some(f => f.name.toLowerCase() === name.toLowerCase()) &&
         !confirm('Replace the level currently stored in calculator slot ' + slot + '?')) return;
     busy = true; controls();
     try {
-      const result = S.put(snapshot.list, [{ id: 'numdash-level', write: [{ name, data: record.bytes }] }]);
+      snapshot = await calc.files();
+      if (!snapshot.files) throw new Error("The calculator's Epsilon file list could not be read safely.");
+      const saved = S.saves(snapshot.files);
+      const currentExtra = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.ndc');
+      const trustedStars = record.cloudOfficial ? Math.max(0,Math.min(20,Number(record.cloudOfficialStars)||0)) : 0;
+      const extra = officialSave(currentExtra ? currentExtra[1] : null, slot-1, trustedStars);
+      const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: [
+        { name, data: record.bytes }, { name: 'numdash.ndc', data: extra }
+      ] }]);
       if (result.failed.length) throw new Error(result.failed[0].why === 'room'
-        ? 'The calculator does not have enough free storage for this level.'
-        : 'The calculator file list rejected this level (' + result.failed[0].why + ').');
+        ? 'The calculator does not have enough free storage for the level and rating data.'
+        : 'The calculator file list rejected this transfer (' + result.failed[0].why + ').');
       await calc.change(snapshot.list, result.after);
       await refresh();
-      status('Downloaded “' + record.name + '” to calculator slot ' + slot + '.');
+      status('Downloaded “' + record.name + '” to calculator slot ' + slot +
+        (trustedStars ? ' with its official ' + trustedStars + '-star Gold rating.' : ' with no official Gold rating.'));
     } catch (e) { status('Download failed: ' + e.message); }
     finally { busy = false; controls(); }
   }
