@@ -1194,9 +1194,9 @@ void creator_draw(void) {
     bool selected = app.row == i;
     int edit_style = app.creator_page ? BTN_RED : BTN_GREEN;
     int play_style = app.creator_page ? BTN_PURPLE : BTN_CYAN;
-    ui_text_button(x + 110, y + 4, 36, 17, T("EDIT"), edit_style,
+    ui_text_button(x + 110, y + 6, 36, 17, T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(x + 110, y + 23, 36, 17, T("PLAY"), play_style,
+    ui_text_button(x + 110, y + 25, 36, 17, T("PLAY"), play_style,
                    selected && app.sel == 1 ? 1.12f : 1);
   }
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
@@ -1210,7 +1210,6 @@ void creator_draw(void) {
                  app.row < 0 && app.sel == 2 ? 248 : 220, XF_FLIPX, left_col, 256, BLEND_NORMAL);
   gfx_sprite_ex(SPR_NAV_ARROW, 298 * 16, 226 * 16, 0,
                  app.row < 0 && app.sel == 3 ? 248 : 220, 0, right_col, 256, BLEND_NORMAL);
-  ui_nav_dots(160, 224, 2, app.creator_page);
   ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 && app.sel < 2 ? BTN_GREEN : BTN_GRAY,
                  app.row < 0 && app.sel < 2 ? 1.16f : 1);
   if (keys_open) keys_draw();
