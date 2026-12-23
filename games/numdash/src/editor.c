@@ -1218,6 +1218,24 @@ void creator_draw(void) {
     gfx_fill(x, y + 39, 148, 1, rgb(120, 60, 30));
     const CustomMeta *m = &custom_meta[slot];
     gfx_text(FONT_SMALL, x + 5, y + 13, slot_names[slot], 0xffff, 0xffff, 256);
+    {
+      bool official = (progress.custom_official_mask & (1u << slot)) != 0;
+      bool has_rating = official || m->stars_enabled;
+      if (has_rating) {
+        unsigned rating = official ? progress.custom_official_stars[slot] : m->stars;
+        int sx = x + 5 + gfx_text_width(FONT_SMALL, slot_names[slot]) + 2;
+        /* Keep the rating in the title row, clear of the EDIT/PLAY buttons. */
+        if (sx + 22 <= x + 105) {
+          color_t star_col = official ? rgb(255, 220, 40) : rgb(190, 195, 205);
+          gfx_sprite(SPR_STAR_UI, sx, y + 17, 0, star_col, 256, BLEND_NORMAL);
+          char rating_text[8];
+          gfx_format_uint(rating_text, rating);
+          gfx_text(FONT_SMALL, sx + 10, y + 13, rating_text,
+                   official ? rgb(255, 220, 30) : 0xffff,
+                   official ? rgb(255, 180, 0) : 0xffff, 256);
+        }
+      }
+    }
     char buf[24];
     int n = gfx_format_uint(buf, m->exists ? m->count : 0);
     memcpy(buf + n, T(" OBJ"), strlen(T(" OBJ")) + 1);
