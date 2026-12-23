@@ -975,13 +975,26 @@ static void panel(void) {
     gfx_text_center(FONT_SMALL, bx + 14, by + 23, editor_icon_names[idx], 0xffff, 0xffff, 256);
 #endif
   }
-  ui_nav_dots(286, top + 12, PAGES, page);
+  /* Keep the editor page indicator compact as the palette grows. */
+  const int dot_cols = (PAGES + 1) / 2;
+  const int dot_step = 10;
+  const int dot_x0 = 286 - (dot_cols - 1) * dot_step / 2;
+  for (int i = 0; i < PAGES; i++) {
+    int row = i / dot_cols;
+    int col = i % dot_cols;
+    int dx = dot_x0 + col * dot_step;
+    int dy = top + 8 + row * 11;
+    gfx_disc(dx * 16, dy * 16, 4 * 16, 0, 200, BLEND_NORMAL);
+    gfx_disc(dx * 16, dy * 16, 3 * 16,
+             i == page ? rgb(0, 255, 255) : rgb(125, 125, 125),
+             256, BLEND_NORMAL);
+  }
   char buf[16];
   int n = gfx_format_uint(buf, count);
   buf[n++] = '/';
   gfx_format_uint(buf + n, CUSTOM_MAX);
   color_t count_color = (storage_full || count >= CUSTOM_MAX) ? rgb(255, 55, 55) : 0xffff;
-  gfx_text_center(FONT_SMALL, 286, top + 34, buf, count_color, count_color, 256);
+  gfx_text_center(FONT_SMALL, 286, top + 40, buf, count_color, count_color, 256);
   static const char *const rots[4] = {T("ROT 0"), T("ROT 90"), T("ROT 180"), T("ROT 270")};
   gfx_text_center(FONT_SMALL, 286, top + 50, rots[app.rotate], 0xffff, 0xffff, 220);
 }
