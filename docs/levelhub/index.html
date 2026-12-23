@@ -157,6 +157,18 @@ hr{border:0;border-top:1px solid #4382a9}
 .difficulty-admin-button{margin-top:7px}
 @media(max-width:760px){.difficulty-wrap{width:54px;min-width:54px}.difficulty-wrap img{width:50px;height:50px}}
 
+
+/* Admin-only live server storage meter */
+#adminStorageMeter{position:fixed;left:12px;bottom:12px;z-index:1000;width:min(310px,calc(100vw - 24px));padding:12px;background:linear-gradient(180deg,#0d416c,#061d35);border:2px solid #bdefff;border-radius:9px;box-shadow:0 5px 0 #020e1c,0 0 18px #0009;color:#f7fbff;font-size:12px}
+#adminStorageMeter .storage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-weight:1000;letter-spacing:.08em}
+#adminStorageMeter .storage-head button{padding:5px 8px;font-size:10px}
+#adminStorageMeter .storage-total{font-size:19px;font-weight:1000;line-height:1.2}
+#adminStorageMeter .storage-muted{color:#b9d2e8;font-size:10px}
+#adminStorageMeter .storage-track{height:9px;margin:8px 0 5px;background:#03172a;border:1px solid #6398b9;border-radius:8px;overflow:hidden}
+#adminStorageMeter .storage-fill{height:100%;width:0;background:linear-gradient(90deg,#a8ff45,#55f4ff);transition:width .2s}
+#adminStorageMeter .storage-buckets{margin-top:8px;padding-top:6px;border-top:1px solid #4382a9;display:grid;gap:3px}
+#adminStorageMeter .storage-bucket{display:flex;justify-content:space-between;gap:8px;color:#c9e8f8;font-size:10px}
+@media(max-width:600px){#adminStorageMeter{left:8px;bottom:8px;width:min(280px,calc(100vw - 16px));opacity:.96}}
 </style>
 </head>
 <body>
@@ -256,4 +268,14 @@ $('backupBtn').onclick=()=>{const payload={format:'NDHB1',createdAt:new Date().t
 window.numdashAddCloudLevel=(bytes,meta)=>addRecord(bytes,{...meta,cloudOfficial:true},meta.name||'Community Level');
 load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===selected)||null:null;
 </script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js"></script><script src="cloud.js"></script>
+
+<aside id="adminStorageMeter" class="hidden" aria-label="Server storage usage">
+  <div class="storage-head"><span>SERVER STORAGE</span><button class="gray" id="storageRefresh" type="button">REFRESH</button></div>
+  <div class="storage-total" id="storageUsed">Loading…</div>
+  <div class="storage-muted" id="storageQuota">of 1.00 GB Free plan allowance</div>
+  <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
+  <div class="storage-muted" id="storageRemaining">Calculating remaining storage…</div>
+  <div class="storage-buckets" id="storageBuckets"></div>
+  <div class="storage-muted" id="storageMeasured" style="margin-top:6px">Includes every Storage bucket.</div>
+</aside>
 </body></html>
