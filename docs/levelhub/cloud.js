@@ -686,7 +686,37 @@
 
 
   const calclistRows = {calclist: [], impossible: []};
+  const calclistMetadata = {calclist: '', impossible: ''};
   const calclistDescending = {calclist: true, impossible: true};
+  function calclistIdDisplay(type) {
+    const id=calclistMetadata[type]||'';
+    const host=$(type==='impossible'?'impossibleListIdDisplay':'calclistListIdDisplay');
+    if(host) host.innerHTML='GD LIST ID: '+(id?'<button type="button" class="copy-id" data-copy-id="'+esc(id)+'">'+esc(id)+'</button>':'NOT SET');
+  }
+  async function copyCalclistId(id) {
+    if(!id)return;
+    try { await navigator.clipboard.writeText(id); alert('Copied Geometry Dash ID: '+id); }
+    catch (_) { window.prompt('Copy this Geometry Dash ID:',id); }
+  }
+  async function saveCalclistListId(type) {
+    const input=$('gdListId-'+type),id=(input.value||'').trim();
+    if(id&&!/^[0-9]+$/.test(id)){alert('Enter a numeric Geometry Dash list ID.');return;}
+    const result=await client.from('calclist_metadata').update({gd_list_id:id||null,updated_at:new Date().toISOString()}).eq('list_type',type);
+    if(result.error){alert('Could not save list ID: '+result.error.message);return;}
+    calclistMetadata[type]=id;calclistIdDisplay(type);
+    alert('Geometry Dash list ID saved.');
+  }
+  async function saveCalclistLevelId(type,levelId) {
+    const input=$('gdLevelId-'+type+'-'+levelId),id=(input.value||'').trim();
+    if(id&&!/^[0-9]+$/.test(id)){alert('Enter a numeric Geometry Dash level ID.');return;}
+    const result=await client.from('calclist_entries').update({gd_level_id:id||null}).eq('list_type',type).eq('level_id',levelId);
+    if(result.error){alert('Could not save level ID: '+result.error.message);return;}
+    const row=calclistRows[type].find(x=>x.level_id===levelId);
+    if(row)row.gd_level_id=id;
+    renderCalclist(type);
+    await renderCalclistAdmin();
+    alert('Geometry Dash level ID saved.');
+  }
   function calclistTitle(type) { return type === 'impossible' ? 'IMPOSSIBLE CALCLIST' : 'CALCLIST'; }
   function calclistContainer(type) { return type === 'impossible' ? 'impossibleEntries' : 'calclistEntries'; }
   function renderCalclist(type) {
@@ -699,22 +729,26 @@
       const diff = window.numdashDifficultyHtml
         ? window.numdashDifficultyHtml(starsValue, r.official_stars ? 'gold' : 'silver', r.difficulty_override, Number(r.position)===0 ? 'Grandpa Demon' : '')
         : '';
-      return '<article class="calclist-entry"><div class="calclist-rank">'+(Number(r.position)+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3>'+diff+'<div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div></div></article>';
+      const levelId=r.gd_level_id?'<div class="calclist-meta">GD LEVEL ID: <button type="button" class="copy-id" data-copy-id="'+esc(r.gd_level_id)+'">'+esc(r.gd_level_id)+'</button></div>':'';
+      return '<article class="calclist-entry"><div class="calclist-rank">'+(Number(r.position)+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3>'+diff+'<div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div>'+levelId+'</div></article>';
     }).join('') : '<div class="empty">NO LEVELS HAVE BEEN CHOSEN FOR THIS LIST YET.</div>';
     const sort = $(''+(type === 'impossible' ? 'impossibleSort' : 'calclistSort'));
     if (sort) sort.textContent = calclistDescending[type] ? '↓ HIGHEST TO LOWEST' : '↑ LOWEST TO HIGHEST';
   }
   async function loadCalclist(type) {
     const {data,error} = await client.from('calclist_entries')
-      .select('list_type,level_id,position,thumbnail_path,levels!inner(id,name,creator_name,requested_stars,official_stars,difficulty_override,status)')
+      .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(id,name,creator_name,requested_stars,official_stars,difficulty_override,status)')
       .eq('list_type',type).eq('levels.status','published').order('position',{ascending:true});
     if (error) { $(calclistContainer(type)).innerHTML='<div class="empty">Could not load list: '+esc(error.message)+'</div>'; return; }
     calclistRows[type]=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,official_stars:x.levels.official_stars,requested_stars:x.levels.requested_stars,difficulty_override:x.levels.difficulty_override}));
-    renderCalclist(type);
+    renderCalclist(type);calclistIdDisplay(type);
   }
   async function loadAllCalclists() {
     if (!client) return;
+    const meta=await client.from('calclist_metadata').select('list_type,gd_list_id');
+    if(!meta.error) for(const row of (meta.data||[])) calclistMetadata[row.list_type]=row.gd_list_id||'';
     await Promise.all([loadCalclist('calclist'),loadCalclist('impossible')]);
+    calclistIdDisplay('calclist');calclistIdDisplay('impossible');
   }
   let calclistPublishedChoices = [];
   let calclistSelectedLevelId = null;
@@ -752,18 +786,24 @@
   }
   async function renderCalclistAdmin() {
     const host=$('calclistAdminEntries');
-    const results=await Promise.all(['calclist','impossible'].map(type=>client.from('calclist_entries')
-      .select('list_type,level_id,position,thumbnail_path,levels!inner(name,creator_name)')
-      .eq('list_type',type).order('position',{ascending:true})));
-    if(results.some(r=>r.error)){host.innerHTML='<div class="empty">Could not load list administration.</div>';return;}
+    const [results,meta]=await Promise.all([
+      Promise.all(['calclist','impossible'].map(type=>client.from('calclist_entries')
+        .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(name,creator_name)')
+        .eq('list_type',type).order('position',{ascending:true}))),
+      client.from('calclist_metadata').select('list_type,gd_list_id')
+    ]);
+    if(results.some(r=>r.error)||meta.error){host.innerHTML='<div class="empty">Could not load list administration.</div>';return;}
+    for(const row of (meta.data||[]))calclistMetadata[row.list_type]=row.gd_list_id||'';
     host.innerHTML=results.map((result,index)=>{
       const type=index?'impossible':'calclist',rows=result.data||[];
-      return '<article class="clouditem"><h3>'+calclistTitle(type)+'</h3>'+ (rows.length?rows.map((r,i)=>
-        '<div class="calclist-admin-row"><div><b>'+(i+1)+'. '+esc(r.levels.name)+'</b><div class="calclist-meta">'+esc(r.levels.creator_name||'UNKNOWN')+'</div></div><div class="admin-sort"><button class="gray" data-clmove="'+type+':'+r.level_id+':-1" aria-label="Move up">↑</button><button class="gray" data-clmove="'+type+':'+r.level_id+':1" aria-label="Move down">↓</button><button class="red" data-clremove="'+type+':'+r.level_id+'">×</button></div></div>'
+      return '<article class="clouditem"><h3>'+calclistTitle(type)+'</h3><div class="cloudbar"><input class="field" id="gdListId-'+type+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash list ID" value="'+esc(calclistMetadata[type])+'"><button class="blue" data-save-list-id="'+type+'">SAVE LIST ID</button></div>'+ (rows.length?rows.map((r,i)=>
+        '<div class="calclist-admin-row"><div><b>'+(i+1)+'. '+esc(r.levels.name)+'</b><div class="calclist-meta">'+esc(r.levels.creator_name||'UNKNOWN')+'</div><input class="field" id="gdLevelId-'+type+'-'+r.level_id+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash level ID" value="'+esc(r.gd_level_id||'')+'"><button class="blue" data-save-level-id="'+type+':'+r.level_id+'">SAVE LEVEL ID</button></div><div class="admin-sort"><button class="gray" data-clmove="'+type+':'+r.level_id+':-1" aria-label="Move up">↑</button><button class="gray" data-clmove="'+type+':'+r.level_id+':1" aria-label="Move down">↓</button><button class="red" data-clremove="'+type+':'+r.level_id+'">×</button></div></div>'
       ).join(''):'<p class="calclist-meta">No entries yet.</p>')+'</article>';
     }).join('');
     host.querySelectorAll('[data-clmove]').forEach(b=>b.onclick=()=>moveCalclist(b.dataset.clmove));
     host.querySelectorAll('[data-clremove]').forEach(b=>b.onclick=()=>removeCalclist(b.dataset.clremove));
+    host.querySelectorAll('[data-save-list-id]').forEach(b=>b.onclick=()=>saveCalclistListId(b.dataset.saveListId));
+    host.querySelectorAll('[data-save-level-id]').forEach(b=>b.onclick=()=>{const [type,id]=b.dataset.saveLevelId.split(':');saveCalclistLevelId(type,id);});
   }
   async function addCalclist() {
     const levelId=calclistSelectedLevelId,type=$('calclistType').value,file=$('calclistThumb').files[0];
@@ -808,6 +848,7 @@
   $('pendingRecordsSearch').addEventListener('input',renderPendingRecords);
   $('adminDeleteLevelsSearch').addEventListener('input',renderAllServerLevels);
     $('storageRefresh').onclick = refreshStorageUsage;
+  document.addEventListener('click',event=>{const b=event.target.closest('[data-copy-id]');if(b)copyCalclistId(b.dataset.copyId);});
   $('calclistSort').onclick=()=>{calclistDescending.calclist=!calclistDescending.calclist;renderCalclist('calclist');};
   $('impossibleSort').onclick=()=>{calclistDescending.impossible=!calclistDescending.impossible;renderCalclist('impossible');};
   $('calclistAdd').onclick=addCalclist;
