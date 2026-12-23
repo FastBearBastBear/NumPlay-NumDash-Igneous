@@ -152,11 +152,13 @@ hr{border:0;border-top:1px solid #4382a9}
 .difficulty-wrap{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:max-content;min-width:0;min-height:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
 .difficulty-wrap img{display:block;width:54px;height:54px;object-fit:contain;background:transparent;border:0;border-radius:0}
 .difficulty-wrap.is-large img{width:68px;height:68px}
+.difficulty-wrap.is-impossible-large img{width:76px;height:76px}
+.difficulty-wrap.is-grandpa-large img{width:84px;height:84px}
 .difficulty-wrap.is-silver img{filter:grayscale(1)}
 .difficulty-label{display:block;max-width:none;font-size:9px;line-height:1.15;font-weight:1000;letter-spacing:.015em;color:#e9faff;text-align:center;text-shadow:0 1px 2px #00182b;white-space:nowrap;overflow:visible;text-overflow:clip}
 .difficulty-inline{display:inline-flex;vertical-align:middle;margin:3px 6px 3px 0}
 .difficulty-admin-button{margin-top:7px}
-@media(max-width:760px){.difficulty-wrap{width:max-content;min-width:0}.difficulty-wrap img{width:50px;height:50px}.difficulty-wrap.is-large img{width:62px;height:62px}}
+@media(max-width:760px){.difficulty-wrap{width:max-content;min-width:0}.difficulty-wrap img{width:50px;height:50px}.difficulty-wrap.is-large img{width:62px;height:62px}.difficulty-wrap.is-impossible-large img{width:70px;height:70px}.difficulty-wrap.is-grandpa-large img{width:78px;height:78px}}
 
 
 /* Admin-only live server storage meter */
@@ -317,7 +319,7 @@ function difficultyHtml(stars,kind='gold',override='',force=''){
  const name=override||force||(n>0?defaultDifficulty(n):'N/A');
  if(!DIFFICULTIES[name])return '';
  const silver=kind==='silver';
- const imgClass=(silver?' is-silver':'')+(['Impossible Demon','Silent Demon','Grandpa Demon'].includes(name)?' is-large':'');
+ const imgClass=(silver?' is-silver':'')+(name==='Silent Demon'?' is-large':'')+(name==='Impossible Demon'?' is-impossible-large':'')+(name==='Grandpa Demon'?' is-grandpa-large':'');
  return '<div class="difficulty-wrap difficulty-inline'+imgClass+'"><img loading="eager" src="'+DIFFICULTIES[name]+'" alt="'+esc(name)+' difficulty"><span class="difficulty-label">'+esc(name)+'</span></div>';
 }
 window.numdashDifficultyHtml=difficultyHtml;
