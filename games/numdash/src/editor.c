@@ -1050,7 +1050,7 @@ void creator_draw(void) {
   gfx_vgrad(306, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   ui_top_bar(34, false);
   char page_title[24];
-  strcpy(page_title, app.creator_page ? T("MY LEVELS 9-16") : T("MY LEVELS 1-8"));
+  strcpy(page_title, T("MY LEVELS"));
   ui_title(FONT_BIG, 160, 30, page_title);
   for (int i = 0; i < 8; i++) {
     int slot = app.creator_page * 8 + i;
