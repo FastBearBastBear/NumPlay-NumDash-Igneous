@@ -278,6 +278,7 @@ function persist(){localStorage.setItem(DB,JSON.stringify(records.map(r=>({...r,
 function load(){try{records=JSON.parse(localStorage.getItem(DB)||'[]').map(r=>({...r,bytes:fromB64(r.bytes)}))}catch{records=[]}}
 
 const DIFFICULTIES={
+ 'N/A':'assets/difficulties/N-A.webp',
  'Auto':'assets/difficulties/Auto.webp',
  'Easy':'assets/difficulties/Easy.webp',
  'Normal':'assets/difficulties/Normal.webp',
@@ -312,8 +313,8 @@ function defaultDifficulty(n){
 }
 function difficultyHtml(stars,kind='gold',override='',force=''){
  const n=Number(stars)||0;
- const name=override||force||defaultDifficulty(n);
- if(!name||!DIFFICULTIES[name])return '';
+ const name=override||force||(n>0?defaultDifficulty(n):'N/A');
+ if(!DIFFICULTIES[name])return '';
  const silver=kind==='silver';
  const imgClass=silver?' is-silver':'';
  return '<div class="difficulty-wrap difficulty-inline'+imgClass+'"><img loading="eager" src="'+DIFFICULTIES[name]+'" alt="'+esc(name)+' difficulty"><span class="difficulty-label">'+esc(name)+'</span></div>';
