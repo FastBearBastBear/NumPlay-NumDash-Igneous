@@ -104,7 +104,12 @@ static void kill(Game *g, int obj) {
 #ifdef ND_PROBE
   if (nd_noclip) { if (nd_on_kill) nd_on_kill(g, obj); return; }
 #endif
-  if (g->noclip) { g->noclip_deaths++; return; }
+  if (g->noclip) {
+    if (!g->noclip_contact) g->noclip_deaths++;
+    g->noclip_contact = true;
+    g->noclip_contact_this_step = true;
+    return;
+  }
   if (g->dead) return;
   g->dead = true;
   g->death_obj = obj < 0 ? 0xffff : (uint16_t)obj;
@@ -1944,6 +1949,7 @@ static bool reads_late(const Player *p) { (void)p; return false; }
 
 void game_step(Game *g, bool hold) {
   if (g->dead || g->complete) return;
+  g->noclip_contact_this_step = false;
 #if ND_EXTRA_LEVELS
   if (g->no_input) hold = false;
   /* the mirror flips over half a second */
@@ -1976,6 +1982,7 @@ void game_step(Game *g, bool hold) {
   g->hold_prev2 = g->hold_prev;
   g->hold_prev = hold;
   g->pressed_prev = pressed;
+  if (!g->noclip_contact_this_step) g->noclip_contact = false;
   if (!g->dead) {
     if (pressed && g->L->ext) trig_tap(g);
     camera(g);
