@@ -338,7 +338,7 @@ $('backupBtn').onclick=()=>{const payload={format:'NDHB1',createdAt:new Date().t
 window.numdashAddCloudLevel=(bytes,meta)=>addRecord(bytes,{...meta,cloudOfficial:true},meta.name||'Community Level');
 window.numdashGetCloudVersion=id=>{const r=records.find(x=>x.cloudLevelId===id);return r?(Number(r.cloudVersion)||1):null;};
 load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===selected)||null:null;
-</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=reset-slot-progress-20261223-1"></script><script src="cloud.js?v=owner-description-edit-20261223-1"></script>
+</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=reset-slot-progress-20261223-1"></script><script src="cloud.js?v=level-updates-20261223-1"></script>
 
 
 
