@@ -1079,7 +1079,7 @@ static void settings_draw(void) {
   if (meta.stars_enabled) {
     char rating[8]; gfx_format_uint(rating, meta.stars);
     gfx_text(FONT_SMALL, 180, 170, rating, 0xffff, 0xffff, 256);
-    gfx_sprite(SPR_STAR_UI, 196, 166, 0, rgb(190, 195, 205), 256, BLEND_NORMAL);
+    gfx_sprite(SPR_STAR_UI, 196, 166, 0, 0xffff, 256, BLEND_NORMAL);
   } else {
     gfx_text(FONT_SMALL, 180, 170, T("OFF"), 0xffff, 0xffff, 256);
   }
@@ -1107,7 +1107,7 @@ void editor_draw(void) {
                                 (progress.custom_star_claimed & (1u << app.slot));
       int sx = 12 + gfx_text_width(FONT_SMALL, slot_names[app.slot]);
       if (sx > 205) sx = 205;
-      gfx_sprite(SPR_STAR_UI, sx, y0 + 5, 0, official ? rgb(255, 220, 40) : rgb(190, 195, 205), 256, BLEND_NORMAL);
+      gfx_sprite(official ? SPR_STAR_UI_GOLD : SPR_STAR_UI, sx, y0 + 5, 0, 0xffff, 256, BLEND_NORMAL);
       char star_count[8]; gfx_format_uint(star_count, rating);
       gfx_text(FONT_SMALL, sx + 10, y0, star_count,
                claimed ? (official ? rgb(255, 220, 30) : rgb(220, 225, 235)) : 0xffff,
@@ -1232,8 +1232,7 @@ void creator_draw(void) {
         int sx = x + 5 + gfx_text_width(FONT_SMALL, slot_names[slot]) + 2;
         /* Keep the rating in the title row, clear of the EDIT/PLAY buttons. */
         if (sx + 22 <= x + 105) {
-          color_t star_col = official ? rgb(255, 220, 40) : rgb(190, 195, 205);
-          gfx_sprite(SPR_STAR_UI, sx, y + 13, 0, star_col, 256, BLEND_NORMAL);
+          gfx_sprite(official ? SPR_STAR_UI_GOLD : SPR_STAR_UI, sx, y + 13, 0, 0xffff, 256, BLEND_NORMAL);
           char rating_text[8];
           gfx_format_uint(rating_text, rating);
           gfx_text(FONT_SMALL, sx + 10, y + 13, rating_text,
