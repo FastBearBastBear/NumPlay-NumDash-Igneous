@@ -35,11 +35,11 @@ void progress_defaults(Progress *p) {
 
 /* numdash.nds remains compatible with the original three custom slots. The
    two added slots' statistics live in a separate fixed-size numdash.ndc record. */
-#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11)
+#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 11)
 static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
   memset(out, 0, CUSTOM_EXTRA_BYTES);
-  memcpy(out, "NDC3", 4);
-  out[8] = 3;
+  memcpy(out, "NDC4", 4);
+  out[8] = 4;
   wr32(out + 12, p->practice_attempts);
   uint8_t *q = out + 16;
   for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
@@ -47,24 +47,42 @@ static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTE
     q[0] = v->normal; q[1] = v->practice; q[2] = v->coins;
     wr32(q + 3, v->attempts); wr32(q + 7, v->jumps);
   }
+  q[0] = p->custom_gold_claimed;
+  q[1] = p->custom_gold_stars;
+  q[2] = p->custom_official_mask;
+  memcpy(q + 3, p->custom_official_stars, CUSTOM_SLOTS);
   wr32(out + 4, nd_crc32(out + 8, CUSTOM_EXTRA_BYTES - 8));
 }
 static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   size_t old_size = 40;
   bool old_format = len >= old_size && !memcmp(in, "NDC1", 4) && in[8] == 1 && rd32(in + 4) == nd_crc32(in + 8, old_size - 8);
   bool v2_format = len >= 67 && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, 67 - 8);
-  bool new_format = len >= CUSTOM_EXTRA_BYTES && !memcmp(in, "NDC3", 4) && in[8] == 3 && rd32(in + 4) == nd_crc32(in + 8, CUSTOM_EXTRA_BYTES - 8);
-  if (!old_format && !v2_format && !new_format) return false;
-  const uint8_t *q = in + (new_format ? 16 : 12);
+  size_t v3_size = 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
+  bool v3_format = len >= v3_size && !memcmp(in, "NDC3", 4) && in[8] == 3 && rd32(in + 4) == nd_crc32(in + 8, v3_size - 8);
+  bool v4_format = len >= CUSTOM_EXTRA_BYTES && !memcmp(in, "NDC4", 4) && in[8] == 4 && rd32(in + 4) == nd_crc32(in + 8, CUSTOM_EXTRA_BYTES - 8);
+  if (!old_format && !v2_format && !v3_format && !v4_format) return false;
+  bool has_practice = v3_format || v4_format;
+  const uint8_t *q = in + (has_practice ? 16 : 12);
   for (int i = PROGRESS_CUSTOM_SLOTS; i < (old_format ? 5 : CUSTOM_SLOTS); i++, q += 11)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
-  if (new_format) p->practice_attempts = rd32(in + 12);
+  if (has_practice) p->practice_attempts = rd32(in + 12);
   else p->practice_attempts = 0;
-  q = in + (new_format ? 16 : 12);
+  q = in + (has_practice ? 16 : 12);
   for (int i = PROGRESS_CUSTOM_SLOTS; i < (old_format ? 5 : CUSTOM_SLOTS); i++, q += 11) {
     LevelStat *v = &p->lv[LEVEL_COUNT + i];
     v->normal = q[0]; v->practice = q[1]; v->coins = q[2];
     v->attempts = rd32(q + 3); v->jumps = rd32(q + 7);
+  }
+  if (v4_format) {
+    q = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
+    if (q[1] > 255) return false;
+    for (int i = 0; i < CUSTOM_SLOTS; i++) if (q[3 + i] > 20) return false;
+    p->custom_gold_claimed = q[0];
+    p->custom_gold_stars = q[1];
+    p->custom_official_mask = q[2];
+    memcpy(p->custom_official_stars, q + 3, CUSTOM_SLOTS);
+    for (int i = 0; i < CUSTOM_SLOTS; i++)
+      if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
   }
   return true;
 }
