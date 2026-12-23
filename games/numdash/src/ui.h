@@ -15,7 +15,6 @@ void ui_window_blue(int x, int y, int w, int h);
 void ui_window_dark(int x, int y, int w, int h, unsigned alpha256);
 void ui_window_navy(int x, int y, int w, int h);
 void ui_text_button(int cx, int cy, int w, int h, const char *s, int style, float scale);
-void ui_triangle_button(int cx, int cy, int size, int style, bool up, float scale);
 void ui_progress_bar(int cx, int cy, int w, int h, int percent, color_t fill, bool label);
 void ui_checkbox(int cx, int cy, bool on, float scale);
 void ui_top_bar(int cy, bool center);
