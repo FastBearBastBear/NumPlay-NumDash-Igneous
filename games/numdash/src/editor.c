@@ -23,14 +23,17 @@ static bool palette_invisible(unsigned type) {
 static bool palette_fake(unsigned type) {
   return type == OT_FAKE_SPIKE || type == OT_FAKE_SPIKE_H || type == OT_FAKE_SPIKE_S;
 }
-/* More Deco Blocks filters added decorative pieces only. Keep the
-   original NumDash palette (through OT_TOUCH), functional objects identified
-   by their special behavior, and the separately retained fake/invisible
-   spikes. Do not keep newer solid or hazardous decoration merely because it
-   has a hitbox. */
+/* More Deco Blocks contains decorative blocksets and other decoration.
+   The default block, slabs, spikes, pit, and the original grid blockset stay
+   available, as do the rest of the original non-Igneous NumDash objects.
+   Other original blocksets are intentionally treated as decoration. */
+static bool palette_original_blockset_decoration(unsigned type) {
+  return type == OT_GRID_DECO ||
+         (type >= OT_BLACK_T && type <= OT_METAL_SLAB2);
+}
 static bool palette_deco_block(unsigned type) {
-  if (type <= OT_TOUCH) return false;
   if (palette_invisible(type) || palette_fake(type)) return false;
+  if (type <= OT_TOUCH && !palette_original_blockset_decoration(type)) return false;
   return objdefs[type].special == SP_NONE;
 }
 static void palette_rebuild(void) {
