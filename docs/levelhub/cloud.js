@@ -651,8 +651,9 @@
     const q=moderationQuery('pendingLevelsSearch');
     const rows=moderationPendingLevels.filter(r=>!q||[r.name,r.creator_name,r.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
     $('pendingLevels').innerHTML=rows.length?rows.map(r=>
-      '<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div></article>'
+      '<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="purple" data-pending-download="'+r.id+'">DOWNLOAD FOR TESTING</button><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div></article>'
     ).join(''):'<div class="empty">'+(moderationPendingLevels.length?'NO MATCHING PENDING LEVELS.':'MODERATION QUEUE IS EMPTY.')+'</div>';
+    $('pendingLevels').querySelectorAll('[data-pending-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingDownload,'upload'));
     $('pendingLevels').querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>rate(b.dataset.rate));
     $('pendingLevels').querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>review(b.dataset.publish,'published'));
     $('pendingLevels').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>review(b.dataset.reject,'rejected'));
@@ -662,8 +663,9 @@
     const q = moderationQuery('pendingUpdatesSearch');
     const rows = moderationPendingUpdates.filter(x => !q || [x.level_name,x.creator_name,x.owner_id,x.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
     $('pendingUpdates').innerHTML = rows.length ? rows.map(x =>
-      '<article class="clouditem"><h3>'+esc(x.level_name || 'Published level')+'</h3><p>BY '+esc(x.creator_name || 'UNKNOWN')+' · UPDATE SUBMITTED '+esc(new Date(x.created_at).toLocaleString())+' · '+Number(x.file_size_bytes)+' BYTES</p><div class="actions"><button class="green" data-update-approve="'+x.id+'">APPROVE UPDATE</button><button class="red" data-update-reject="'+x.id+'">REJECT UPDATE</button></div></article>'
+      '<article class="clouditem"><h3>'+esc(x.level_name || 'Published level')+'</h3><p>BY '+esc(x.creator_name || 'UNKNOWN')+' · UPDATE SUBMITTED '+esc(new Date(x.created_at).toLocaleString())+' · '+Number(x.file_size_bytes)+' BYTES</p><div class="actions"><button class="purple" data-pending-update-download="'+x.id+'">DOWNLOAD FOR TESTING</button><button class="green" data-update-approve="'+x.id+'">APPROVE UPDATE</button><button class="red" data-update-reject="'+x.id+'">REJECT UPDATE</button></div></article>'
     ).join('') : '<div class="empty">NO PENDING LEVEL UPDATES.</div>';
+    $('pendingUpdates').querySelectorAll('[data-pending-update-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingUpdateDownload,'update'));
     $('pendingUpdates').querySelectorAll('[data-update-approve]').forEach(b=>b.onclick=()=>reviewLevelUpdate(b.dataset.updateApprove,'approved'));
     $('pendingUpdates').querySelectorAll('[data-update-reject]').forEach(b=>b.onclick=()=>reviewLevelUpdate(b.dataset.updateReject,'rejected'));
   }
@@ -692,21 +694,21 @@
     await refreshCalclistAdmin();
     $('ratingDesk').classList.remove('hidden');
     const result = await client.from('levels')
-      .select('id,name,creator_name,requested_stars,official_stars')
+      .select('id,name,creator_name,description,requested_stars,official_stars,storage_path,file_format,file_size_bytes')
       .eq('status', 'pending').order('created_at', {ascending:true}).limit(100);
     if (result.error) return; // Non-admins cannot see the moderation queue.
     moderationPendingLevels = result.data || [];
     $('moderationPanel').classList.toggle('hidden', moderationPendingLevels.length === 0);
     renderPendingLevels();
-    const updateResult = await client.from('level_updates').select('id,level_id,owner_id,file_format,file_size_bytes,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(200);
+    const updateResult = await client.from('level_updates').select('id,level_id,owner_id,storage_path,file_format,file_size_bytes,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(200);
     if (updateResult.error) {
       moderationPendingUpdates = [];
       $('pendingUpdates').innerHTML = '<div class="empty">Could not load pending level updates: '+esc(updateResult.error.message)+'</div>';
     } else {
       const ids = [...new Set((updateResult.data||[]).map(x=>x.level_id))];
-      const parents = ids.length ? await client.from('levels').select('id,name,creator_name').in('id',ids) : {data:[],error:null};
+      const parents = ids.length ? await client.from('levels').select('id,name,creator_name,description,requested_stars,official_stars').in('id',ids) : {data:[],error:null};
       const parentMap = new Map((parents.data||[]).map(x=>[x.id,x]));
-      moderationPendingUpdates = (updateResult.data||[]).map(x=>({...x,level_name:parentMap.get(x.level_id)?.name,creator_name:parentMap.get(x.level_id)?.creator_name}));
+      moderationPendingUpdates = (updateResult.data||[]).map(x=>({...x,level_name:parentMap.get(x.level_id)?.name,creator_name:parentMap.get(x.level_id)?.creator_name,parent:parentMap.get(x.level_id)||null}));
       renderPendingUpdates();
     }
     const pendingRecords=await client.from('level_records').select('id,level_id,username,percent,created_at')
@@ -750,6 +752,34 @@
     adminDeskApproved = approved.data || [];
     if (approved.error) $('adminRecordLevels').innerHTML = '<div class="empty">Could not load approved records: ' + esc(approved.error.message) + '</div>';
     renderSelectedAdminLevel();
+  }
+  async function downloadPendingForTesting(id, kind) {
+    const adminCheck = await client.rpc('is_levelhub_admin');
+    if (adminCheck.error || adminCheck.data !== true) { alert('Administrator access is required to download pending levels.'); return; }
+    const row = kind === 'update'
+      ? moderationPendingUpdates.find(x=>x.id===id)
+      : moderationPendingLevels.find(x=>x.id===id);
+    if (!row) { alert('That pending item is no longer in the moderation queue. Refresh and try again.'); return; }
+    const path = row.storage_path;
+    if (!path) { alert('The pending level file path is unavailable. Refresh the moderation queue.'); return; }
+    try {
+      const {data,error}=await client.storage.from('levels').createSignedUrl(path,60);
+      if(error)throw error;
+      const response=await fetch(data.signedUrl);
+      if(!response.ok)throw new Error('The pending level download failed ('+response.status+').');
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      if(!window.numdashAddModerationLevel)throw new Error('The browser level library is not ready. Refresh the page and try again.');
+      const parent=kind==='update'?(row.parent||{}):row;
+      await window.numdashAddModerationLevel(bytes,{
+        name:parent.name||row.level_name||'Pending Level',
+        creator:parent.creator_name||'',
+        description:parent.description||'',
+        requestedStars:Number(parent.requested_stars)||0,
+        officialStars:0,
+        difficultyOverride:''
+      });
+      status('Downloaded pending '+(kind==='update'?'update':'level')+' for testing in My Browser Library. Select it, choose a calculator slot, then use DOWNLOAD TO CALCULATOR. No moderation decision was made.');
+    } catch(e) { alert('Could not download pending level for testing: '+(e.message||String(e))); }
   }
   async function reviewLevelUpdate(id, nextStatus) {
     const reason = nextStatus === 'rejected' ? prompt('Optional reason for rejecting this update:') : '';
