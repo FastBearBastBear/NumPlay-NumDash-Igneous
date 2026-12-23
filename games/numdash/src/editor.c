@@ -1255,9 +1255,9 @@ void creator_draw(void) {
     bool selected = app.row == i;
     int edit_style = app.creator_page ? BTN_RED : BTN_GREEN;
     int play_style = app.creator_page ? BTN_PURPLE : BTN_CYAN;
-    ui_text_button(x + 110, y + 6, 36, 17, T("EDIT"), edit_style,
+    ui_text_button(x + 114, y + 8, 36, 17, T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(x + 110, y + 25, 36, 17, T("PLAY"), play_style,
+    ui_text_button(x + 114, y + 27, 36, 17, T("PLAY"), play_style,
                    selected && app.sel == 1 ? 1.12f : 1);
   }
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
