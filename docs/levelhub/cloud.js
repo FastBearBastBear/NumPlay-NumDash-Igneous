@@ -682,11 +682,38 @@
     if (!client) return;
     await Promise.all([loadCalclist('calclist'),loadCalclist('impossible')]);
   }
+  let calclistPublishedChoices = [];
+  let calclistSelectedLevelId = null;
+  function renderCalclistLevelChoices() {
+    const host=$('calclistLevelChoices');
+    const query=($('calclistSearch').value||'').trim().toLowerCase();
+    const rows=calclistPublishedChoices.filter(r=>!query||(r.name+' '+(r.creator_name||'')).toLowerCase().includes(query));
+    host.innerHTML=rows.length?rows.map(r=>'<button type="button" class="clouditem calclist-level-pick'+(r.id===calclistSelectedLevelId?' is-selected':'')+'" data-calclist-select="'+r.id+'" aria-pressed="'+(r.id===calclistSelectedLevelId?'true':'false')+'"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name||'UNKNOWN')+'</p>'+(r.id===calclistSelectedLevelId?'<strong>SELECTED</strong>':'<span class="calclist-meta">CLICK TO SELECT</span>')+'</button>').join(''):'<div class="empty">NO MATCHING PUBLISHED LEVELS.</div>';
+    host.querySelectorAll('[data-calclist-select]').forEach(b=>b.onclick=()=>{
+      calclistSelectedLevelId=b.dataset.calclistSelect;
+      const selected=calclistPublishedChoices.find(r=>r.id===calclistSelectedLevelId);
+      $('calclistSelectionStatus').textContent=selected?'Selected: '+selected.name+' — '+(selected.creator_name||'UNKNOWN'):'No level selected.';
+      $('calclistAdd').disabled=!selected;
+      renderCalclistLevelChoices();
+    });
+    const selected=calclistPublishedChoices.find(r=>r.id===calclistSelectedLevelId);
+    $('calclistAdd').disabled=!selected;
+    if(!selected)$('calclistSelectionStatus').textContent='No level selected. Choose a published level above.';
+  }
   async function refreshCalclistAdmin() {
     const panel=$('calclistAdmin');
     panel.classList.remove('hidden');
     const published=await client.from('levels').select('id,name,creator_name').eq('status','published').order('name',{ascending:true}).limit(500);
-    $('calclistLevel').innerHTML=published.error?'<option value="">Could not load published levels</option>':'<option value="">CHOOSE A PUBLISHED LEVEL…</option>'+(published.data||[]).map(r=>'<option value="'+r.id+'">'+esc(r.name)+' — '+esc(r.creator_name||'UNKNOWN')+'</option>').join('');
+    if(published.error){
+      calclistPublishedChoices=[];
+      calclistSelectedLevelId=null;
+      $('calclistLevelChoices').innerHTML='<div class="empty">Could not load published levels: '+esc(published.error.message)+'</div>';
+      $('calclistAdd').disabled=true;
+    }else{
+      calclistPublishedChoices=published.data||[];
+      if(!calclistPublishedChoices.some(r=>r.id===calclistSelectedLevelId))calclistSelectedLevelId=null;
+      renderCalclistLevelChoices();
+    }
     await renderCalclistAdmin();
   }
   async function renderCalclistAdmin() {
@@ -705,7 +732,7 @@
     host.querySelectorAll('[data-clremove]').forEach(b=>b.onclick=()=>removeCalclist(b.dataset.clremove));
   }
   async function addCalclist() {
-    const levelId=$('calclistLevel').value,type=$('calclistType').value,file=$('calclistThumb').files[0];
+    const levelId=calclistSelectedLevelId,type=$('calclistType').value,file=$('calclistThumb').files[0];
     if(!levelId){alert('Choose a published level.');return;}
     if(!file){alert('Choose an admin thumbnail image.');return;}
     if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>5*1024*1024){alert('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');return;}
@@ -718,7 +745,9 @@
     const position=(existing.data?.[0]?.position??-1)+1;
     const saved=await client.from('calclist_entries').insert({list_type:type,level_id:levelId,position,thumbnail_path:path});
     if(saved.error){await client.storage.from('calclist-thumbnails').remove([path]);alert('Could not add level: '+saved.error.message);return;}
-    $('calclistThumb').value='';$('calclistLevel').value='';
+    $('calclistThumb').value='';calclistSelectedLevelId=null;
+    $('calclistSelectionStatus').textContent='Level added. Choose another published level to continue.';
+    renderCalclistLevelChoices();
     await loadAllCalclists();await renderCalclistAdmin();
   }
   async function moveCalclist(value) {
@@ -745,6 +774,7 @@
   $('calclistSort').onclick=()=>{calclistDescending.calclist=!calclistDescending.calclist;renderCalclist('calclist');};
   $('impossibleSort').onclick=()=>{calclistDescending.impossible=!calclistDescending.impossible;renderCalclist('impossible');};
   $('calclistAdd').onclick=addCalclist;
+  $('calclistSearch').addEventListener('input',renderCalclistLevelChoices);
   $('signIn').onclick = () => auth('signin');
   $('signUp').onclick = () => auth('signup');
   $('signOut').onclick = async () => {
