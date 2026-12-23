@@ -17,6 +17,7 @@
     const signed = !!session;
     $('signIn').disabled = !ready || signed;
     $('signUp').disabled = !ready || signed;
+    $('googleSignIn').disabled = !ready || signed;
     $('signOut').classList.toggle('hidden', !signed);
     $('submitCloud').disabled = !ready || !signed || !window.numdashSelectedRecord;
     $('refreshCloud').disabled = !ready;
@@ -132,6 +133,14 @@
 
   $('signIn').onclick = () => auth('signin');
   $('signUp').onclick = () => auth('signup');
+  $('googleSignIn').onclick = async () => {
+    if (!client) return;
+    const {error} = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: 'https://fastbearbastbear.github.io/NumPlay-NumDash-Igneous/docs/levelhub/' }
+    });
+    if (error) status('Google sign-in failed: ' + error.message);
+  };
   $('signOut').onclick = async () => {
     const {error} = await client.auth.signOut();
     if (error) alert(error.message);
