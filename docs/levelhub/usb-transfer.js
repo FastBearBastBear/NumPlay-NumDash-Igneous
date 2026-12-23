@@ -50,15 +50,18 @@
       snapshot = await calc.files();
       if (!snapshot.files) throw new Error("The calculator's file list could not be read safely.");
       const name = slotName(Number($('usbSlot').value) || 1);
-      const file = snapshot.files.find(f => f.name.toLowerCase() === name.toLowerCase());
-      if (!file) {
-        const found = snapshot.files.filter(f => /^numdash.*\\.ndl$/i.test(f.name)).map(f => f.name);
+      // NumPlay stores game saves as lines in numplay_saves.py, not necessarily as
+      // separate Epsilon files. S.saves() expands both standalone files and script copies.
+      const saved = S.saves(snapshot.files);
+      const data = [...saved].find(([fileName]) => fileName.toLowerCase() === name.toLowerCase());
+      if (!data) {
+        const found = [...saved.keys()].filter(fileName => /^numdash.*\\.ndl$/i.test(fileName));
         throw new Error(found.length
-          ? 'Could not find ' + name + '. NumDash level files detected: ' + found.join(', ')
-          : 'Could not find ' + name + '. No NumDash .ndl files were detected in the calculator file list.');
+          ? 'Could not find ' + name + '. NumDash level saves detected: ' + found.join(', ')
+          : 'Could not find ' + name + '. No NumDash .ndl saves were found in the calculator files or NumPlay save script.');
       }
-      if (!file.data || !file.data.length) throw new Error(name + ' exists, but contains no data.');
-      const bytes = file.data.slice();
+      if (!data[1] || !data[1].length) throw new Error(name + ' exists, but contains no data.');
+      const bytes = data[1].slice();
       const meta = decodeNDL(bytes);
       await addRecord(bytes, {}, 'NumDash Slot ' + $('usbSlot').value);
       status('Uploaded ' + meta.count + ' objects from calculator slot ' + $('usbSlot').value + ' into My Browser Library.');
