@@ -366,11 +366,12 @@
       const updateStatus=updates.map(x=>'<p>UPDATE · '+esc(String(x.status||'').toUpperCase())+(x.rejection_reason?' · '+esc(x.rejection_reason):'')+'</p>').join('');
       return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p>' + updateStatus +
       (r.rejection_reason ? '<p>' + esc(r.rejection_reason) + '</p>' : '') +
-      (r.status === 'published' ? '<button class="blue" data-my-edit-description="' + r.id + '">EDIT ONLINE DESCRIPTION</button><p class="record-meta">To submit an update, select this level&#39;s downloaded copy in My Browser Library and choose SUBMIT SELECTED LEVEL.</p>' : '') +
+      (r.status === 'published' ? '<button class="purple" data-my-calculator-update="' + r.id + '">UPLOAD CALCULATOR VERSION FOR APPROVAL</button><button class="blue" data-my-edit-description="' + r.id + '">EDIT ONLINE DESCRIPTION</button><p class="record-meta">Connect your calculator, choose the slot containing your revised level, then upload that slot as a pending update.</p>' : '') +
       '<button class="red" data-my-delete="' + r.id + '">DELETE MY LEVEL</button></article>';
     }).join('') : '';
     document.querySelectorAll('[data-my-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.myDelete));
     document.querySelectorAll('[data-my-edit-description]').forEach(b => b.onclick = () => editOnlineDescription(b.dataset.myEditDescription));
+    document.querySelectorAll('[data-my-calculator-update]').forEach(b => b.onclick = () => submitCalculatorLevelUpdate(b.dataset.myCalculatorUpdate));
   }
   async function editOnlineDescription(id) {
     const row = currentRows.find(r => r.id === id);
@@ -629,6 +630,44 @@
       alert('Could not submit level update: ' + message);
     } finally { $('confirmPublish').disabled = false; }
   }
+  async function submitCalculatorLevelUpdate(levelId) {
+    if (!session) { alert('Sign in with the account that originally uploaded this level.'); return; }
+    const owned = await client.from('levels').select('id,name,owner_id,status').eq('id',levelId).eq('owner_id',session.user.id).eq('status','published').maybeSingle();
+    if (owned.error || !owned.data) { alert('Only the original uploader account can submit an update for this published level.'); return; }
+    if (typeof window.numdashReadCalculatorLevel !== 'function') {
+      alert('The calculator transfer module is not ready. Refresh the page and reconnect your calculator.');
+      return;
+    }
+    if (!window.confirm('Read the selected calculator slot and submit it as a new version of "' + owned.data.name + '"? The current public version will remain live until an administrator approves the update.')) return;
+    try {
+      status('Reading the selected level from your calculator…');
+      const calculatorLevel = await window.numdashReadCalculatorLevel();
+      const bytes = calculatorLevel.bytes;
+      const format = new TextDecoder().decode(bytes.slice(0,4));
+      const id = crypto.randomUUID();
+      const path = session.user.id + '/' + id + '.ndl';
+      status('Uploading calculator slot ' + calculatorLevel.slot + ' as a pending update…');
+      const upload = await client.storage.from('levels').upload(path, bytes, {contentType:'application/octet-stream',upsert:false});
+      if (upload.error) throw upload.error;
+      const insert = await client.from('level_updates').insert({
+        level_id:levelId, owner_id:session.user.id, storage_path:path,
+        file_format:format, file_size_bytes:bytes.length
+      });
+      if (insert.error) {
+        await client.storage.from('levels').remove([path]);
+        throw insert.error;
+      }
+      status('Calculator slot ' + calculatorLevel.slot + ' submitted as an update for administrator approval. The published version is unchanged.');
+      await refresh();
+    } catch (e) {
+      const message = e && e.code === '23505'
+        ? 'An update for this level is already awaiting administrator approval.'
+        : (e.message || String(e));
+      status('Could not submit calculator update: ' + message);
+      alert('Could not submit calculator update: ' + message);
+    }
+  }
+
   async function submit() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level first.'); return; }
