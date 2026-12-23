@@ -26,6 +26,8 @@ static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
+static bool page_warning_open;
+static int page_warning_sel = 1;
 static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5"), T("MY LEVEL 6"), T("MY LEVEL 7"), T("MY LEVEL 8"), T("MY LEVEL 9"), T("MY LEVEL 10"), T("MY LEVEL 11"), T("MY LEVEL 12"), T("MY LEVEL 13"), T("MY LEVEL 14"), T("MY LEVEL 15"), T("MY LEVEL 16")};
 static const char *const theme_names[THEME_STATIC_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
@@ -234,6 +236,7 @@ void editor_flush(void) {
 
 void editor_open(int slot) {
   if (!app.testing) {
+    app.creator_page = slot / 8;
     editor_load_slot(slot, &edit_level);
     app.cur_x = 7;
     app.cur_y = 0;
@@ -959,22 +962,51 @@ void editor_draw(void) {
 
 /* ------------------------------------------------------------ my levels */
 
+static void creator_change_page(int page) {
+  if (page < 0 || page > 1 || page == app.creator_page) return;
+  app.creator_page = page;
+  if (page == 1 && !progress.custom_page2_warned) {
+    page_warning_open = true;
+    page_warning_sel = 1; /* Okay is the default action. */
+  }
+}
+
 void creator_tick(void) {
+  if (page_warning_open) {
+    if (app_hit(K_LEFT)) page_warning_sel = 0;
+    if (app_hit(K_RIGHT)) page_warning_sel = 1;
+    if (app_hit(K_BACK)) { page_warning_open = false; app.creator_page = 0; return; }
+    if (app_accept()) {
+      page_warning_open = false;
+      if (page_warning_sel == 0) {
+        app.creator_page = 0;
+      } else {
+        progress.custom_page2_warned = true;
+        app_save_progress();
+      }
+    }
+    return;
+  }
   if (keys_tick()) return;
   if (app_hit(K_BACK)) { app_go(SCR_MENU); return; }
 
-  /* Each column has eight vertical positions: EDIT then PLAY for each
-     level. Crossing a column's top or bottom wraps to the other column. */
+  /* At the top navigation row, LEFT/RIGHT focuses the page arrows. */
   if (app.row < 0) {
     if (app_hit(K_DOWN)) { app.row = 0; app.sel = 0; }
-    else if (app_hit(K_UP)) { app.row = CUSTOM_SLOTS - 1; app.sel = 1; }
-    if (app_accept()) keys_open = true;
+    else if (app_hit(K_UP)) { app.row = 7; app.sel = 1; }
+    else if (app_hit(K_LEFT)) app.sel = 2;
+    else if (app_hit(K_RIGHT)) app.sel = 3;
+    if (app_accept()) {
+      if (app.sel == 2) creator_change_page(0);
+      else if (app.sel == 3) creator_change_page(1);
+      else keys_open = true;
+    }
     return;
   }
 
   int column = app.row / 4;
   int vertical = (app.row % 4) * 2 + (app.sel != 0);
-  /* The top EDIT entry in either column links back to the KEYS guide. */
+  /* The top EDIT entry links back to the key guide and page navigation. */
   if (app_hit(K_UP) && vertical == 0) {
     app.row = -1;
     app.sel = 0;
@@ -994,14 +1026,14 @@ void creator_tick(void) {
   app.sel = vertical % 2;
 
   if (app_accept()) {
-    app.slot = app.row;
+    app.slot = app.creator_page * 8 + app.row;
     if (app.sel == 0) {
       app.testing = false;
       app_go(SCR_EDITOR);
-    } else if (!custom_meta[app.row].exists || !custom_meta[app.row].count) {
+    } else if (!custom_meta[app.slot].exists || !custom_meta[app.slot].count) {
       app_notice(T("THIS LEVEL IS EMPTY"));
     } else {
-      app.level = LEVEL_COUNT + app.row;
+      app.level = LEVEL_COUNT + app.slot;
       app.practice = false;
       app.testing = false;
       app_go(SCR_PLAY);
@@ -1012,39 +1044,63 @@ void creator_tick(void) {
 void creator_draw(void) {
   ui_gradient_bg(rgb(0, 102, 255));
   gfx_sprite(SPR_ARROW_BACK, 22, 26, 0, 0xffff, 256, BLEND_NORMAL);
-  /* Larger two-column cards, with a dedicated footer band for the controls. */
+  /* The same roomy two-column layout is reused for both pages. */
   gfx_round_rect(8, 42, 304, 170, 4, 0, 256);
   gfx_vgrad(10, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   gfx_vgrad(306, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   ui_top_bar(34, false);
-  ui_title(FONT_BIG, 160, 30, T("MY LEVELS"));
-  for (int i = 0; i < CUSTOM_SLOTS; i++) {
+  char page_title[24];
+  strcpy(page_title, app.creator_page ? T("MY LEVELS 9-16") : T("MY LEVELS 1-8"));
+  ui_title(FONT_BIG, 160, 30, page_title);
+  for (int i = 0; i < 8; i++) {
+    int slot = app.creator_page * 8 + i;
     int col = i / 4, row = i % 4;
     int x = col ? 162 : 10;
     int y = 44 + row * 42;
     color_t c = row & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
     gfx_fill(x, y, 148, 40, c);
     gfx_fill(x, y + 39, 148, 1, rgb(120, 60, 30));
-    const CustomMeta *m = &custom_meta[i];
-    gfx_text(FONT_SMALL, x + 5, y + 13, slot_names[i], 0xffff, 0xffff, 256);
+    const CustomMeta *m = &custom_meta[slot];
+    gfx_text(FONT_SMALL, x + 5, y + 13, slot_names[slot], 0xffff, 0xffff, 256);
     char buf[24];
     int n = gfx_format_uint(buf, m->exists ? m->count : 0);
     memcpy(buf + n, T(" OBJ"), strlen(T(" OBJ")) + 1);
     gfx_text(FONT_SMALL, x + 5, y + 31, buf, rgb(255, 230, 190), rgb(255, 230, 190), 256);
-    const LevelStat *st = &progress.lv[LEVEL_COUNT + i];
+    const LevelStat *st = &progress.lv[LEVEL_COUNT + slot];
     if (m->exists && m->count) {
       n = gfx_format_uint(buf, st->normal);
       memcpy(buf + n, "%", 2);
       gfx_text(FONT_SMALL, x + 63, y + 31, buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
-    ui_text_button(x + 102, y + 4, 44, 17, T("EDIT"), BTN_GREEN, selected && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(x + 102, y + 23, 44, 17, T("PLAY"), BTN_CYAN, selected && app.sel == 1 ? 1.12f : 1);
+    ui_text_button(x + 102, y + 4, 44, 17, T("EDIT"),
+                   app.creator_page ? BTN_RED : BTN_GREEN,
+                   selected && app.sel == 0 ? 1.12f : 1);
+    ui_text_button(x + 102, y + 23, 44, 17, T("PLAY"),
+                   app.creator_page ? BTN_PURPLE : BTN_CYAN,
+                   selected && app.sel == 1 ? 1.12f : 1);
   }
-  /* Keep the navigation hint inside the display rather than below its edge. */
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
   gfx_vgrad(10, 217, 300, 14, rgb(190, 242, 72), rgb(80, 150, 30));
-  gfx_text_center(FONT_SMALL, 160, 229, T("ARROWS: MOVE / SWITCH LAYER    OK: SELECT"), 0xffff, 0xffff, 256);
-  ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 ? BTN_GREEN : BTN_GRAY, app.row < 0 ? 1.16f : 1);
+  gfx_text_center(FONT_SMALL, 160, 229, T("ARROWS: MOVE    OK: SELECT"), 0xffff, 0xffff, 256);
+  color_t left_col = app.row < 0 && app.sel == 2 ? rgb(255, 255, 0) : 0xffff;
+  color_t right_col = app.row < 0 && app.sel == 3 ? rgb(255, 255, 0) : 0xffff;
+  if (app.row < 0 && app.sel == 2) gfx_disc(22 * 16, 225 * 16, 12 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
+  if (app.row < 0 && app.sel == 3) gfx_disc(298 * 16, 225 * 16, 12 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
+  gfx_sprite(SPR_NAV_ARROW, 14, 218, XF_FLIPX, left_col, 256, BLEND_NORMAL);
+  gfx_sprite(SPR_NAV_ARROW, 292, 218, 0, right_col, 256, BLEND_NORMAL);
+  ui_nav_dots(160, 224, 2, app.creator_page);
+  ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 && app.sel < 2 ? BTN_GREEN : BTN_GRAY,
+                 app.row < 0 && app.sel < 2 ? 1.16f : 1);
   if (keys_open) keys_draw();
+  if (page_warning_open) {
+    ui_dim(180);
+    ui_window_blue(20, 61, 280, 118);
+    ui_title(FONT_BIG, 160, 82, T("WARNING"));
+    gfx_text_center(FONT_SMALL, 160, 104, T("ADDING A SECOND PAGE COULD"), 0xffff, 0xffff, 256);
+    gfx_text_center(FONT_SMALL, 160, 119, T("POTENTIALLY LOWER LEVEL STORAGE!"), 0xffff, 0xffff, 256);
+    gfx_text_center(FONT_SMALL, 160, 134, T("USE THESE SLOTS CAREFULLY."), 0xffff, 0xffff, 256);
+    ui_text_button(108, 160, 88, 22, T("GO BACK"), BTN_GRAY, page_warning_sel == 0 ? 1.12f : 1);
+    ui_text_button(212, 160, 88, 22, T("OKAY"), BTN_GREEN, page_warning_sel == 1 ? 1.12f : 1);
+  }
 }
