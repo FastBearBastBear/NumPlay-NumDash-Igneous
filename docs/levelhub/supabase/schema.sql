@@ -276,3 +276,15 @@ for delete to authenticated using (
   bucket_id = 'levels'
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
+
+
+-- Published files can be signed for download by anonymous visitors too.
+drop policy if exists "public can read published level files" on storage.objects;
+create policy "public can read published level files" on storage.objects
+for select to anon using (
+  bucket_id = 'levels'
+  and exists (
+    select 1 from public.levels l
+    where l.storage_path = storage.objects.name and l.status = 'published'
+  )
+);
