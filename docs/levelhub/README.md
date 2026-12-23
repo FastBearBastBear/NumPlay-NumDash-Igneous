@@ -15,9 +15,9 @@ This folder contains the first browser-side prototype of the NumDash Level Hub.
 - Downloads the original .ndl file or an NDH1 share package containing level metadata.
 
 ## Important limitations
-This is not yet an online community service. Imports and rating edits are local to the current browser and are not visible to other people. The Rating Desk is intentionally marked as local prototype functionality; it is not secure moderation or a real admin system.
+The page is now configured to connect to the NumDash Level Hub Supabase project. Email/password authentication, pending submissions, published community browsing/downloads, and administrator moderation are wired to the hosted backend. The local browser library and its Rating Desk remain separate; local rating edits do not change community ratings.
 
-An initial Supabase schema and setup guide now live in [supabase/](supabase/README.md). The schema defines accounts, private level-file storage, pending submissions, owner permissions, and admin-only moderation/rating functions. It is a foundation only; it has not yet been applied to a live project or connected to this page. Before public sharing, the next stage needs a hosted API/database and authenticated administrator access. The server should own the authoritative `rated` boolean and `officialStars` value. Public submissions should begin with `rated: false`; their requested star value should be shown in silver. When an administrator rates a level, the official value can differ from the requested value and should be shown in gold. Client-submitted data must never be allowed to set the authoritative rated state.
+The Supabase schema is applied to the hosted project and the browser client is configured in `config.js` using only the public publishable key. The database owns publication status and official ratings; clients cannot directly set either. Requested stars are shown in silver, official ratings in gold, and an unrated level displays no stars.
 
 ## File formats
 - `.ndl`: existing NumDash NDL1–NDL4 level serialization.
@@ -25,4 +25,4 @@ An initial Supabase schema and setup guide now live in [supabase/](supabase/READ
 - `.ndhb`: local-library backup (NDHB1) containing each stored level and its local metadata. Restoring replaces the current browser library.
 
 ## Hosting
-The page is designed as a static page and can be hosted with GitHub Pages when Pages is enabled for the repository/branch. Public uploads, live moderation, cross-user persistence, accounts, and USB transfer are not implemented in this prototype. The Supabase schema is not active until it is applied to a project and the site integration is built.
+The page is designed as a static page and can be hosted with GitHub Pages when Pages is enabled for the repository/branch. Public uploads, live moderation, cross-user persistence, and accounts are implemented against Supabase but still need end-to-end browser testing. USB transfer is not implemented. The Supabase schema is not active until it is applied to a project and the site integration is built.
