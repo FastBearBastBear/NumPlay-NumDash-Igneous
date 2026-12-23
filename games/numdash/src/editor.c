@@ -1150,6 +1150,10 @@ void creator_tick(void) {
     if (app.sel == 0) {
       app.testing = false;
       app_go(SCR_EDITOR);
+    } else if (app.sel == 1) {
+      app_notice(T("UPLOAD THIS SLOT ON LEVEL HUB"));
+    } else if (app.sel == 3) {
+      app_notice(T("DOWNLOAD TO THIS SLOT ON LEVEL HUB"));
     } else if (!custom_meta[app.slot].exists || !custom_meta[app.slot].count) {
       app_notice(T("THIS LEVEL IS EMPTY"));
     } else {
