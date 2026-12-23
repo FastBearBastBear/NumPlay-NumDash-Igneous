@@ -199,18 +199,18 @@ function persist(){localStorage.setItem(DB,JSON.stringify(records.map(r=>({...r,
 function load(){try{records=JSON.parse(localStorage.getItem(DB)||'[]').map(r=>({...r,bytes:fromB64(r.bytes)}))}catch{records=[]}}
 
 const DIFFICULTIES={
- 'Auto': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/Auto.png',
- 'Easy': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/Easy.png',
- 'Normal': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/Normal.png',
- 'Hard': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/Hard.png',
- 'Harder': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/Harder.png',
- 'Insane': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/Insane.png',
- 'Easy Demon': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/EasyDemon.png',
- 'Medium Demon': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/MediumDemon.png',
- 'Hard Demon': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/Demon.png',
+ 'Auto': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Auto.png',
+ 'Easy': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Easy.png',
+ 'Normal': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Normal.png',
+ 'Hard': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Hard.png',
+ 'Harder': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Harder.png',
+ 'Insane': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Insane.png',
+ 'Easy Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/EasyDemon.png',
+ 'Medium Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/MediumDemon.png',
+ 'Hard Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Demon.png',
  'Harder Demon': 'https://raw.githubusercontent.com/hiimjasmine00/DemonsInBetween/master/resources/IconSheet/DIB_13_001.png',
- 'Insane Demon': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/InsaneDemon.png',
- 'Extreme Demon': 'https://geometrydash.wiki.gg/wiki/Special:FilePath/ExtremeDemon.png',
+ 'Insane Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/InsaneDemon.png',
+ 'Extreme Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/ExtremeDemon.png',
  'Silent Demon': 'https://tr.rbxcdn.com/180DAY-25673a02ed95ab1c829471563626c4df/150/150/Image/Webp/noFilter',
  'Grandpa Demon': 'https://raw.githubusercontent.com/ItzKiba/GrandpaDemon/main/resources/demons/GrD_demon5.png'
 };
@@ -231,7 +231,20 @@ function difficultyHtml(stars,kind='gold',override='',force=''){
  const name=force||override||defaultDifficulty(n);
  if(!name||!DIFFICULTIES[name])return '';
  const src=DIFFICULTIES[name],silver=kind==='silver';
- return '<div class="difficulty-wrap difficulty-inline"><div class="difficulty-frame '+(silver?'is-silver':'')+'"><div class="difficulty-well"><img loading="lazy" src="'+src+'" alt="'+esc(name)+' difficulty"></div><span class="difficulty-label">'+esc(name)+'</span></div></div>';
+ // If a custom icon host fails, fall back to a stable official difficulty face.
+ const fallback=name==='Auto'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Auto.png':
+   name==='Easy'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Easy.png':
+   name==='Normal'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Normal.png':
+   name==='Hard'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Hard.png':
+   name==='Harder'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Harder.png':
+   name==='Insane'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Insane.png':
+   name==='Easy Demon'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/EasyDemon.png':
+   name==='Medium Demon'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/MediumDemon.png':
+   name==='Hard Demon'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Demon.png':
+   name==='Insane Demon'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/InsaneDemon.png':
+   'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/ExtremeDemon.png';
+ const safeFallback=fallback.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+ return '<div class="difficulty-wrap difficulty-inline"><div class="difficulty-frame '+(silver?'is-silver':'')+'"><div class="difficulty-well"><img loading="eager" src="'+src+'" onerror="this.onerror=null;this.src=\''+safeFallback+'\'" alt="'+esc(name)+' difficulty"></div><span class="difficulty-label">'+esc(name)+'</span></div></div>';
 }
 window.numdashDifficultyHtml=difficultyHtml;
 
