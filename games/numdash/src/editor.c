@@ -1154,11 +1154,11 @@ void creator_tick(void) {
 
   /* At the top navigation row, the available arrow also responds to its direction key. */
   if (app.row < 0) {
-    if (!app.creator_page && app_hit(K_RIGHT)) {
+    if (!app.creator_page && app.sel == 3 && app_hit(K_RIGHT)) {
       creator_change_page(1);
       return;
     }
-    if (app.creator_page && app_hit(K_LEFT)) {
+    if (app.creator_page && app.sel == 2 && app_hit(K_LEFT)) {
       creator_change_page(0);
       return;
     }
