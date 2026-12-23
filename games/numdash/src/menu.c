@@ -190,7 +190,7 @@ static void popup_draw(void) {
     stat_row(88, T("NORMAL ATTEMPTS"), progress.attempts - progress.practice_attempts, -1);
     stat_row(108, T("PRACTICE ATTEMPTS"), progress.practice_attempts, -1);
     stat_row(128, T("COMPLETED LEVELS"), completed, -1);
-    stat_row(148, T("GOLD STARS"), gold, SPR_STAR_UI);
+    stat_row(148, T("GOLD STARS"), gold, SPR_STAR_UI_GOLD);
     stat_row(168, T("SILVER STARS"), silver, SPR_STAR_UI);
     stat_row(188, T("SECRET COINS"), coins, SPR_COIN_UI);
   } else {
@@ -244,7 +244,7 @@ static void level_page(int page, int dx) {
   char buf[8];
   gfx_format_uint(buf, d->stars);
   gfx_text_right(FONT_SMALL, cx + 99, 53, buf, 0xffff, 0xffff, 256);
-  gfx_sprite(SPR_STAR_UI, cx + 107, 49, 0, 0xffff, 256, BLEND_NORMAL);
+  gfx_sprite(SPR_STAR_UI_GOLD, cx + 107, 49, 0, 0xffff, 256, BLEND_NORMAL);
   for (int k = 0; k < 3; k++)
     gfx_sprite((s->coins >> k & 1) ? SPR_COIN_UI : SPR_COIN_UI_EMPTY, cx + 72 + k * 17, 108, 0, 0xffff, 256, BLEND_NORMAL);
   ui_title(FONT_SMALL, cx, 138, T("NORMAL MODE"));
