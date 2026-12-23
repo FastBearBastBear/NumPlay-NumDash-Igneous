@@ -488,8 +488,11 @@
     const isAdmin = !adminCheck.error && adminCheck.data === true;
     if (target.owner_id !== session.user.id && !isAdmin) { alert('You can only delete levels uploaded by your account.'); return; }
     if (!confirm('Permanently delete "' + target.name + '" from the server? This cannot be undone.')) return;
-    const fileResult = await client.storage.from('levels').remove([target.storage_path]);
-    if (fileResult.error) { alert('The level file could not be deleted: ' + fileResult.error.message); return; }
+    const updateFiles = await client.from('level_updates').select('storage_path').eq('level_id',id);
+    if (updateFiles.error) { alert('Could not check stored update files: ' + updateFiles.error.message); return; }
+    const paths = [target.storage_path, ...(updateFiles.data||[]).map(x=>x.storage_path)].filter(Boolean);
+    const fileResult = await client.storage.from('levels').remove(paths);
+    if (fileResult.error) { alert('The level or its update files could not be deleted: ' + fileResult.error.message); return; }
     const rowResult = await client.from('levels').delete().eq('id', id);
     if (rowResult.error) {
       alert('The file was removed, but the level record could not be deleted. Please contact an administrator. ' + rowResult.error.message);
