@@ -65,15 +65,19 @@
   async function download(id) {
     const row = currentRows.find(r => r.id === id);
     if (!row) return;
-    const {data, error} = await client.storage.from('levels').createSignedUrl(row.storage_path, 60);
-    if (error) { alert(error.message); return; }
-    const a = document.createElement('a');
-    a.href = data.signedUrl;
-    a.download = safeName(row.name) + '.ndl';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    try {
+      const {data, error} = await client.storage.from('levels').createSignedUrl(row.storage_path, 60);
+      if (error) throw error;
+      const response = await fetch(data.signedUrl);
+      if (!response.ok) throw new Error('The community level download failed (' + response.status + ').');
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (!window.numdashAddCloudLevel) throw new Error('The browser level library is not ready. Refresh the page and try again.');
+      await window.numdashAddCloudLevel(bytes, {
+        name: row.name, creator: row.creator_name || '', description: row.description || '',
+        requestedStars: Number(row.requested_stars) || 0, officialStars: Number(row.official_stars) || 0
+      });
+      status('Added “' + row.name + '” to My Browser Library. Select a calculator slot and choose DOWNLOAD TO CALCULATOR to transfer it.');
+    } catch (e) { alert('Could not add community level: ' + (e.message || String(e))); }
   }
   function safeName(s) { return String(s || 'level').replace(/[^a-z0-9-_]+/gi, '_').slice(0, 48) || 'level'; }
   async function submit() {
