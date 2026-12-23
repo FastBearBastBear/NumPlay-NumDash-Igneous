@@ -193,6 +193,7 @@
       : (allLevels.data || []).length
         ? allLevels.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p><button class="red" data-cloud-delete="' + r.id + '">DELETE LEVEL</button></article>').join('')
         : '<div class="empty">NO SERVER LEVELS.</div>';
+    $('moderationPanel').classList.toggle('hidden', rows.length === 0 && !allLevels.error && !(allLevels.data || []).length);
     const published = await client.from('levels')
       .select('id,name,requested_stars,official_stars')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
