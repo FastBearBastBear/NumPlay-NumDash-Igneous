@@ -33,6 +33,7 @@ typedef struct {
   Game g;
   bool practice, testing, paused, has_level;
   bool noclip;
+  bool noclip_used;            /* true once noclip was enabled during this run */
   uint32_t noclip_deaths;
   float noclip_flash_t;
   unsigned attempt, session_jumps;
