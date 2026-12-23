@@ -910,7 +910,6 @@ static void settings_draw(void) {
   gfx_text(FONT_SMALL, 180, 104, (meta.flags & (1u << 3)) ? T("MINI") : T("NORMAL"), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 126, (meta.flags & (1u << 4)) ? T("ON") : T("OFF"), 0xffff, 0xffff, 256);
   gfx_text(FONT_SMALL, 180, 148, speeds[start_speed_position((meta.flags >> 5) & 7)], 0xffff, 0xffff, 256);
-  gfx_text(FONT_SMALL, 126, 170, T("A"), 0xffff, 0xffff, 256);
   ui_checkbox(145, 167, meta.stars_enabled, 1.0f);
   if (meta.stars_enabled) {
     char rating[8]; gfx_format_uint(rating, meta.stars);
