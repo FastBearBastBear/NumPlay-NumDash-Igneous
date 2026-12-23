@@ -38,7 +38,7 @@
     if (!client) return;
     $('cloudLevels').innerHTML = '<div class="empty">LOADING COMMUNITY LEVELS…</div>';
     const result = await client.from('levels')
-      .select('id,owner_id,name,creator_name,description,file_format,requested_stars,official_stars,storage_path,created_at')
+      .select('id,owner_id,name,creator_name,description,file_format,requested_stars,official_stars,difficulty_override,storage_path,created_at')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
     if (result.error) {
       $('cloudLevels').innerHTML = '<div class="empty">Could not load levels: ' + esc(result.error.message) + '</div>';
@@ -54,10 +54,15 @@
         : r.requested_stars
           ? '<span class="silver">' + '★'.repeat(r.requested_stars) + '</span> REQUESTED'
           : 'UNRATED';
+      const difficulty = window.numdashDifficultyHtml
+        ? window.numdashDifficultyHtml(r.official_stars || r.requested_stars, r.official_stars ? 'gold' : 'silver', r.difficulty_override)
+        : '';
       const canDelete = !!session && (r.owner_id === session.user.id || isAdmin);
-      return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><div class="actions"><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button>' + (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') + '</div></article>';
+      return '<article class="clouditem">' + difficulty + '<h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><div class="actions"><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button>' + (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') + (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button>' : '') + '</div></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
+    window.numdashIsLevelHubAdmin = isAdmin;
     document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
+    document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
     if (session) await refreshMySubmissions(); else $('mySubmissions').classList.add('hidden');
     if (session) await refreshModeration();
@@ -116,7 +121,7 @@
       if (!window.numdashAddCloudLevel) throw new Error('The browser level library is not ready. Refresh the page and try again.');
       await window.numdashAddCloudLevel(bytes, {
         name: row.name, creator: row.creator_name || '', description: row.description || '',
-        requestedStars: Number(row.requested_stars) || 0, officialStars: Number(row.official_stars) || 0
+        requestedStars: Number(row.requested_stars) || 0, officialStars: Number(row.official_stars) || 0, difficultyOverride: row.difficulty_override || '', cloudLevelId: row.id
       });
       status('Added “' + row.name + '” to My Browser Library. Select a calculator slot and choose DOWNLOAD TO CALCULATOR to transfer it.');
     } catch (e) { alert('Could not add community level: ' + (e.message || String(e))); }
@@ -195,17 +200,18 @@
         : '<div class="empty">NO SERVER LEVELS.</div>';
     $('moderationPanel').classList.toggle('hidden', rows.length === 0 && !allLevels.error && !(allLevels.data || []).length);
     const published = await client.from('levels')
-      .select('id,name,requested_stars,official_stars')
+      .select('id,name,requested_stars,official_stars,difficulty_override')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
     $('ratingLevels').innerHTML = published.error
       ? '<div class="empty">Could not load ratings: ' + esc(published.error.message) + '</div>'
       : (published.data || []).length
-        ? published.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'NONE') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button></div></article>').join('')
+        ? published.data.map(r => '<article class="clouditem">' + (window.numdashDifficultyHtml ? window.numdashDifficultyHtml(r.official_stars || r.requested_stars, r.official_stars ? 'gold' : 'silver', r.difficulty_override) : '') + '<h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'NONE') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="purple" data-difficulty="' + r.id + '">SET DIFFICULTY</button></div></article>').join('')
         : '<div class="empty">NO PUBLISHED LEVELS TO RATE YET.</div>';
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
     document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
     document.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => review(b.dataset.reject, 'rejected'));
     document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
+    document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
   }
   async function review(id, nextStatus) {
     const reason = nextStatus === 'rejected' ? prompt('Optional rejection reason:') : '';
@@ -216,6 +222,22 @@
     if (error) { alert(error.message); return; }
     await refreshModeration();
   }
+  async function setDifficulty(id) {
+    const row = currentRows.find(r => r.id === id);
+    const current = row && row.difficulty_override ? row.difficulty_override : '(default)';
+    const choices = ['(default)', ...Object.keys(window.numdashDifficultyHtml ? {
+      Auto:1,Easy:1,Normal:1,Hard:1,Harder:1,Insane:1,'Easy Demon':1,'Medium Demon':1,'Hard Demon':1,'Harder Demon':1,'Insane Demon':1,'Extreme Demon':1,'Silent Demon':1,'Grandpa Demon':1
+    } : {})];
+    const value = prompt('Difficulty override for this level:\n' + choices.join(', ') + '\nEnter (default) to restore the star-based default.', current);
+    if (value === null) return;
+    const normalized = value.trim();
+    const allowed = choices.slice(1);
+    if (normalized !== '(default)' && !allowed.includes(normalized)) { alert('Choose one of the listed difficulty names, or (default).'); return; }
+    const {error} = await client.rpc('admin_set_level_difficulty', {p_level_id:id, p_difficulty:normalized === '(default)' ? null : normalized});
+    if (error) { alert('Could not save difficulty: ' + error.message); return; }
+    await refresh();
+  }
+
   async function rate(id) {
     const value = prompt('Official star rating (1–255). Enter 0 to clear:', '');
     if (value === null) return;
@@ -237,17 +259,21 @@
       ? a.position-b.position : b.position-a.position);
     target.innerHTML = rows.length ? rows.map((r,i) => {
       const thumb = client.storage.from('calclist-thumbnails').getPublicUrl(r.thumbnail_path).data.publicUrl;
-      return '<article class="calclist-entry"><div class="calclist-rank">'+(i+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3><div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div></div></article>';
+      const starsValue = Number(r.official_stars) || Number(r.requested_stars) || 0;
+      const diff = window.numdashDifficultyHtml
+        ? window.numdashDifficultyHtml(starsValue, r.official_stars ? 'gold' : 'silver', r.difficulty_override, i===0 ? 'Grandpa Demon' : '')
+        : '';
+      return '<article class="calclist-entry"><div class="calclist-rank">'+(i+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3>'+diff+'<div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div></div></article>';
     }).join('') : '<div class="empty">NO LEVELS HAVE BEEN CHOSEN FOR THIS LIST YET.</div>';
     const sort = $(''+(type === 'impossible' ? 'impossibleSort' : 'calclistSort'));
     if (sort) sort.textContent = calclistDescending[type] ? '↓ HIGHEST TO LOWEST' : '↑ LOWEST TO HIGHEST';
   }
   async function loadCalclist(type) {
     const {data,error} = await client.from('calclist_entries')
-      .select('list_type,level_id,position,thumbnail_path,levels!inner(id,name,creator_name,official_stars,status)')
+      .select('list_type,level_id,position,thumbnail_path,levels!inner(id,name,creator_name,requested_stars,official_stars,difficulty_override,status)')
       .eq('list_type',type).eq('levels.status','published').order('position',{ascending:true});
     if (error) { $(calclistContainer(type)).innerHTML='<div class="empty">Could not load list: '+esc(error.message)+'</div>'; return; }
-    calclistRows[type]=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,official_stars:x.levels.official_stars}));
+    calclistRows[type]=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,official_stars:x.levels.official_stars,requested_stars:x.levels.requested_stars,difficulty_override:x.levels.difficulty_override}));
     renderCalclist(type);
   }
   async function loadAllCalclists() {
