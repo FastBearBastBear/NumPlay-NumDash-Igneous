@@ -286,7 +286,7 @@ static void test_custom(void) {
     uint16_t type = i % 3 ? (uint16_t)(1 + i % (OT_LOBJ - 1)) : OT_WAVE_PORTAL;
     a[n++] = (LObj){(uint16_t)x, (int16_t)(15 + (i % 9) * 30 - (i % 4 == 0 ? 13 : 0)), type, (uint8_t)(i & 3)};
   }
-  CustomMeta m = {(uint16_t)n, 9000, 3, 1, true}, m2;
+  CustomMeta m = {(uint16_t)n, 9000, 3, 1, 1, true, true}, m2;
   size_t len = custom_encode(a, n, &m, buf, sizeof(buf));
   assert(len > 17 && len < n * 6 + 17);
   assert(custom_decode(buf, len, b, CUSTOM_MAX, &m2));
@@ -389,7 +389,7 @@ static void test_extra_saves(void) {
   for (int k = 0; k < 4; k++) nds[4 + k] = (uint8_t)(sum >> (8 * k));
   assert(storage_put(store, sizeof(store), "numdash.nds", nds, sizeof(nds), 1));
   static LObj objs[3] = {{30, 0, OT_BLOCK, 0}, {60, 0, OT_SPIKE, 0}, {90, 30, OT_PAD_Y, 0}};
-  CustomMeta m = {3, 400, 2, 0, true};
+  CustomMeta m = {3, 400, 2, 0, 0, false, true};
   assert(save_write_custom(1, objs, 3, &m));
   Progress p;
   CustomMeta metas[CUSTOM_SLOTS];
