@@ -189,7 +189,7 @@ main{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225px
 header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225px,21vw,310px)}
 #onlineAccount{overflow:visible}
 #onlineAccount > h2{display:block}
-#accountInbox.inbox-screen:not(.hidden){position:fixed;inset:0;z-index:2000;display:block!important;overflow-y:auto;margin:0!important;padding:24px max(18px,calc((100vw - 900px)/2));border-radius:0;background:linear-gradient(180deg,#0e416d,#061629);box-shadow:none}
+#accountInbox.inbox-screen{display:none!important;position:fixed;inset:0;z-index:2000;overflow-y:auto;margin:0!important;padding:24px max(18px,calc((100vw - 900px)/2));border-radius:0;background:linear-gradient(180deg,#0e416d,#061629);box-shadow:none}#accountInbox.inbox-screen.is-open{display:block!important}
 #accountInbox.inbox-screen:before{display:none}
 #openAccountInbox{position:fixed;top:14px;left:14px;z-index:100;box-shadow:0 4px 0 #031323,0 0 12px #001a2b}
 #closeAccountInbox{margin-left:auto}
@@ -204,7 +204,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
   .calclist-columns{grid-template-columns:1fr}
   #openAccountInbox{top:10px;left:10px;padding:7px 9px;font-size:10px}
   header{padding-top:62px}
-  #accountInbox.inbox-screen:not(.hidden){padding:14px}
+  #accountInbox.inbox-screen.is-open{padding:14px}
 }
 </style>
 </head>
@@ -380,6 +380,6 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
 })();
 </script>
 <script>
-(()=>{const open=document.getElementById('openAccountInbox'),close=document.getElementById('closeAccountInbox'),panel=document.getElementById('accountInbox');if(!open||!close||!panel)return;const setOpen=value=>{panel.classList.toggle('hidden',!value);document.body.style.overflow=value?'hidden':'';if(value)close.focus();else open.focus()};open.addEventListener('click',()=>setOpen(true));close.addEventListener('click',()=>setOpen(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.classList.contains('hidden'))setOpen(false)});})();
+(()=>{const open=document.getElementById('openAccountInbox'),close=document.getElementById('closeAccountInbox'),panel=document.getElementById('accountInbox');if(!open||!close||!panel)return;const setOpen=value=>{panel.classList.toggle('is-open',value);panel.classList.toggle('hidden',!value);document.body.style.overflow=value?'hidden':'';if(value)close.focus();else open.focus()};panel.classList.remove('is-open');panel.classList.add('hidden');document.body.style.overflow='';open.addEventListener('click',()=>setOpen(true));close.addEventListener('click',()=>setOpen(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open'))setOpen(false)});})();
 </script>
 </body></html>
