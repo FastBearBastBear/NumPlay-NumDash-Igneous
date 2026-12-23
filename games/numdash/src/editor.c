@@ -1232,10 +1232,10 @@ void creator_draw(void) {
         int sx = x + 5 + gfx_text_width(FONT_SMALL, slot_names[slot]) + 11;
         /* Keep a clear gap after the name and before the shifted EDIT/PLAY buttons. */
         if (sx + 22 <= x + 114) {
-          gfx_sprite(official ? SPR_STAR_UI_GOLD : SPR_STAR_UI, sx, y + 10, 0, 0xffff, 256, BLEND_NORMAL);
+          gfx_sprite(official ? SPR_STAR_UI_GOLD : SPR_STAR_UI, sx, y + 9, 0, 0xffff, 256, BLEND_NORMAL);
           char rating_text[8];
           gfx_format_uint(rating_text, rating);
-          gfx_text(FONT_SMALL, sx + 10, y + 10, rating_text,
+          gfx_text(FONT_SMALL, sx + 10, y + 13, rating_text,
                    official ? rgb(255, 220, 30) : 0xffff,
                    official ? rgb(255, 180, 0) : 0xffff, 256);
         }
