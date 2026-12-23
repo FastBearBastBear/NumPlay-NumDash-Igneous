@@ -137,6 +137,7 @@ typedef struct {
   bool end_trig;                /* an end trigger fired */
   bool noclip;                  /* suppress deaths but retain gameplay interactions */
   uint32_t noclip_deaths;       /* deaths avoided while noclip is enabled */
+  bool noclip_contact, noclip_contact_this_step; /* collapse continuous hazard contact into one count */
   bool rebuilding;              /* practice: triggers being replayed */
   LogEntry log[MAX_LOG];
   uint16_t nlog;
