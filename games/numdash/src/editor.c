@@ -23,12 +23,15 @@ static bool palette_invisible(unsigned type) {
 static bool palette_fake(unsigned type) {
   return type == OT_FAKE_SPIKE || type == OT_FAKE_SPIKE_H || type == OT_FAKE_SPIKE_S;
 }
-/* The More Deco Blocks palette section wraps from CLUB TINY SPIKE back
-   to INV BLOCK. Keep club spikes, fake spikes, and invisible objects visible;
-   every other palette object in that section requires the setting. */
+/* More Deco Blocks only filters added decorative pieces. Preserve the
+   complete original NumDash palette (object IDs through OT_TOUCH), every
+   functional Igneous object (specials and collidable objects), plus fake,
+   invisible, and club spikes. */
 static bool palette_deco_block(unsigned type) {
-  return !palette_invisible(type) && !palette_fake(type) &&
-         type != OT_CSPIKE && type != OT_CSPIKE_SMALL && type != OT_CSPIKE_TINY;
+  if (type <= OT_TOUCH) return false;
+  if (palette_invisible(type) || palette_fake(type)) return false;
+  if (type == OT_CSPIKE || type == OT_CSPIKE_SMALL || type == OT_CSPIKE_TINY) return false;
+  return objdefs[type].hit == HIT_NONE && objdefs[type].special == SP_NONE;
 }
 static void palette_rebuild(void) {
   unsigned n = 0;
