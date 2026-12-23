@@ -249,7 +249,7 @@ static bool get_varint(const uint8_t *in, size_t len, size_t *pos, uint32_t *v) 
 }
 
 size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint8_t *out, size_t cap) {
-  if (cap < 19 || count > CUSTOM_MAX || m->stars > 20) return 0;
+  if (cap < 19 || count > CUSTOM_MAX || m->stars > 30) return 0;
   memcpy(out, "NDL4", 4);
   wr16(out + 10, count);
   wr16(out + 12, m->end_x);
@@ -306,7 +306,7 @@ bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, Cust
   m->theme = v3 ? (uint16_t)rd16(in + 14) : in[14];
   m->flags = v3 ? in[16] : in[15];
   m->stars_enabled = v4 && in[17] != 0;
-  m->stars = v4 && in[18] <= 20 ? in[18] : 0;
+  m->stars = v4 && in[18] <= 30 ? in[18] : 0;
   m->exists = true;
   return true;
 }
