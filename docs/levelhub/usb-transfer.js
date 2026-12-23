@@ -77,7 +77,7 @@
   const rd32 = (a, p) => (a[p] | (a[p + 1] << 8) | (a[p + 2] << 16) | (a[p + 3] << 24)) >>> 0;
   const wr16 = (a, p, v) => { a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; };
   const wr32 = (a, p, v) => { a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; a[p + 2] = (v >>> 16) & 255; a[p + 3] = (v >>> 24) & 255; };
-  function officialSave(existing, slot, stars) {
+  function officialSave(existing, progress, slot, stars) {
     const size = 16 + (16 - 3) * 11 + 24, tail = 16 + (16 - 3) * 11;
     let out = new Uint8Array(size);
     if (existing) {
@@ -102,6 +102,15 @@
     } else {
       out.set(new TextEncoder().encode('NDC5'),0); out[8]=5;
     }
+    // Older NDC formats (and a first-time NDC file) keep the Silver claim
+    // bitmap in numdash.nds. Carry its low eight bits into the NDC5 extension
+    // before the game reads NDC5, or the upgrade would clear those claims.
+    if ((!existing || !['NDC5'].includes(new TextDecoder().decode(existing.slice(0,4)))) &&
+        progress && progress.length >= 192 &&
+        new TextDecoder().decode(progress.slice(0,4)) === 'NDS1' &&
+        rd32(progress,4) === ndCrc32(progress.slice(8,192))) {
+      wr16(out,tail,progress[189]);
+    }
     const mask=rd16(out,tail+5), bit=1<<slot;
     if (stars > 0) { wr16(out,tail+5,mask|bit); out[tail+7+slot]=stars; }
     else { wr16(out,tail+5,mask&~bit); out[tail+7+slot]=0; }
@@ -121,8 +130,9 @@
       if (!snapshot.files) throw new Error("The calculator's Epsilon file list could not be read safely.");
       const saved = S.saves(snapshot.files);
       const currentExtra = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.ndc');
+      const currentProgress = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.nds');
       const trustedStars = record.cloudOfficial ? Math.max(0,Math.min(20,Number(record.cloudOfficialStars)||0)) : 0;
-      const extra = officialSave(currentExtra ? currentExtra[1] : null, slot-1, trustedStars);
+      const extra = officialSave(currentExtra ? currentExtra[1] : null, currentProgress ? currentProgress[1] : null, slot-1, trustedStars);
       const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: [
         { name, data: record.bytes }, { name: 'numdash.ndc', data: extra }
       ] }]);
