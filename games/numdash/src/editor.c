@@ -759,7 +759,7 @@ static bool keys_tick(void) {
 /* Short labels for every object in the editor palette. The compact tiles
  * show the sprite above its name so objects remain identifiable even when a
  * source sprite is missing or too similar to another object. */
-static const char *const editor_icon_names[EDITOR_TYPES] = {
+static const char *const editor_icon_names[] = {
   "BLOCK", "INV BLOCK", "INV SLAB", "GRID DEC", "GRID T", "GRID TL", "GRID LTR", "GRID LR", "GRID C", "PLANK",
   "SPIKE", "SM SPIKE", "MD SPIKE", "INV SPIKE", "INV SM SPIKE", "INV TINY SPIKE", "INV HALF SPIKE",
   "CLUB SPIKE", "CLUB SM SPIKE", "CLUB TINY SPIKE", "PIT",
@@ -770,6 +770,8 @@ static const char *const editor_icon_names[EDITOR_TYPES] = {
   "SIZE NORMAL", "SIZE MINI", "SLOW", "NORMAL", "FAST", "FASTER", "FASTEST",
   "DUAL ON", "DUAL OFF", "MIRROR ON", "MIRROR OFF"
 };
+_Static_assert(sizeof editor_icon_names / sizeof editor_icon_names[0] == EDITOR_TYPES,
+               "editor palette labels must match the object list");
 
 static const char *editor_icon_fallback(int type) {
   switch (type) {
