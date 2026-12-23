@@ -160,6 +160,10 @@ typedef struct {
 /* Practice checkpoint: everything needed to resume from a point. */
 typedef struct {
   Player p;
+  /* Explicitly retain the gameplay modifiers active at the checkpoint. */
+  uint8_t speed, mode;
+  bool mini;
+  float speed_scale;
   float cam_x, cam_y, ground_x, bg_x, ground_gfx, cam_intended_y;
   Channel ch[CH_COUNT];
   uint32_t tick;
