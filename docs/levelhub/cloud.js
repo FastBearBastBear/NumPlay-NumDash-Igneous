@@ -93,7 +93,6 @@
     const adminCheck = await client.rpc('is_levelhub_admin');
     const isAdmin = !adminCheck.error && adminCheck.data === true;
     if (target.owner_id !== session.user.id && !isAdmin) { alert('You can only delete levels uploaded by your account.'); return; }
-    const ownerAction = target.owner_id === session.user.id ? 'your own' : 'this';
     if (!confirm('Permanently delete "' + target.name + '" from the server? This cannot be undone.')) return;
     const fileResult = await client.storage.from('levels').remove([target.storage_path]);
     if (fileResult.error) { alert('The level file could not be deleted: ' + fileResult.error.message); return; }
@@ -186,6 +185,14 @@
     $('pendingLevels').innerHTML = rows.length ? rows.map(r =>
       '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'NONE') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="red" data-cloud-delete="' + r.id + '">DELETE</button></div></article>'
     ).join('') : '<div class="empty">MODERATION QUEUE IS EMPTY.</div>';
+    const allLevels = await client.from('levels')
+      .select('id,name,creator_name,status')
+      .order('created_at', {ascending:false}).limit(200);
+    $('adminDeleteLevels').innerHTML = allLevels.error
+      ? '<div class="empty">Could not load server levels: ' + esc(allLevels.error.message) + '</div>'
+      : (allLevels.data || []).length
+        ? allLevels.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p><button class="red" data-cloud-delete="' + r.id + '">DELETE LEVEL</button></article>').join('')
+        : '<div class="empty">NO SERVER LEVELS.</div>';
     const published = await client.from('levels')
       .select('id,name,requested_stars,official_stars')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
