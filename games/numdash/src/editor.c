@@ -23,15 +23,15 @@ static bool palette_invisible(unsigned type) {
 static bool palette_fake(unsigned type) {
   return type == OT_FAKE_SPIKE || type == OT_FAKE_SPIKE_H || type == OT_FAKE_SPIKE_S;
 }
-/* More Deco Blocks only filters added decorative pieces. Preserve the
-   complete original NumDash palette (object IDs through OT_TOUCH), every
-   functional Igneous object (specials and collidable objects), plus fake,
-   invisible, and club spikes. */
+/* More Deco Blocks filters added decorative pieces only. Keep the
+   original NumDash palette (through OT_TOUCH), functional objects identified
+   by their special behavior, and the separately retained fake/invisible
+   spikes. Do not keep newer solid or hazardous decoration merely because it
+   has a hitbox. */
 static bool palette_deco_block(unsigned type) {
   if (type <= OT_TOUCH) return false;
   if (palette_invisible(type) || palette_fake(type)) return false;
-  if (type == OT_CSPIKE || type == OT_CSPIKE_SMALL || type == OT_CSPIKE_TINY) return false;
-  return objdefs[type].hit == HIT_NONE && objdefs[type].special == SP_NONE;
+  return objdefs[type].special == SP_NONE;
 }
 static void palette_rebuild(void) {
   unsigned n = 0;
