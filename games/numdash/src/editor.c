@@ -1124,8 +1124,7 @@ void creator_tick(void) {
   }
 
   int column = app.row / 4;
-  int vertical = (app.row % 4) * 4 + app.sel;
-  /* The top EDIT entry links back to the key guide and page navigation. */
+  int vertical = (app.row % 4) * 2 + app.sel;
   if (app_hit(K_UP) && vertical == 0) {
     app.row = -1;
     app.sel = 0;
@@ -1133,7 +1132,7 @@ void creator_tick(void) {
   }
   if (app_hit(K_UP)) vertical--;
   if (app_hit(K_DOWN)) {
-    if (vertical == 15) {
+    if (vertical == 7) {
       /* The bottom entry in each column leads to its matching page arrow. */
       app.row = -1;
       app.sel = column == 0 ? 2 : 3;
@@ -1142,18 +1141,14 @@ void creator_tick(void) {
     vertical++;
   }
   if (app_hit(K_LEFT | K_RIGHT)) column ^= 1;
-  app.row = column * 4 + vertical / 4;
-  app.sel = vertical % 4;
+  app.row = column * 4 + vertical / 2;
+  app.sel = vertical % 2;
 
   if (app_accept()) {
     app.slot = app.creator_page * 8 + app.row;
     if (app.sel == 0) {
       app.testing = false;
       app_go(SCR_EDITOR);
-    } else if (app.sel == 1) {
-      app_notice(T("UPLOAD THIS SLOT ON LEVEL HUB"));
-    } else if (app.sel == 3) {
-      app_notice(T("DOWNLOAD TO THIS SLOT ON LEVEL HUB"));
     } else if (!custom_meta[app.slot].exists || !custom_meta[app.slot].count) {
       app_notice(T("THIS LEVEL IS EMPTY"));
     } else {
@@ -1199,14 +1194,10 @@ void creator_draw(void) {
     bool selected = app.row == i;
     int edit_style = app.creator_page ? BTN_RED : BTN_GREEN;
     int play_style = app.creator_page ? BTN_PURPLE : BTN_CYAN;
-    ui_text_button(x + 102, y + 4, 44, 17, T("EDIT"), edit_style,
+    ui_text_button(x + 110, y + 4, 36, 17, T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
-    ui_triangle_button(x + 137, y + 12, 17, edit_style, true,
-                       selected && app.sel == 1 ? 1.12f : 1);
-    ui_text_button(x + 102, y + 23, 44, 17, T("PLAY"), play_style,
-                   selected && app.sel == 2 ? 1.12f : 1);
-    ui_triangle_button(x + 137, y + 31, 17, play_style, false,
-                       selected && app.sel == 3 ? 1.12f : 1);
+    ui_text_button(x + 110, y + 23, 36, 17, T("PLAY"), play_style,
+                   selected && app.sel == 1 ? 1.12f : 1);
   }
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
   gfx_vgrad(10, 217, 300, 14, rgb(190, 242, 72), rgb(80, 150, 30));
