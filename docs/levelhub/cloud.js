@@ -56,7 +56,11 @@
       return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><button class="blue" data-download="' + r.id + '">DOWNLOAD .NDL</button></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
     document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
-    if (session) await refreshModeration(); else $('moderationPanel').classList.add('hidden');
+    if (session) await refreshModeration();
+    else {
+      $('moderationPanel').classList.add('hidden');
+      $('ratingDesk').classList.add('hidden');
+    }
   }
   async function download(id) {
     const row = currentRows.find(r => r.id === id);
@@ -158,6 +162,10 @@
     const {data, error} = await client.auth.getSession();
     if (error) throw error;
     session = data.session;
+    if (!session) {
+      $('moderationPanel').classList.add('hidden');
+      $('ratingDesk').classList.add('hidden');
+    }
     client.auth.onAuthStateChange((_event, nextSession) => {
       session = nextSession;
       controls();
