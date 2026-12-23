@@ -38,13 +38,15 @@
     if (!client) return;
     $('cloudLevels').innerHTML = '<div class="empty">LOADING COMMUNITY LEVELS…</div>';
     const result = await client.from('levels')
-      .select('id,name,creator_name,description,file_format,requested_stars,official_stars,storage_path,created_at')
+      .select('id,owner_id,name,creator_name,description,file_format,requested_stars,official_stars,storage_path,created_at')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
     if (result.error) {
       $('cloudLevels').innerHTML = '<div class="empty">Could not load levels: ' + esc(result.error.message) + '</div>';
       return;
     }
     currentRows = result.data || [];
+    const adminResult = session ? await client.rpc('is_levelhub_admin') : {data:false,error:null};
+    const isAdmin = !!(adminResult && !adminResult.error && adminResult.data === true);
     await loadAllCalclists();
     $('cloudLevels').innerHTML = currentRows.length ? currentRows.map(r => {
       const rating = r.official_stars
@@ -52,14 +54,56 @@
         : r.requested_stars
           ? '<span class="silver">' + '★'.repeat(r.requested_stars) + '</span> REQUESTED'
           : 'UNRATED';
-      return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button></article>';
+      const canDelete = !!session && (r.owner_id === session.user.id || isAdmin);
+      return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><div class="actions"><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button>' + (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') + '</div></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
     document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
+    document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
+    if (session) await refreshMySubmissions(); else $('mySubmissions').classList.add('hidden');
     if (session) await refreshModeration();
     else {
       $('moderationPanel').classList.add('hidden');
       $('ratingDesk').classList.add('hidden');
     }
+  }
+  async function refreshMySubmissions() {
+    const panel = $('mySubmissions');
+    const result = await client.from('levels')
+      .select('id,owner_id,name,creator_name,status,rejection_reason,storage_path')
+      .eq('owner_id', session.user.id).order('created_at', {ascending:false}).limit(100);
+    if (result.error) { panel.classList.remove('hidden'); $('mySubmissionRows').innerHTML = '<div class="empty">Could not load your submissions: ' + esc(result.error.message) + '</div>'; return; }
+    const rows = result.data || [];
+    panel.classList.toggle('hidden', !rows.length);
+    $('mySubmissionRows').innerHTML = rows.length ? rows.map(r =>
+      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p>' +
+      (r.rejection_reason ? '<p>' + esc(r.rejection_reason) + '</p>' : '') +
+      '<button class="red" data-my-delete="' + r.id + '">DELETE MY LEVEL</button></article>'
+    ).join('') : '';
+    document.querySelectorAll('[data-my-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.myDelete));
+  }
+  async function deleteServerLevel(id) {
+    const row = currentRows.find(r => r.id === id);
+    let target = row;
+    if (!target) {
+      const found = await client.from('levels').select('id,owner_id,name,storage_path').eq('id', id).maybeSingle();
+      if (found.error || !found.data) { alert('Could not find that server level. Refresh and try again.'); return; }
+      target = found.data;
+    }
+    if (!session) { alert('Sign in to delete a server level.'); return; }
+    const adminCheck = await client.rpc('is_levelhub_admin');
+    const isAdmin = !adminCheck.error && adminCheck.data === true;
+    if (target.owner_id !== session.user.id && !isAdmin) { alert('You can only delete levels uploaded by your account.'); return; }
+    const ownerAction = target.owner_id === session.user.id ? 'your own' : 'this';
+    if (!confirm('Permanently delete "' + target.name + '" from the server? This cannot be undone.')) return;
+    const fileResult = await client.storage.from('levels').remove([target.storage_path]);
+    if (fileResult.error) { alert('The level file could not be deleted: ' + fileResult.error.message); return; }
+    const rowResult = await client.from('levels').delete().eq('id', id);
+    if (rowResult.error) {
+      alert('The file was removed, but the level record could not be deleted. Please contact an administrator. ' + rowResult.error.message);
+      return;
+    }
+    status('Deleted "' + target.name + '" from the server.');
+    await refresh();
   }
   async function download(id) {
     const row = currentRows.find(r => r.id === id);
@@ -140,7 +184,7 @@
     const rows = result.data || [];
     $('moderationPanel').classList.toggle('hidden', rows.length === 0);
     $('pendingLevels').innerHTML = rows.length ? rows.map(r =>
-      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'NONE') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button></div></article>'
+      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'NONE') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="red" data-cloud-delete="' + r.id + '">DELETE</button></div></article>'
     ).join('') : '<div class="empty">MODERATION QUEUE IS EMPTY.</div>';
     const published = await client.from('levels')
       .select('id,name,requested_stars,official_stars')
@@ -150,6 +194,7 @@
       : (published.data || []).length
         ? published.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'NONE') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button></div></article>').join('')
         : '<div class="empty">NO PUBLISHED LEVELS TO RATE YET.</div>';
+    document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
     document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
     document.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => review(b.dataset.reject, 'rejected'));
     document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
