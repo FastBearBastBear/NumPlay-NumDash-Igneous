@@ -44,6 +44,7 @@ void progress_defaults(Progress *p) {
   p->options = OPT_PERCENT | OPT_BAR;
   p->editor_scroll_reset = true;
   p->flash_noclip = true;
+  p->fast_reset = false;
 }
 
 /* numdash.nds remains compatible with the original three custom slots. The
@@ -150,7 +151,8 @@ void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]) {
 #endif
   out[189] = (uint8_t)p->custom_star_claimed;
   out[190] = p->custom_stars;
-  out[PROGRESS_BYTES - 1] = p->editor_scroll_reset ? (p->flash_noclip ? 1 : 3) : (p->flash_noclip ? 2 : 4);
+  uint8_t settings = p->editor_scroll_reset ? (p->flash_noclip ? 1 : 3) : (p->flash_noclip ? 2 : 4);
+  out[PROGRESS_BYTES - 1] = (uint8_t)(settings + (p->fast_reset ? 4 : 0));
   wr32(out + 4, nd_crc32(out + 8, PROGRESS_BYTES - 8));
 }
 
@@ -176,8 +178,11 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
   p->color1 = q[8] < 42 ? q[8] : 0;
   p->color2 = q[9] < 42 ? q[9] : 3;
   p->options = q[10];
-  p->editor_scroll_reset = in[PROGRESS_BYTES - 1] != 2 && in[PROGRESS_BYTES - 1] != 4;
-  p->flash_noclip = in[PROGRESS_BYTES - 1] != 3 && in[PROGRESS_BYTES - 1] != 4;
+  uint8_t settings = in[PROGRESS_BYTES - 1];
+  p->fast_reset = settings >= 5;
+  if (p->fast_reset) settings = (uint8_t)(settings - 4);
+  p->editor_scroll_reset = settings != 2 && settings != 4;
+  p->flash_noclip = settings != 3 && settings != 4;
   p->custom_star_claimed = in[189];
   p->custom_stars = in[190];
   int last = q[11] < levels ? q[11] : q[11] - levels + LEVEL_COUNT;
