@@ -24,6 +24,7 @@ typedef struct {
   uint32_t practice_attempts;       /* practice-mode attempts */
   uint8_t color1, color2, options, last_level;
   bool editor_scroll_reset, flash_noclip;
+  bool more_deco_blocks;            /* show decorative editor block families */
   uint16_t custom_star_claimed;      /* requested Silver Star claims */
   uint8_t custom_stars;               /* earned Silver Stars */
   uint16_t custom_gold_claimed;       /* official Gold Star claims */
