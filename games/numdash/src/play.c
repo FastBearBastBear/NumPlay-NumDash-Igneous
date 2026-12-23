@@ -74,8 +74,8 @@ static void shake(float t, float amp) {
 }
 
 static void begin_attempt(bool first) {
-  /* Star eligibility belongs to this attempt, not the whole play session. */
-  app.noclip_used = false;
+  /* Noclip invalidates star eligibility for the entire play session,
+     including any retries after noclip has been switched back off. */
   app.practice_used = app.practice;
   unshake();
   if (!first && app.practice && app.checkpoint_count) {
