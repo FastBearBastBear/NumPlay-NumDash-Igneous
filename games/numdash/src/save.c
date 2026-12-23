@@ -181,7 +181,7 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
   p->custom_star_claimed = in[189];
   p->custom_stars = in[190];
   int last = q[11] < levels ? q[11] : q[11] - levels + LEVEL_COUNT;
-  p->last_level = q[11] < levels + PROGRESS_CUSTOM_SLOTS ? (uint8_t)last : 0;
+  p->last_level = q[11] < levels + CUSTOM_SLOTS ? (uint8_t)last : 0;
   return true;
 }
 
