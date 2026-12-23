@@ -105,6 +105,7 @@ bool play_start(int level, bool practice, bool testing) {
   if (!ok) return false;
   app.attempt = 0;
   app.noclip = false;
+  app.noclip_used = false;
   app.noclip_deaths = 0;
   app.noclip_flash_t = 0;
   app.session_jumps = 0;
@@ -199,12 +200,12 @@ static void on_complete(void) {
     if (app.practice) {
       s->practice = 100;
     } else {
-      stars_new = s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
+      stars_new = !app.noclip_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
       if (stars_new) stars_new_gold = true; /* built-in levels carry official ratings */
       s->normal = 100;
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
-      if (app.level >= LEVEL_COUNT) {
+      if (!app.noclip_used && app.level >= LEVEL_COUNT) {
         unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
         uint16_t bit = (uint16_t)(1u << slot);
         if (slot < CUSTOM_SLOTS && app.L.stars) {
@@ -298,6 +299,7 @@ void play_tick(void) {
   }
   if (app_hit(K_ERASE)) {
     app.noclip = !app.noclip;
+    if (app.noclip) app.noclip_used = true;
     g->noclip = app.noclip;
   }
   if (app.practice && app_hit(K_CHECKPOINT_DELETE) && app.checkpoint_count)
