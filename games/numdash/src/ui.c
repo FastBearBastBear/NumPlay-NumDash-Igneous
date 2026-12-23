@@ -67,6 +67,21 @@ void ui_text_button(int cx, int cy, int w, int h, const char *s, int style, floa
   gfx_text_center(font, cx, base, s, GOLD_TOP, GOLD_BOTTOM, 256);
 }
 
+void ui_triangle_button(int cx, int cy, int size, int style, bool up, float scale) {
+  static const uint8_t cols[6][2][3] = {
+    {{190, 255, 80}, {60, 170, 0}}, {{130, 255, 255}, {0, 160, 210}}, {{255, 150, 255}, {210, 40, 210}},
+    {{200, 200, 200}, {110, 110, 110}}, {{255, 145, 145}, {190, 25, 25}}, {{205, 155, 255}, {105, 35, 185}}};
+  int w = (int)(size * scale), h = w;
+  int x = cx - w / 2, y = cy - h / 2;
+  gfx_round_rect(x + 1, y + 2, w, h, 5, 0, 110);
+  gfx_round_rect(x, y, w, h, 5, 0, 256);
+  color_t top = rgb(cols[style][0][0], cols[style][0][1], cols[style][0][2]);
+  color_t bot = rgb(cols[style][1][0], cols[style][1][1], cols[style][1][2]);
+  round_vgrad(x + 2, y + 2, w - 4, h - 4, 3, top, bot);
+  gfx_blend(x + 4, y + 3, w - 8, 2, 0xffff, 90);
+  if (up) gfx_triangle(cx - 4, cy - 3, cx + 4, cy - 3, cx, cy + 4, GOLD_TOP, 256);
+  else gfx_triangle(cx - 4, cy + 3, cx + 4, cy + 3, cx, cy - 4, GOLD_TOP, 256);
+}
 void ui_progress_bar(int cx, int cy, int w, int h, int percent, color_t fill, bool label) {
   int x = cx - w / 2, y = cy - h / 2, r = h / 2;
   gfx_round_rect(x, y, w, h, r, 0, 128);
