@@ -184,7 +184,7 @@ static void popup_draw(void) {
       if (progress.lv[i].normal >= 100) { completed++; stars += level_defs[i].stars; }
       coins += (unsigned)__builtin_popcount(progress.lv[i].coins);
     }
-    unsigned silver = progress.custom_stars, gold = progress.custom_gold_stars;
+    unsigned silver = progress.custom_stars, gold = stars + progress.custom_gold_stars;
     stat_row(68, T("TOTAL JUMPS"), progress.jumps, -1);
     stat_row(88, T("NORMAL ATTEMPTS"), progress.attempts - progress.practice_attempts, -1);
     stat_row(108, T("PRACTICE ATTEMPTS"), progress.practice_attempts, -1);
