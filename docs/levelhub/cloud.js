@@ -263,7 +263,7 @@
       const diff = window.numdashDifficultyHtml
         ? window.numdashDifficultyHtml(starsValue, r.official_stars ? 'gold' : 'silver', r.difficulty_override, Number(r.position)===0 ? 'Grandpa Demon' : '')
         : '';
-      return '<article class="calclist-entry"><div class="calclist-rank">'+(i+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3>'+diff+'<div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div></div></article>';
+      return '<article class="calclist-entry"><div class="calclist-rank">'+(Number(r.position)+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3>'+diff+'<div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div></div></article>';
     }).join('') : '<div class="empty">NO LEVELS HAVE BEEN CHOSEN FOR THIS LIST YET.</div>';
     const sort = $(''+(type === 'impossible' ? 'impossibleSort' : 'calclistSort'));
     if (sort) sort.textContent = calclistDescending[type] ? '↓ HIGHEST TO LOWEST' : '↑ LOWEST TO HIGHEST';
