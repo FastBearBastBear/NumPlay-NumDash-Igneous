@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "level.h"
 
-#define CUSTOM_SLOTS 8
+#define CUSTOM_SLOTS 16
 #define PROGRESS_CUSTOM_SLOTS 3
 #define LEVEL_SLOTS (LEVEL_COUNT + CUSTOM_SLOTS)
 enum { OPT_PERCENT = 1, OPT_BAR = 2, OPT_FPS = 4, OPT_AUTOCHECK = 8, OPT_LOWDETAIL = 16, OPT_NOSHAKE = 32,
@@ -24,12 +24,13 @@ typedef struct {
   uint32_t practice_attempts;       /* practice-mode attempts */
   uint8_t color1, color2, options, last_level;
   bool editor_scroll_reset, flash_noclip;
-  uint8_t custom_star_claimed;       /* requested Silver Star claims */
+  uint16_t custom_star_claimed;      /* requested Silver Star claims */
   uint8_t custom_stars;               /* earned Silver Stars */
-  uint8_t custom_gold_claimed;        /* official Gold Star claims */
+  uint16_t custom_gold_claimed;       /* official Gold Star claims */
   uint8_t custom_gold_stars;          /* earned Gold Stars */
-  uint8_t custom_official_mask;       /* official rating present per custom slot */
+  uint16_t custom_official_mask;      /* official rating present per custom slot */
   uint8_t custom_official_stars[CUSTOM_SLOTS];
+  bool custom_page2_warned;          /* Page 2 storage warning was acknowledged */
 } Progress;
 
 typedef struct {
