@@ -545,6 +545,40 @@
       $('confirmPublish').disabled = false;
     }
   }
+  let moderationPendingLevels = [];
+  let moderationPendingRecords = [];
+  let moderationAllLevels = [];
+  function moderationQuery(id) { return ($(id).value || '').trim().toLocaleLowerCase(); }
+  function renderPendingLevels() {
+    const q=moderationQuery('pendingLevelsSearch');
+    const rows=moderationPendingLevels.filter(r=>!q||[r.name,r.creator_name,r.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
+    $('pendingLevels').innerHTML=rows.length?rows.map(r=>
+      '<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div></article>'
+    ).join(''):'<div class="empty">'+(moderationPendingLevels.length?'NO MATCHING PENDING LEVELS.':'MODERATION QUEUE IS EMPTY.')+'</div>';
+    $('pendingLevels').querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>rate(b.dataset.rate));
+    $('pendingLevels').querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>review(b.dataset.publish,'published'));
+    $('pendingLevels').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>review(b.dataset.reject,'rejected'));
+    $('pendingLevels').querySelectorAll('[data-cloud-delete]').forEach(b=>b.onclick=()=>deleteServerLevel(b.dataset.cloudDelete));
+  }
+  function renderPendingRecords() {
+    const q=moderationQuery('pendingRecordsSearch');
+    const rows=moderationPendingRecords.filter(x=>{
+      const level=currentRows.find(r=>r.id===x.level_id);
+      return !q||[level?.name,level?.creator_name,x.username,x.percent,x.id].some(v=>String(v??'').toLocaleLowerCase().includes(q));
+    });
+    $('pendingRecords').innerHTML=rows.length?rows.map(x=>{
+      const level=currentRows.find(r=>r.id===x.level_id);
+      return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(new Date(x.created_at).toLocaleString())+'</p><div class="actions"><button class="green" data-record-approve="'+x.id+'">APPROVE</button><button class="red" data-record-reject="'+x.id+'">REJECT</button></div></article>';
+    }).join(''):'<div class="empty">'+(moderationPendingRecords.length?'NO MATCHING PENDING RECORDS.':'NO PENDING WORLD RECORDS OR COMPLETIONS.')+'</div>';
+    $('pendingRecords').querySelectorAll('[data-record-approve]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordApprove,'approved'));
+    $('pendingRecords').querySelectorAll('[data-record-reject]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordReject,'rejected'));
+  }
+  function renderAllServerLevels() {
+    const q=moderationQuery('adminDeleteLevelsSearch');
+    const rows=moderationAllLevels.filter(r=>!q||[r.name,r.creator_name,r.status,r.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
+    $('adminDeleteLevels').innerHTML=rows.length?rows.map(r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · '+esc(String(r.status || '').toUpperCase())+'</p><button class="red" data-cloud-delete="'+r.id+'">DELETE LEVEL</button></article>').join(''):'<div class="empty">'+(moderationAllLevels.length?'NO MATCHING SERVER LEVELS.':'NO SERVER LEVELS.')+'</div>';
+    $('adminDeleteLevels').querySelectorAll('[data-cloud-delete]').forEach(b=>b.onclick=()=>deleteServerLevel(b.dataset.cloudDelete));
+  }
   async function refreshModeration() {
     const adminCheck = await client.rpc('is_levelhub_admin');
     if (adminCheck.error || adminCheck.data !== true) { $('moderationPanel').classList.add('hidden'); $('ratingDesk').classList.add('hidden'); $('calclistAdmin').classList.add('hidden'); return; }
@@ -554,36 +588,28 @@
       .select('id,name,creator_name,requested_stars,official_stars')
       .eq('status', 'pending').order('created_at', {ascending:true}).limit(100);
     if (result.error) return; // Non-admins cannot see the moderation queue.
-    const rows = result.data || [];
-    $('moderationPanel').classList.toggle('hidden', rows.length === 0);
-    $('pendingLevels').innerHTML = rows.length ? rows.map(r =>
-      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'N/A') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="red" data-cloud-delete="' + r.id + '">DELETE</button></div></article>'
-    ).join('') : '<div class="empty">MODERATION QUEUE IS EMPTY.</div>';
-    // Bind rating controls in the moderation queue independently of the
-    // published-level rating desk (which may have no selected level).
-    $('pendingLevels').querySelectorAll('[data-rate]').forEach(b => {
-      b.onclick = () => rate(b.dataset.rate);
-    });
+    moderationPendingLevels = result.data || [];
+    $('moderationPanel').classList.toggle('hidden', moderationPendingLevels.length === 0);
+    renderPendingLevels();
     const pendingRecords=await client.from('level_records').select('id,level_id,username,percent,created_at')
       .eq('status','pending').order('created_at',{ascending:true}).limit(200);
-    $('pendingRecords').innerHTML=pendingRecords.error
-      ? '<div class="empty">Could not load pending records: '+esc(pendingRecords.error.message)+'</div>'
-      : (pendingRecords.data||[]).length
-        ? pendingRecords.data.map(x=>{
-          const level=currentRows.find(r=>r.id===x.level_id);
-          return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(new Date(x.created_at).toLocaleString())+'</p><div class="actions"><button class="green" data-record-approve="'+x.id+'">APPROVE</button><button class="red" data-record-reject="'+x.id+'">REJECT</button></div></article>';
-        }).join('')
-        : '<div class="empty">NO PENDING WORLD RECORDS OR COMPLETIONS.</div>';
-    document.querySelectorAll('[data-record-approve]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordApprove,'approved'));
-    document.querySelectorAll('[data-record-reject]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordReject,'rejected'));
+    if(pendingRecords.error) {
+      moderationPendingRecords=[];
+      $('pendingRecords').innerHTML='<div class="empty">Could not load pending records: '+esc(pendingRecords.error.message)+'</div>';
+    } else {
+      moderationPendingRecords=pendingRecords.data||[];
+      renderPendingRecords();
+    }
     const allLevels = await client.from('levels')
       .select('id,name,creator_name,status')
       .order('created_at', {ascending:false}).limit(200);
-    $('adminDeleteLevels').innerHTML = allLevels.error
-      ? '<div class="empty">Could not load server levels: ' + esc(allLevels.error.message) + '</div>'
-      : (allLevels.data || []).length
-        ? allLevels.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p><button class="red" data-cloud-delete="' + r.id + '">DELETE LEVEL</button></article>').join('')
-        : '<div class="empty">NO SERVER LEVELS.</div>';
+    if(allLevels.error) {
+      moderationAllLevels=[];
+      $('adminDeleteLevels').innerHTML='<div class="empty">Could not load server levels: '+esc(allLevels.error.message)+'</div>';
+    } else {
+      moderationAllLevels=allLevels.data||[];
+      renderAllServerLevels();
+    }
     $('moderationPanel').classList.toggle('hidden', rows.length === 0 && !(pendingRecords.data||[]).length && !allLevels.error && !(allLevels.data || []).length);
     const published = await client.from('levels')
       .select('id,name,requested_stars,official_stars,difficulty_override')
@@ -596,9 +622,7 @@
       adminDeskPublished = published.data || [];
       if (!adminDeskPublished.some(r => r.id === adminDeskSelectedId)) adminDeskSelectedId = null;
     }
-    document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
-    document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
-    document.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => review(b.dataset.reject, 'rejected'));
+
     const approved = await client.from('level_records').select('id,level_id,username,percent,display_order,created_at')
       .eq('status','approved').order('created_at',{ascending:false}).limit(300);
     adminDeskApproved = approved.data || [];
@@ -770,7 +794,10 @@
     await loadAllCalclists();await renderCalclistAdmin();
   }
 
-  $('storageRefresh').onclick = refreshStorageUsage;
+  $('pendingLevelsSearch').addEventListener('input',renderPendingLevels);
+  $('pendingRecordsSearch').addEventListener('input',renderPendingRecords);
+  $('adminDeleteLevelsSearch').addEventListener('input',renderAllServerLevels);
+    $('storageRefresh').onclick = refreshStorageUsage;
   $('calclistSort').onclick=()=>{calclistDescending.calclist=!calclistDescending.calclist;renderCalclist('calclist');};
   $('impossibleSort').onclick=()=>{calclistDescending.impossible=!calclistDescending.impossible;renderCalclist('impossible');};
   $('calclistAdd').onclick=addCalclist;
