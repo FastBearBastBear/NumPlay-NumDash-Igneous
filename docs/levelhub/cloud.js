@@ -29,7 +29,7 @@
     const password = $('authPassword').value;
     if (!email || !password) { alert('Enter your email address and password.'); return; }
     const result = kind === 'signup'
-      ? await client.auth.signUp({email, password})
+      ? await client.auth.signUp({email, password, options: { emailRedirectTo: 'https://fastbearbastbear.github.io/NumPlay-NumDash-Igneous/docs/levelhub/' }})
       : await client.auth.signInWithPassword({email, password});
     if (result.error) { alert(result.error.message); return; }
     if (kind === 'signup' && !result.data.session) status('Account created. Check your email to confirm it, then sign in.');
