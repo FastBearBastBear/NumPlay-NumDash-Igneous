@@ -68,6 +68,52 @@
     } catch (e) { status('Upload failed: ' + e.message); }
     finally { busy = false; controls(); }
   }
+  async function readCalculatorProgress() {
+    if (!calc || !snapshot || busy) throw new Error('Connect your NumWorks calculator first.');
+    busy = true; controls();
+    try {
+      snapshot = await calc.files();
+      if (!snapshot.files) throw new Error("The calculator's file list could not be read safely.");
+      const saved = S.saves(snapshot.files);
+      const slot = Number($('usbSlot').value) || 1;
+      const levelName = slotName(slot);
+      const levelEntry = [...saved].find(([fileName]) => fileName.toLowerCase() === levelName.toLowerCase());
+      if (!levelEntry || !levelEntry[1] || !levelEntry[1].length)
+        throw new Error('Calculator slot ' + slot + ' does not contain a NumDash custom level.');
+      const levelBytes = levelEntry[1].slice();
+      const meta = decodeNDL(levelBytes);
+      const progressEntry = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.nds');
+      if (!progressEntry) throw new Error('The calculator does not contain numdash.nds progress data.');
+      const nds = progressEntry[1];
+      if (!nds || nds.length < 192 || new TextDecoder().decode(nds.slice(0,4)) !== 'NDS1' ||
+          (nds[8] !== 1 && nds[8] !== 2) || rd32(nds,4) !== ndCrc32(nds.slice(8,192)))
+        throw new Error('The calculator Normal Mode progress file is missing, unsupported, or has an invalid checksum.');
+      const index = slot - 1;
+      let percent = 0;
+      if (index < 3) {
+        const stride = nds[8] === 1 ? 12 : 11;
+        const offset = 12 + (Number(nds[9]) + index) * stride;
+        if (offset >= 192) throw new Error('The selected slot has no readable Normal Mode progress entry.');
+        percent = nds[offset];
+      } else {
+        const extraEntry = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.ndc');
+        if (!extraEntry) throw new Error('The calculator is missing numdash.ndc, which stores progress for slots 4–16.');
+        const ndc = extraEntry[1], magic = new TextDecoder().decode(ndc.slice(0,4));
+        const versions = {NDC1:{version:1,size:40,slots:5,offset:12},NDC2:{version:2,size:67,slots:8,offset:12},
+          NDC3:{version:3,size:71,slots:8,offset:16},NDC4:{version:4,size:82,slots:8,offset:16},
+          NDC5:{version:5,size:183,slots:16,offset:16}};
+        const v = versions[magic];
+        if (!v || ndc.length < v.size || ndc[8] !== v.version || rd32(ndc,4) !== ndCrc32(ndc.slice(8,v.size)))
+          throw new Error('The calculator extra progress file is not a recognized, valid version.');
+        if (index >= v.slots) throw new Error('This calculator save version does not contain progress for slot ' + slot + '.');
+        percent = ndc[v.offset + (index - 3) * 11];
+      }
+      if (!Number.isInteger(percent) || percent < 0 || percent > 100)
+        throw new Error('The selected slot has invalid Normal Mode progress data.');
+      return {slot, percent, bytes:levelBytes, meta};
+    } finally { busy = false; controls(); }
+  }
+  window.numdashReadCalculatorProgress = readCalculatorProgress;
   function ndCrc32(bytes) {
     let c = 0xffffffff;
     for (const b of bytes) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0); }
