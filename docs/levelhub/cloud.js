@@ -748,9 +748,9 @@
     const result = await client.rpc('admin_review_level_update',{p_update_id:id,p_status:nextStatus,p_rejection_reason:reason||''});
     if (result.error) { alert('Could not review level update: '+result.error.message); return; }
     const oldPath = typeof result.data === 'string' ? result.data : '';
-    if (nextStatus === 'approved' && oldPath) {
+    if (oldPath) {
       const removed = await client.storage.from('levels').remove([oldPath]);
-      if (removed.error) console.warn('Approved update, but the superseded file could not be removed:',removed.error.message);
+      if (removed.error) console.warn('The reviewed update file cleanup could not be completed:',removed.error.message);
     }
     await refresh();
     alert(nextStatus === 'approved' ? 'Level update approved. The newest version is now published.' : 'Level update rejected. The existing published version remains unchanged.');
