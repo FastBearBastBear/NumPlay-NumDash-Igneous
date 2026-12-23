@@ -24,12 +24,10 @@ static bool palette_fake(unsigned type) {
   return type == OT_FAKE_SPIKE || type == OT_FAKE_SPIKE_H || type == OT_FAKE_SPIKE_S;
 }
 /* More Deco Blocks contains decorative blocksets and other decoration.
-   The default block, slabs, spikes, pit, and the original grid blockset stay
-   available, as do the rest of the original non-Igneous NumDash objects.
-   Other original blocksets are intentionally treated as decoration. */
+   The grid deco object is the one exception: it has no hitbox and always
+   remains available immediately after Pit. */
 static bool palette_original_blockset_decoration(unsigned type) {
-  return type == OT_GRID_DECO ||
-         (type >= OT_BLACK_T && type <= OT_METAL_SLAB2);
+  return type >= OT_BLACK_T && type <= OT_METAL_SLAB2;
 }
 static bool palette_deco_block(unsigned type) {
   if (palette_invisible(type) || palette_fake(type)) return false;
@@ -40,9 +38,18 @@ static void palette_rebuild(void) {
   unsigned n = 0;
   for (unsigned i = 0; i < EDITOR_TYPES; i++) {
     unsigned type = editor_types[i];
+    if (type == OT_GRID_DECO) continue;
     if (palette_invisible(type) || palette_fake(type)) continue;
     if (!progress.more_deco_blocks && palette_deco_block(type)) continue;
     palette_types[n++] = (uint16_t)type;
+    if (type == OT_PIT) {
+      for (unsigned j = 0; j < EDITOR_TYPES; j++) {
+        if (editor_types[j] == OT_GRID_DECO) {
+          palette_types[n++] = OT_GRID_DECO;
+          break;
+        }
+      }
+    }
   }
   for (unsigned i = 0; i < EDITOR_TYPES; i++) if (palette_invisible(editor_types[i])) palette_types[n++] = editor_types[i];
   for (unsigned i = 0; i < EDITOR_TYPES; i++) if (palette_fake(editor_types[i])) palette_types[n++] = editor_types[i];
