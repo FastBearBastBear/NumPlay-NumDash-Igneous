@@ -169,6 +169,13 @@ hr{border:0;border-top:1px solid #4382a9}
 #adminStorageMeter .storage-buckets{margin-top:8px;padding-top:6px;border-top:1px solid #4382a9;display:grid;gap:3px}
 #adminStorageMeter .storage-bucket{display:flex;justify-content:space-between;gap:8px;color:#c9e8f8;font-size:10px}
 @media(max-width:600px){#adminStorageMeter{left:8px;bottom:8px;width:min(280px,calc(100vw - 16px));opacity:.96}}
+
+/* Collapsible headers for every Level Hub section. */
+.section.section-collapsible > h2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.section-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:30px;padding:3px 9px;margin-left:auto;background:linear-gradient(#7aeaff,#087ec5 55%,#07538e);border:2px solid #e9fbff;border-radius:6px;color:#fff;font-size:17px;font-weight:1000;line-height:1;box-shadow:0 2px 0 #020e1c;cursor:pointer}
+.section-toggle:hover{filter:brightness(1.15)}
+.section-toggle:focus-visible{outline:2px solid #fff06a;outline-offset:3px}
+.section.section-collapsed > :not(h2){display:none!important}
 </style>
 </head>
 <body>
@@ -279,4 +286,46 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
 </script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js"></script><script src="cloud.js"></script>
 
 
+
+<script>
+/* Add open/collapse arrows to every section, including sections whose
+   heading is refreshed dynamically (such as the selected-level details). */
+(()=>{
+  function installSectionToggles(){
+    document.querySelectorAll('section.section').forEach(section=>{
+      section.classList.add('section-collapsible');
+      const heading=section.querySelector(':scope > h2');
+      if(!heading)return;
+      let toggle=heading.querySelector(':scope > .section-toggle');
+      if(!toggle){
+        toggle=document.createElement('button');
+        toggle.type='button';
+        toggle.className='section-toggle';
+        toggle.setAttribute('aria-label','Collapse section');
+        toggle.setAttribute('title','Collapse section');
+        toggle.textContent='▾';
+        heading.appendChild(toggle);
+      }
+      const collapsed=section.classList.contains('section-collapsed');
+      toggle.textContent=collapsed?'▸':'▾';
+      toggle.setAttribute('aria-expanded',String(!collapsed));
+      toggle.setAttribute('aria-label',collapsed?'Open section':'Collapse section');
+      toggle.title=collapsed?'Open section':'Collapse section';
+      if(!toggle.dataset.bound){
+        toggle.dataset.bound='1';
+        toggle.addEventListener('click',()=>{
+          const isCollapsed=section.classList.toggle('section-collapsed');
+          toggle.textContent=isCollapsed?'▸':'▾';
+          toggle.setAttribute('aria-expanded',String(!isCollapsed));
+          toggle.setAttribute('aria-label',isCollapsed?'Open section':'Collapse section');
+          toggle.title=isCollapsed?'Open section':'Collapse section';
+        });
+      }
+    });
+  }
+  installSectionToggles();
+  const observer=new MutationObserver(()=>installSectionToggles());
+  observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body></html>
