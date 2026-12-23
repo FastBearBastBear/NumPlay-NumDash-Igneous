@@ -116,7 +116,7 @@
   async function refreshNotifications() {
     const panel = $('accountInbox');
     if (!session) { panel.classList.add('hidden'); return; }
-    panel.classList.remove('hidden');
+    // Loading notifications must not open the inbox; visibility is controlled only by the INBOX button.
     await refreshMutedUsernames();
     const result = await client.from('account_notifications')
       .select('id,event_type,title,body,created_at,read_at')
