@@ -53,7 +53,7 @@
         : r.requested_stars
           ? '<span class="silver">' + '★'.repeat(r.requested_stars) + '</span> REQUESTED'
           : 'UNRATED';
-      return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><button class="blue" data-download="' + r.id + '">DOWNLOAD .NDL</button></article>';
+      return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
     document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
     if (session) await refreshModeration();
