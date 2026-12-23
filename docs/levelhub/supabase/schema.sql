@@ -88,8 +88,24 @@ after insert on auth.users
 for each row execute function public.handle_new_user();
 
 alter table public.profiles enable row level security;
+revoke insert, update, delete on public.profiles from anon, authenticated;
+grant update (display_name) on public.profiles to authenticated;
 alter table public.app_admins enable row level security;
 alter table public.levels enable row level security;
+
+-- SECURITY DEFINER helper lets RLS check the private admin roster without
+-- granting clients direct access to that table.
+create or replace function public.is_levelhub_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (select 1 from public.app_admins a where a.user_id = auth.uid());
+$;
+revoke all on function public.is_levelhub_admin() from public;
+grant execute on function public.is_levelhub_admin() to authenticated;
 
 -- Users can read their own profile and update only their display name.
 drop policy if exists "profile read own" on public.profiles;
@@ -114,7 +130,7 @@ for select to anon, authenticated using (
 drop policy if exists "admins read all levels" on public.levels;
 create policy "admins read all levels" on public.levels
 for select to authenticated using (
-  exists (select 1 from public.app_admins a where a.user_id = (select auth.uid()))
+  (select public.is_levelhub_admin())
 );
 
 -- The browser can create only pending submissions belonging to the signed-in user.
