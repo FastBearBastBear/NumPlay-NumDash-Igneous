@@ -47,6 +47,7 @@
       return;
     }
     currentRows = result.data || [];
+    await loadAllCalclists();
     $('cloudLevels').innerHTML = currentRows.length ? currentRows.map(r => {
       const rating = r.official_stars
         ? '<span class="gold">★ ' + r.official_stars + '</span> OFFICIAL'
@@ -105,7 +106,8 @@
   }
   async function refreshModeration() {
     const adminCheck = await client.rpc('is_levelhub_admin');
-    if (adminCheck.error || adminCheck.data !== true) { $('moderationPanel').classList.add('hidden'); $('ratingDesk').classList.add('hidden'); return; }
+    if (adminCheck.error || adminCheck.data !== true) { $('moderationPanel').classList.add('hidden'); $('ratingDesk').classList.add('hidden'); $('calclistAdmin').classList.add('hidden'); return; }
+    await refreshCalclistAdmin();
     $('ratingDesk').classList.remove('hidden');
     const result = await client.from('levels')
       .select('id,name,creator_name,requested_stars')
@@ -147,6 +149,96 @@
     await refreshModeration();
   }
 
+
+  const calclistRows = {calclist: [], impossible: []};
+  const calclistDescending = {calclist: true, impossible: true};
+  function calclistTitle(type) { return type === 'impossible' ? 'IMPOSSIBLE CALCLIST' : 'CALCLIST'; }
+  function calclistContainer(type) { return type === 'impossible' ? 'impossibleEntries' : 'calclistEntries'; }
+  function renderCalclist(type) {
+    const target = $(calclistContainer(type));
+    const rows = [...calclistRows[type]].sort((a,b) => calclistDescending[type]
+      ? a.position-b.position : b.position-a.position);
+    target.innerHTML = rows.length ? rows.map((r,i) => {
+      const thumb = client.storage.from('calclist-thumbnails').getPublicUrl(r.thumbnail_path).data.publicUrl;
+      return '<article class="calclist-entry"><div class="calclist-rank">'+(i+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3><div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div></div></article>';
+    }).join('') : '<div class="empty">NO LEVELS HAVE BEEN CHOSEN FOR THIS LIST YET.</div>';
+    const sort = $(''+(type === 'impossible' ? 'impossibleSort' : 'calclistSort'));
+    if (sort) sort.textContent = calclistDescending[type] ? '↓ HIGHEST TO LOWEST' : '↑ LOWEST TO HIGHEST';
+  }
+  async function loadCalclist(type) {
+    const {data,error} = await client.from('calclist_entries')
+      .select('list_type,level_id,position,thumbnail_path,levels!inner(id,name,creator_name,official_stars,status)')
+      .eq('list_type',type).eq('levels.status','published').order('position',{ascending:true});
+    if (error) { $(calclistContainer(type)).innerHTML='<div class="empty">Could not load list: '+esc(error.message)+'</div>'; return; }
+    calclistRows[type]=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,official_stars:x.levels.official_stars}));
+    renderCalclist(type);
+  }
+  async function loadAllCalclists() {
+    if (!client) return;
+    await Promise.all([loadCalclist('calclist'),loadCalclist('impossible')]);
+  }
+  async function refreshCalclistAdmin() {
+    const panel=$('calclistAdmin');
+    panel.classList.remove('hidden');
+    const published=await client.from('levels').select('id,name,creator_name').eq('status','published').order('name',{ascending:true}).limit(500);
+    $('calclistLevel').innerHTML=published.error?'<option value="">Could not load published levels</option>':'<option value="">CHOOSE A PUBLISHED LEVEL…</option>'+(published.data||[]).map(r=>'<option value="'+r.id+'">'+esc(r.name)+' — '+esc(r.creator_name||'UNKNOWN')+'</option>').join('');
+    await renderCalclistAdmin();
+  }
+  async function renderCalclistAdmin() {
+    const host=$('calclistAdminEntries');
+    const results=await Promise.all(['calclist','impossible'].map(type=>client.from('calclist_entries')
+      .select('list_type,level_id,position,thumbnail_path,levels!inner(name,creator_name)')
+      .eq('list_type',type).order('position',{ascending:true})));
+    if(results.some(r=>r.error)){host.innerHTML='<div class="empty">Could not load list administration.</div>';return;}
+    host.innerHTML=results.map((result,index)=>{
+      const type=index?'impossible':'calclist',rows=result.data||[];
+      return '<article class="clouditem"><h3>'+calclistTitle(type)+'</h3>'+ (rows.length?rows.map((r,i)=>
+        '<div class="calclist-admin-row"><div><b>'+(i+1)+'. '+esc(r.levels.name)+'</b><div class="calclist-meta">'+esc(r.levels.creator_name||'UNKNOWN')+'</div></div><div class="admin-sort"><button class="gray" data-clmove="'+type+':'+r.level_id+':-1" aria-label="Move up">↑</button><button class="gray" data-clmove="'+type+':'+r.level_id+':1" aria-label="Move down">↓</button><button class="red" data-clremove="'+type+':'+r.level_id+'">×</button></div></div>'
+      ).join(''):'<p class="calclist-meta">No entries yet.</p>')+'</article>';
+    }).join('');
+    host.querySelectorAll('[data-clmove]').forEach(b=>b.onclick=()=>moveCalclist(b.dataset.clmove));
+    host.querySelectorAll('[data-clremove]').forEach(b=>b.onclick=()=>removeCalclist(b.dataset.clremove));
+  }
+  async function addCalclist() {
+    const levelId=$('calclistLevel').value,type=$('calclistType').value,file=$('calclistThumb').files[0];
+    if(!levelId){alert('Choose a published level.');return;}
+    if(!file){alert('Choose an admin thumbnail image.');return;}
+    if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>5*1024*1024){alert('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');return;}
+    const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
+    const path=type+'/'+levelId+'-'+crypto.randomUUID()+'.'+ext;
+    const upload=await client.storage.from('calclist-thumbnails').upload(path,file,{contentType:file.type,upsert:false});
+    if(upload.error){alert('Thumbnail upload failed: '+upload.error.message);return;}
+    const existing=await client.from('calclist_entries').select('position').eq('list_type',type).order('position',{ascending:false}).limit(1);
+    if(existing.error){await client.storage.from('calclist-thumbnails').remove([path]);alert(existing.error.message);return;}
+    const position=(existing.data?.[0]?.position??-1)+1;
+    const saved=await client.from('calclist_entries').insert({list_type:type,level_id:levelId,position,thumbnail_path:path});
+    if(saved.error){await client.storage.from('calclist-thumbnails').remove([path]);alert('Could not add level: '+saved.error.message);return;}
+    $('calclistThumb').value='';$('calclistLevel').value='';
+    await loadAllCalclists();await renderCalclistAdmin();
+  }
+  async function moveCalclist(value) {
+    const [type,id,deltaText]=value.split(':'),delta=Number(deltaText);
+    const {data,error}=await client.from('calclist_entries').select('level_id,position').eq('list_type',type).order('position',{ascending:true});
+    if(error){alert(error.message);return;}
+    const rows=data||[],i=rows.findIndex(r=>r.level_id===id),j=i+delta;
+    if(i<0||j<0||j>=rows.length)return;
+    const next=[...rows];[next[i],next[j]]=[next[j],next[i]];
+    for(let k=0;k<next.length;k++){const result=await client.from('calclist_entries').update({position:k}).eq('list_type',type).eq('level_id',next[k].level_id);if(result.error){alert('Could not save list order: '+result.error.message);return;}}
+    await loadAllCalclists();await renderCalclistAdmin();
+  }
+  async function removeCalclist(value) {
+    const [type,id]=value.split(':');
+    if(!confirm('Remove this level from '+calclistTitle(type)+'? The level itself will not be deleted.'))return;
+    const found=await client.from('calclist_entries').select('thumbnail_path').eq('list_type',type).eq('level_id',id).single();
+    const result=await client.from('calclist_entries').delete().eq('list_type',type).eq('level_id',id);
+    if(result.error){alert(result.error.message);return;}
+    if(found.data?.thumbnail_path)await client.storage.from('calclist-thumbnails').remove([found.data.thumbnail_path]);
+    await loadAllCalclists();await renderCalclistAdmin();
+  }
+
+  $('calclistSort').onclick=()=>{calclistDescending.calclist=!calclistDescending.calclist;renderCalclist('calclist');};
+  $('impossibleSort').onclick=()=>{calclistDescending.impossible=!calclistDescending.impossible;renderCalclist('impossible');};
+  $('calclistAdd').onclick=addCalclist;
   $('signIn').onclick = () => auth('signin');
   $('signUp').onclick = () => auth('signup');
   $('googleSignIn').onclick = async () => {
