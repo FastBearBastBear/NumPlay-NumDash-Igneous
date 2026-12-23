@@ -1998,6 +1998,10 @@ void game_step(Game *g, bool hold) {
 
 void game_save_checkpoint(const Game *g, Checkpoint *c) {
   c->p = g->p;
+  c->speed = g->p.speed;
+  c->mode = g->p.mode;
+  c->mini = g->p.mini;
+  c->speed_scale = g->speed_scale;
   c->cam_x = g->cam_x; c->cam_y = g->cam_y; c->ground_x = g->ground_x; c->bg_x = g->bg_x;
   c->ground_gfx = g->ground_gfx; c->cam_intended_y = g->cam_intended_y;
   memcpy(c->ch, g->ch, sizeof(c->ch));
@@ -2013,6 +2017,7 @@ void game_save_checkpoint(const Game *g, Checkpoint *c) {
   c->p2_y = q->y; c->p2_vy = q->vy; c->p2_rot = q->rot;
 #if ND_EXTRA_LEVELS
   c->mirror = g->mirror;
+  c->mirror_t = g->mirror_t;
 #endif
 }
 
@@ -2069,6 +2074,10 @@ void game_load_checkpoint(Game *g, const Checkpoint *c) {
   g->nlog = nlog;
   if (L->ext) trig_rebuild(g, c->tick);
   g->p = c->p;
+  g->p.speed = c->speed;
+  g->p.mode = c->mode;
+  g->p.mini = c->mini;
+  g->speed_scale = c->speed_scale;
   if (c->dual) {
     g->dual = true;
     g->dual_y = c->dual_y;
@@ -2093,7 +2102,7 @@ void game_load_checkpoint(Game *g, const Checkpoint *c) {
   g->dist = c->dist;
 #if ND_EXTRA_LEVELS
   g->mirror = c->mirror;
-  g->mirror_t = c->mirror ? 1 : 0;
+  g->mirror_t = c->mirror_t;
 #endif
   /* Objects behind the checkpoint can no longer be reached; they count as
    * used so coins and pads there do not fire again (in world x, so only
