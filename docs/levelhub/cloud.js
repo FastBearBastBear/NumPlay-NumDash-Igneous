@@ -261,7 +261,7 @@
       const thumb = client.storage.from('calclist-thumbnails').getPublicUrl(r.thumbnail_path).data.publicUrl;
       const starsValue = Number(r.official_stars) || Number(r.requested_stars) || 0;
       const diff = window.numdashDifficultyHtml
-        ? window.numdashDifficultyHtml(starsValue, r.official_stars ? 'gold' : 'silver', r.difficulty_override, i===0 ? 'Grandpa Demon' : '')
+        ? window.numdashDifficultyHtml(starsValue, r.official_stars ? 'gold' : 'silver', r.difficulty_override, Number(r.position)===0 ? 'Grandpa Demon' : '')
         : '';
       return '<article class="calclist-entry"><div class="calclist-rank">'+(i+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3>'+diff+'<div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div></div></article>';
     }).join('') : '<div class="empty">NO LEVELS HAVE BEEN CHOSEN FOR THIS LIST YET.</div>';
