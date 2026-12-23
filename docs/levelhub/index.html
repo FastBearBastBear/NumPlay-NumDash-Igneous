@@ -339,15 +339,24 @@ window.numdashAddCloudLevel=(bytes,meta)=>addRecord(bytes,{...meta,cloudOfficial
 window.numdashAddModerationLevel=(bytes,meta)=>addRecord(bytes,meta,meta.name||'Pending Level');
 window.numdashGetCloudVersion=id=>{const r=records.find(x=>x.cloudLevelId===id);return r?(Number(r.cloudVersion)||1):null;};
 load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===selected)||null:null;
-</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=reset-slot-progress-20261223-1"></script><script src="cloud.js?v=diagnostic-startup-20261223-7"></script>
+</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=reset-slot-progress-20261223-1"></script><script src="cloud.js?v=runtime-error-report-20261223-8"></script>
 <script>
 (()=> {
   const status=document.getElementById('accountStatus');
+  window.addEventListener('error',event=>{
+    if(!status)return;
+    const source=event.filename?event.filename.split('/').pop():'script';
+    const location=event.lineno?(' line '+event.lineno):'';
+    status.textContent='Level Hub startup error in '+source+location+': '+(event.message||'JavaScript error')+'. Please report this exact message; local library features remain available.';
+  });
+  window.addEventListener('unhandledrejection',event=>{
+    if(status)status.textContent='Level Hub startup promise error: '+(event.reason&&event.reason.message?event.reason.message:String(event.reason))+'. Please report this exact message; local library features remain available.';
+  });
   const cloud=document.querySelector('script[src*="cloud.js?v=diagnostic-startup-20261223-7"]');
   if(cloud) cloud.addEventListener('error',()=>{status.textContent='The Level Hub cloud script could not be downloaded. Check the page address, refresh, or disable script-blocking extensions.';});
   window.setTimeout(()=>{
     if(status && status.textContent==='Connecting to the online service…'){
-      status.textContent='The Level Hub cloud script loaded without starting its connection. Please report this message; local library features remain available.';
+      status.textContent='The Level Hub cloud script loaded but did not initialize. Check for a JavaScript startup error above; local library features remain available.';
     }
   },6000);
 })();
