@@ -42,6 +42,9 @@ typedef struct {
 } CustomMeta;
 
 void progress_defaults(Progress *p);
+/* Official ratings are separate from editable NDL requested ratings. A zero
+   rating clears the official assignment; valid official ratings are 1..20. */
+bool progress_set_official_rating(Progress *p, unsigned slot, unsigned stars);
 /* Serialised progress record: fixed size so it never moves other records. */
 #define PROGRESS_BYTES 192
 void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]);
