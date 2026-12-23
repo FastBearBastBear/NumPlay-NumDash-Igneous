@@ -191,10 +191,40 @@
       const currentExtra = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.ndc');
       const currentProgress = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.nds');
       const trustedStars = record.cloudOfficial ? Math.max(0,Math.min(255,Number(record.cloudOfficialStars)||0)) : 0;
+      // A level overwrite must also clear that slot's saved Normal Mode
+      // percentage. Otherwise progress earned on the previous level would
+      // incorrectly carry over to the newly installed level.
+      let resetProgress = null;
+      if (currentProgress) {
+        const oldProgress = currentProgress[1];
+        if (!oldProgress || oldProgress.length < 192 ||
+            new TextDecoder().decode(oldProgress.slice(0,4)) !== 'NDS1' ||
+            (oldProgress[8] !== 1 && oldProgress[8] !== 2) ||
+            rd32(oldProgress,4) !== ndCrc32(oldProgress.slice(8,192)))
+          throw new Error('The calculator Normal Mode progress file is invalid. The level was not overwritten.');
+        resetProgress = oldProgress.slice();
+        if (slot <= 3) {
+          const stride = resetProgress[8] === 1 ? 12 : 11;
+          const progressOffset = 12 + (Number(resetProgress[9]) + slot - 1) * stride;
+          if (progressOffset >= 192)
+            throw new Error('The selected slot has no writable Normal Mode progress entry. The level was not overwritten.');
+          resetProgress[progressOffset] = 0;
+          wr32(resetProgress,4,ndCrc32(resetProgress.slice(8,192)));
+        }
+      }
       const extra = officialSave(currentExtra ? currentExtra[1] : null, currentProgress ? currentProgress[1] : null, slot-1, trustedStars);
-      const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: [
-        { name, data: record.bytes }, { name: 'numdash.ndc', data: extra }
-      ] }]);
+      if (slot >= 4) {
+        // NDC5 stores slots 4–16 at 11-byte records beginning at byte 16.
+        // officialSave upgrades older NDC versions before we clear the slot.
+        extra[16 + (slot - 4) * 11] = 0;
+        wr32(extra,4,ndCrc32(extra.slice(8)));
+      }
+      const writes = [
+        { name, data: record.bytes },
+        { name: 'numdash.ndc', data: extra }
+      ];
+      if (resetProgress) writes.push({ name: 'numdash.nds', data: resetProgress });
+      const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: writes }]);
       if (result.failed.length) throw new Error(result.failed[0].why === 'room'
         ? 'The calculator does not have enough free storage for the level and rating data.'
         : 'The calculator file list rejected this transfer (' + result.failed[0].why + ').');
