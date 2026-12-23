@@ -117,6 +117,7 @@
     const panel = $('accountInbox');
     if (!session) { panel.classList.add('hidden'); return; }
     panel.classList.remove('hidden');
+    await refreshMutedUsernames();
     const result = await client.from('account_notifications')
       .select('id,event_type,title,body,created_at,read_at')
       .order('created_at',{ascending:false}).limit(100);
@@ -134,6 +135,41 @@
     ).join('') : '<div class="empty">YOUR INBOX IS EMPTY. New account notifications will appear here.</div>';
     document.querySelectorAll('[data-notification-read]').forEach(b=>b.onclick=()=>markNotificationRead(b.dataset.notificationRead));
   }
+
+  async function refreshMutedUsernames() {
+    const target = $('mutedUsernameRows');
+    const result = await client.from('account_notification_username_mutes')
+      .select('id,username').order('username',{ascending:true});
+    if (result.error) {
+      target.innerHTML = '<div class="empty">Could not load username filters: '+esc(result.error.message)+'</div>';
+      return;
+    }
+    const rows = result.data || [];
+    target.innerHTML = rows.length ? rows.map(x =>
+      '<article class="clouditem"><div class="cloudbar" style="justify-content:space-between;align-items:center"><strong>'+esc(x.username)+'</strong><button class="red" data-unmute-username="'+x.id+'">UNMUTE</button></div></article>'
+    ).join('') : '<div class="empty">NO MUTED USERNAMES. Username-based notifications are enabled.</div>';
+    target.querySelectorAll('[data-unmute-username]').forEach(b=>b.onclick=()=>unmuteUsername(b.dataset.unmuteUsername));
+  }
+  async function muteUsername() {
+    const input = $('muteUsernameInput');
+    const username = input.value.trim();
+    if (!username) { alert('Enter a username to mute.'); return; }
+    if (username.length > 32) { alert('Usernames can be at most 32 characters.'); return; }
+    const result = await client.from('account_notification_username_mutes').insert({username});
+    if (result.error) {
+      alert(result.error.code === '23505' ? 'That username is already muted on this account.' : 'Could not mute username: '+result.error.message);
+      return;
+    }
+    input.value = '';
+    await refreshMutedUsernames();
+  }
+  async function unmuteUsername(id) {
+    const result = await client.from('account_notification_username_mutes').delete().eq('id',id);
+    if (result.error) { alert('Could not unmute username: '+result.error.message); return; }
+    await refreshMutedUsernames();
+  }
+  $('muteUsernameAdd').onclick = muteUsername;
+  $('muteUsernameInput').addEventListener('keydown',e=>{if(e.key==='Enter')muteUsername();});
   async function markNotificationRead(id) {
     const result=await client.from('account_notifications').update({read_at:new Date().toISOString()}).eq('id',id).is('read_at',null);
     if(result.error){alert('Could not mark notification as read: '+result.error.message);return;}
