@@ -235,6 +235,7 @@ bool editor_load_slot(int slot, Level *L) {
 }
 
 static bool save_level(void) {
+  bool changed = app.dirty;
   meta.count = (uint16_t)count;
   fill_level(&edit_level, app.slot, &meta, count);
   meta.end_x = edit_level.end_x;
@@ -244,10 +245,15 @@ static bool save_level(void) {
   if (ok) {
     custom_meta[app.slot] = meta;
     app.dirty = false;
-    /* Only a successfully saved level change invalidates its completion. */
-    LevelStat *s = &progress.lv[LEVEL_COUNT + app.slot];
-    s->normal = s->practice = 0;
-    save_write_progress(&progress);
+    if (changed) {
+      /* A saved edit invalidates the official rating as well as completion.
+         Opening the editor and leaving without edits leaves both untouched. */
+      progress_set_official_rating(&progress, (unsigned)app.slot, 0);
+      fill_level(&edit_level, app.slot, &meta, count);
+      LevelStat *s = &progress.lv[LEVEL_COUNT + app.slot];
+      s->normal = s->practice = 0;
+      save_write_progress(&progress);
+    }
   }
   return ok;
 }
