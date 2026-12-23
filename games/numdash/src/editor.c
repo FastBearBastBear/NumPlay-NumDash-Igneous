@@ -903,6 +903,12 @@ static const char *const editor_icon_names[] = {
 _Static_assert(sizeof editor_icon_names / sizeof editor_icon_names[0] == EDITOR_TYPES,
                "editor palette labels must match the object list");
 
+static const char *editor_palette_label(unsigned type) {
+  for (unsigned i = 0; i < EDITOR_TYPES; i++)
+    if (editor_types[i] == type) return editor_icon_names[i];
+  return "";
+}
+
 static const char *editor_icon_fallback(int type) {
   switch (type) {
     case OT_RED_PAD: return "R PAD";
@@ -1001,9 +1007,9 @@ static void panel(void) {
     draw_type_icon(palette_types[idx], bx + 14, by + 9, 13, 0, 256);
 #if ND_EXTRA_LEVELS
     /* Keep longer object names inside the narrow palette tiles. */
-    gfx_text_ex(FONT_SMALL, bx + 14, by + 20, editor_icon_names[idx], 179, 0, 0xffff, 256);
+    gfx_text_ex(FONT_SMALL, bx + 14, by + 20, editor_palette_label(palette_types[idx]), 179, 0, 0xffff, 256);
 #else
-    gfx_text_center(FONT_SMALL, bx + 14, by + 23, editor_icon_names[idx], 0xffff, 0xffff, 256);
+    gfx_text_center(FONT_SMALL, bx + 14, by + 23, editor_palette_label(palette_types[idx]), 0xffff, 0xffff, 256);
 #endif
   }
   /* Keep the editor page indicator compact as the palette grows. */
