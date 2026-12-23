@@ -199,6 +199,15 @@ hr{border:0;border-top:1px solid #4382a9}
 <div class="foot">NUMDASH LEVEL HUB · BROWSER PROTOTYPE · NDL4 COMPATIBLE FILE WORKFLOW</div>
 </main>
 <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<aside id="adminStorageMeter" class="hidden" aria-label="Server storage usage">
+  <div class="storage-head"><span>SERVER STORAGE</span><button class="gray" id="storageRefresh" type="button">REFRESH</button></div>
+  <div class="storage-total" id="storageUsed">Loading…</div>
+  <div class="storage-muted" id="storageQuota">of 1.00 GB Free plan allowance</div>
+  <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
+  <div class="storage-muted" id="storageRemaining">Calculating remaining storage…</div>
+  <div class="storage-buckets" id="storageBuckets"></div>
+  <div class="storage-muted" id="storageMeasured" style="margin-top:6px">Includes every Storage bucket.</div>
+</aside>
 <script>
 const DB='numdash-level-hub-v1';
 let records=[],selected=null;
@@ -269,13 +278,5 @@ window.numdashAddCloudLevel=(bytes,meta)=>addRecord(bytes,{...meta,cloudOfficial
 load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===selected)||null:null;
 </script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js"></script><script src="cloud.js"></script>
 
-<aside id="adminStorageMeter" class="hidden" aria-label="Server storage usage">
-  <div class="storage-head"><span>SERVER STORAGE</span><button class="gray" id="storageRefresh" type="button">REFRESH</button></div>
-  <div class="storage-total" id="storageUsed">Loading…</div>
-  <div class="storage-muted" id="storageQuota">of 1.00 GB Free plan allowance</div>
-  <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
-  <div class="storage-muted" id="storageRemaining">Calculating remaining storage…</div>
-  <div class="storage-buckets" id="storageBuckets"></div>
-  <div class="storage-muted" id="storageMeasured" style="margin-top:6px">Includes every Storage bucket.</div>
-</aside>
+
 </body></html>
