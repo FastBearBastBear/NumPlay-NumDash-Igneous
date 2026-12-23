@@ -177,6 +177,7 @@ typedef struct {
   float dual_y, p2_y, p2_vy, p2_rot, dist;
 #if ND_EXTRA_LEVELS
   bool mirror;
+  float mirror_t;
 #endif
 } Checkpoint;
 
