@@ -100,6 +100,7 @@ static void begin_attempt(bool first) {
 bool play_start(int level, bool practice, bool testing) {
   app.level = level;
   app.practice = practice;
+  app.practice_used = practice;
   app.testing = testing;
   bool ok = level < LEVEL_COUNT ? level_load_builtin(&app.L, (unsigned)level) : editor_load_slot(level - LEVEL_COUNT, &app.L);
   if (!ok) return false;
@@ -200,12 +201,12 @@ static void on_complete(void) {
     if (app.practice) {
       s->practice = 100;
     } else {
-      stars_new = !app.noclip_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
+      stars_new = !app.noclip_used && !app.practice_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
       if (stars_new) stars_new_gold = true; /* built-in levels carry official ratings */
       s->normal = 100;
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
-      if (!app.noclip_used && app.level >= LEVEL_COUNT) {
+      if (!app.noclip_used && !app.practice_used && app.level >= LEVEL_COUNT) {
         unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
         uint16_t bit = (uint16_t)(1u << slot);
         if (slot < CUSTOM_SLOTS && app.L.stars) {
@@ -260,6 +261,7 @@ static void pause_tick(void) {
       wait_for_jump_release = true;
       flush_jumps();
       app.practice = !app.practice;
+      if (app.practice) app.practice_used = true;
       app.checkpoint_count = 0;
       app.paused = false;
       begin_attempt(false);
