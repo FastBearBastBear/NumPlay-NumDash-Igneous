@@ -15,9 +15,7 @@
   function controls() {
     const ready = !!client;
     const signed = !!session;
-    $('signIn').disabled = !ready || signed;
-    $('signUp').disabled = !ready || signed;
-    $('googleSignIn').disabled = !ready || signed;
+    $('authOptions').classList.toggle('hidden', signed);
     $('signOut').classList.toggle('hidden', !signed);
     $('submitCloud').disabled = !ready || !signed || !window.numdashSelectedRecord;
     $('refreshCloud').disabled = !ready;
