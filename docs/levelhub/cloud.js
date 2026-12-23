@@ -318,7 +318,7 @@
       : (allLevels.data || []).length
         ? allLevels.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p><button class="red" data-cloud-delete="' + r.id + '">DELETE LEVEL</button></article>').join('')
         : '<div class="empty">NO SERVER LEVELS.</div>';
-    $('moderationPanel').classList.toggle('hidden', rows.length === 0 && !allLevels.error && !(allLevels.data || []).length);
+    $('moderationPanel').classList.toggle('hidden', rows.length === 0 && !(pendingRecords.data||[]).length && !allLevels.error && !(allLevels.data || []).length);
     const published = await client.from('levels')
       .select('id,name,requested_stars,official_stars,difficulty_override')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
@@ -339,7 +339,7 @@
       : (approved.data||[]).length
         ? approved.data.map(x=>{
           const level=currentRows.find(r=>r.id===x.level_id);
-          const role=Number(x.percent)===100?completionRole(Number(x.display_order)||1):'WORLD RECORD';
+          const levelCompletions=(approved.data||[]).filter(y=>y.level_id===x.level_id&&Number(y.percent)===100).sort((a,b)=>(Number(a.display_order)||999999)-(Number(b.display_order)||999999)||String(a.created_at).localeCompare(String(b.created_at))); const role=Number(x.percent)===100?completionRole(levelCompletions.findIndex(y=>y.id===x.id)+1):'WORLD RECORD';
           return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(role)+'</p><button class="red" data-record-remove="'+x.id+'">REMOVE RECORD</button></article>';
         }).join('')
         : '<div class="empty">NO APPROVED RECORDS YET.</div>';
