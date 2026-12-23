@@ -102,7 +102,7 @@
     document.querySelectorAll('[data-record-submit]').forEach(b => b.onclick = () => submitCalculatorRecord(b.dataset.recordSubmit));
     document.querySelectorAll('[data-record-sort]').forEach(b => b.onclick = () => { recordSortNewestFirst[b.dataset.recordSort]=!recordSortNewestFirst[b.dataset.recordSort]; refresh(); });
     document.querySelectorAll('[data-admin-add-record]').forEach(b => b.onclick = () => adminAddLevelRecord(b.dataset.adminAddRecord));
-    if (session) { await refreshMySubmissions(); await refreshMyRecordSubmissions(); } else { $('mySubmissions').classList.add('hidden'); $('myRecordSubmissions').classList.add('hidden'); }
+    if (session) { await refreshMySubmissions(); await refreshMyRecordSubmissions(); await refreshMyCompletionHistory(); } else { $('mySubmissions').classList.add('hidden'); $('myRecordSubmissions').classList.add('hidden'); $('myCompletionHistory').classList.add('hidden'); }
     if (session) await refreshModeration();
     else {
       $('moderationPanel').classList.add('hidden');
@@ -136,6 +136,58 @@
       return '<article class="clouditem"><h3>'+esc(level?level.name:'Community level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(String(x.status).toUpperCase())+'</p>'+
         (x.rejection_reason?'<p>'+esc(x.rejection_reason)+'</p>':'')+'</article>';
     }).join(''):'';
+  }
+  let myCompletionHistoryRows = [];
+  let myCompletionUsernames = [];
+  function renderMyCompletionHistory() {
+    const selected = $('completionIdentity').value || 'all';
+    const matching = myCompletionHistoryRows.filter(x => {
+      if (selected === 'all') return x.submitted_by === session.user.id || myCompletionUsernames.some(n => n.toLowerCase() === String(x.username||'').toLowerCase());
+      if (selected === 'account') return x.submitted_by === session.user.id;
+      return String(x.username||'').toLowerCase() === selected.toLowerCase();
+    });
+    const verified = matching.filter(x => Number(x.display_order) === 1);
+    const victories = matching.filter(x => Number(x.display_order) > 1);
+    const renderRows = rows => rows.length ? rows.map(x =>
+      '<div class="record-box"><strong>'+esc(x.levels?.name || 'Published level')+'</strong><div class="record-meta">'+esc(x.username)+' · '+esc(completionRole(Number(x.display_order)||1))+'</div></div>'
+    ).join('') : '<div class="empty">NO LEVELS FOUND FOR THIS IDENTITY.</div>';
+    $('myVerifiedLevels').innerHTML = renderRows(verified);
+    $('myVictories').innerHTML = renderRows(victories);
+  }
+  async function refreshMyCompletionHistory() {
+    const panel = $('myCompletionHistory');
+    panel.classList.remove('hidden');
+    const own = await client.from('level_records').select('username,created_at')
+      .eq('submitted_by',session.user.id).eq('percent',100).order('created_at',{ascending:true}).limit(1000);
+    if (own.error) {
+      $('myVerifiedLevels').innerHTML = '<div class="empty">Could not load your completion usernames: '+esc(own.error.message)+'</div>';
+      $('myVictories').innerHTML = '';
+      return;
+    }
+    const seen = new Set();
+    myCompletionUsernames = [];
+    for (const row of own.data || []) {
+      const name = String(row.username || '').trim();
+      const key = name.toLowerCase();
+      if (name && !seen.has(key)) { seen.add(key); myCompletionUsernames.push(name); }
+    }
+    const select = $('completionIdentity');
+    const previous = select.value || 'all';
+    select.innerHTML = '<option value="all">SHOW ALL</option><option value="account">THIS ACCOUNT</option>' +
+      myCompletionUsernames.map(name => '<option value="'+esc(name)+'">'+esc(name)+'</option>').join('');
+    if ([...select.options].some(o => o.value === previous)) select.value = previous;
+    const records = await client.from('level_records')
+      .select('id,level_id,submitted_by,username,percent,display_order,created_at,levels!inner(id,name,status)')
+      .eq('status','approved').eq('percent',100).eq('levels.status','published')
+      .order('created_at',{ascending:true}).limit(5000);
+    if (records.error) {
+      $('myVerifiedLevels').innerHTML = '<div class="empty">Could not load approved completions: '+esc(records.error.message)+'</div>';
+      $('myVictories').innerHTML = '';
+      return;
+    }
+    myCompletionHistoryRows = records.data || [];
+    renderMyCompletionHistory();
+    select.onchange = renderMyCompletionHistory;
   }
   function completionRole(position) {
     const names=['Verifier','First Victor','Second Victor','Third Victor','Fourth Victor','Fifth Victor','Sixth Victor','Seventh Victor','Eighth Victor','Ninth Victor','Tenth Victor'];
