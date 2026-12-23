@@ -437,35 +437,53 @@
     } catch (e) { alert('Could not add community level: ' + (e.message || String(e))); }
   }
   function safeName(s) { return String(s || 'level').replace(/[^a-z0-9-_]+/gi, '_').slice(0, 48) || 'level'; }
+  function openPublishForm() {
+    const r = window.numdashSelectedRecord;
+    if (!r || !session) { alert('Select a local level and sign in first.'); return; }
+    $('publishName').value = String(r.name || '').trim();
+    $('publishCreator').value = String(r.creator || '').trim();
+    $('publishStatus').textContent = '';
+    $('publishForm').classList.remove('hidden');
+    $('publishName').focus();
+  }
+
   async function submit() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level first.'); return; }
+    const name = $('publishName').value.trim();
+    const creator = $('publishCreator').value.trim();
+    if (!name) { alert('Enter a level name before submitting.'); $('publishName').focus(); return; }
+    if (!creator) { alert('Enter the displayed creator name before submitting.'); $('publishCreator').focus(); return; }
+    if (name.length > 80 || creator.length > 32) { alert('The level name can be at most 80 characters and the creator name at most 32 characters.'); return; }
     const reservedNames = ['realfeaturedguy', 'theredcherri', 'kivulitlk'];
-    const creator = String(r.creator || '').trim();
     if (reservedNames.includes(creator.toLowerCase())) {
       const adminCheck = await client.rpc('is_levelhub_admin');
       if (adminCheck.error) {
         const message = 'Could not verify administrator permissions. Please refresh the page and try again.';
         status('Upload blocked: ' + message);
+        $('publishStatus').textContent = message;
         alert(message);
         return;
       }
       if (adminCheck.data !== true) {
         const message = 'The creator name "' + creator + '" is reserved for Level Hub administrators. Please use your own creator name.';
         status('Upload blocked: ' + message);
+        $('publishStatus').textContent = message;
         alert(message);
         return;
       }
     }
-    if (!confirm('Submit "' + r.name + '" for community moderation?')) return;
+    if (!confirm('Submit "' + name + '" by "' + creator + '" for community moderation?')) return;
     const id = crypto.randomUUID();
     const path = session.user.id + '/' + id + '.ndl';
     const format = new TextDecoder().decode(r.bytes.slice(0, 4));
+    $('confirmPublish').disabled = true;
+    $('publishStatus').textContent = 'Uploading level…';
     try {
       const upload = await client.storage.from('levels').upload(path, r.bytes, {contentType:'application/octet-stream', upsert:false});
       if (upload.error) throw upload.error;
       const insert = await client.from('levels').insert({
-        owner_id: session.user.id, name: r.name, creator_name: creator,
+        owner_id: session.user.id, name, creator_name: creator,
         description: r.description || '', storage_path: path, file_format: format,
         file_size_bytes: r.bytes.length, requested_stars: Number(r.requested) || 0
       });
@@ -474,6 +492,8 @@
         throw insert.error;
       }
       status('Submission received. It will appear in the community after approval.');
+      $('publishStatus').textContent = 'Submission received. Your account is saved as the private uploader; the displayed creator name is "' + creator + '".';
+      $('publishForm').classList.add('hidden');
       await refreshModeration();
     } catch (e) {
       let message = e && e.message ? e.message : String(e);
@@ -483,7 +503,10 @@
         message = 'That creator name is reserved for Level Hub administrators. The upload was blocked.';
       }
       status('Upload blocked: ' + message);
+      $('publishStatus').textContent = message;
       alert('Submission failed: ' + message);
+    } finally {
+      $('confirmPublish').disabled = false;
     }
   }
   async function refreshModeration() {
@@ -677,7 +700,7 @@
     const {error} = await client.auth.signOut();
     if (error) alert(error.message);
   };
-  $('submitCloud').onclick = submit;
+  $('submitCloud').onclick = openPublishForm;\n  $('confirmPublish').onclick = submit;\n  $('cancelPublish').onclick = () => $('publishForm').classList.add('hidden');
   $('refreshCloud').onclick = refresh;
 
   async function init() {
