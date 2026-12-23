@@ -209,12 +209,17 @@
   }
   async function refresh() {
     if (!client) return;
-    $('cloudLevels').innerHTML = '<div class="empty">LOADING COMMUNITY LEVELS…</div>';
+    const cloudHost=$('cloudLevels');
+    cloudHost.setAttribute('aria-busy','true');
+    // Keep existing cards visible while refreshing. Replacing the entire list
+    // with a short loader collapses content above the viewport and causes jumps.
+    if(!cloudHost.children.length) cloudHost.innerHTML='<div class="empty">LOADING COMMUNITY LEVELS…</div>';
     const result = await client.from('levels')
       .select('id,owner_id,name,creator_name,description,file_format,requested_stars,official_stars,difficulty_override,storage_path,created_at')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
     if (result.error) {
-      $('cloudLevels').innerHTML = '<div class="empty">Could not load levels: ' + esc(result.error.message) + '</div>';
+      if(!currentRows.length) cloudHost.innerHTML='<div class="empty">Could not load levels: '+esc(result.error.message)+'</div>';
+      cloudHost.setAttribute('aria-busy','false');
       return;
     }
     currentRows = result.data || [];
@@ -226,7 +231,7 @@
       : {data:[],error:null};
     const approvedRecords = recordsResult.data || [];
     await loadAllCalclists();
-    $('cloudLevels').innerHTML = currentRows.length ? currentRows.map(r => {
+    cloudHost.innerHTML = currentRows.length ? currentRows.map(r => {
       const rating = r.official_stars
         ? '<span class="gold">★ ' + r.official_stars + '</span> OFFICIAL'
         : r.requested_stars
@@ -268,6 +273,7 @@
         (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button><button class="purple" data-admin-add-record="' + r.id + '">ADMIN ADD RECORD</button>' : '') +
         '</div></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
+    cloudHost.setAttribute('aria-busy','false');
     window.numdashIsLevelHubAdmin = isAdmin;
     document.querySelectorAll('[data-admin-level]').forEach(card => card.onclick = event => {
       if (event.target.closest('button,input,a')) return;
@@ -610,7 +616,10 @@
       moderationAllLevels=allLevels.data||[];
       renderAllServerLevels();
     }
-    $('moderationPanel').classList.toggle('hidden', rows.length === 0 && !(pendingRecords.data||[]).length && !allLevels.error && !(allLevels.data || []).length);
+    $('moderationPanel').classList.toggle('hidden',
+      moderationPendingLevels.length===0 &&
+      !(pendingRecords.data||[]).length &&
+      !allLevels.error && !(allLevels.data||[]).length);
     const published = await client.from('levels')
       .select('id,name,requested_stars,official_stars,difficulty_override')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
