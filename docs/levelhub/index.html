@@ -147,17 +147,14 @@ hr{border:0;border-top:1px solid #4382a9}
 }
 
 
-/* Difficulty faces: luminous NumDash frame, white image well. */
-.difficulty-wrap{display:flex;align-items:center;gap:8px;min-width:0}
-.difficulty-frame{width:58px;min-width:58px;height:66px;padding:4px;border:2px solid #a8efff;border-radius:10px;background:linear-gradient(145deg,#0d4773,#061d37);box-shadow:0 0 7px #40dfff99,0 0 15px #168de077,inset 0 1px 0 #fff8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.difficulty-well{width:42px;height:42px;border-radius:5px;background:#fff;display:grid;place-items:center;overflow:hidden}
-.difficulty-well img{display:block;width:100%;height:100%;object-fit:contain}
-.difficulty-frame.is-silver .difficulty-well img{filter:grayscale(1)}
+/* Difficulty faces use the supplied transparent artwork directly, without a frame or backing. */
+.difficulty-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:58px;min-width:58px;min-height:66px}
+.difficulty-wrap img{display:block;width:54px;height:54px;object-fit:contain}
+.difficulty-wrap.is-silver img{filter:grayscale(1)}
 .difficulty-label{max-width:100%;font-size:8px;line-height:1;font-weight:1000;letter-spacing:.015em;color:#e9faff;text-align:center;text-shadow:0 1px 2px #00182b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.difficulty-frame.is-silver{border-color:#b8c8d8;box-shadow:0 0 7px #b8d8ed88,0 0 13px #8daec955,inset 0 1px 0 #fff8}
 .difficulty-inline{display:inline-flex;vertical-align:middle;margin:3px 6px 3px 0}
 .difficulty-admin-button{margin-top:7px}
-@media(max-width:760px){.difficulty-frame{width:54px;min-width:54px;height:63px}.difficulty-well{width:39px;height:39px}}
+@media(max-width:760px){.difficulty-wrap{width:54px;min-width:54px}.difficulty-wrap img{width:50px;height:50px}}
 
 </style>
 </head>
@@ -199,60 +196,53 @@ function persist(){localStorage.setItem(DB,JSON.stringify(records.map(r=>({...r,
 function load(){try{records=JSON.parse(localStorage.getItem(DB)||'[]').map(r=>({...r,bytes:fromB64(r.bytes)}))}catch{records=[]}}
 
 const DIFFICULTIES={
- 'Auto': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Auto.png',
- 'Easy': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Easy.png',
- 'Normal': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Normal.png',
- 'Hard': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Hard.png',
- 'Harder': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Harder.png',
- 'Insane': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Insane.png',
- 'Easy Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/EasyDemon.png',
- 'Medium Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/MediumDemon.png',
- 'Hard Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Demon.png',
- 'Harder Demon': 'https://raw.githubusercontent.com/hiimjasmine00/DemonsInBetween/master/resources/IconSheet/DIB_13_001.png',
- 'Insane Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/InsaneDemon.png',
- 'Extreme Demon': 'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/ExtremeDemon.png',
- 'Silent Demon': 'https://tr.rbxcdn.com/180DAY-25673a02ed95ab1c829471563626c4df/150/150/Image/Webp/noFilter',
- 'Grandpa Demon': 'https://raw.githubusercontent.com/ItzKiba/GrandpaDemon/main/resources/demons/GrD_demon5.png'
+ 'Auto':'assets/difficulties/Auto.png',
+ 'Easy':'assets/difficulties/Easy.png',
+ 'Normal':'assets/difficulties/Normal.png',
+ 'Hard':'assets/difficulties/Hard.png',
+ 'Harder':'assets/difficulties/Harder.png',
+ 'Insane':'assets/difficulties/Insane.png',
+ 'Easy Demon':'assets/difficulties/Easy Demon.png',
+ 'Medium Demon':'assets/difficulties/Medium Demon.png',
+ 'Hard Demon':'assets/difficulties/Hard Demon.png',
+ 'Harder Demon':'assets/difficulties/Harder Demon.png',
+ 'Insane Demon':'assets/difficulties/Insane Demon.png',
+ 'Extreme Demon':'assets/difficulties/Extreme Demon.png',
+ 'Supreme Demon':'assets/difficulties/Ultimate Demon.png',
+ 'Ultimate Demon':'assets/difficulties/Garbage Demon.png',
+ 'Impossible Demon':'assets/difficulties/Impossible Demon.png',
+ 'Silent Demon':'assets/difficulties/TuSuegra Demon.png',
+ 'Grandpa Demon':'assets/difficulties/Grandpa Demon.png'
 };
 const DIFFICULTY_NAMES=Object.keys(DIFFICULTIES);
 function defaultDifficulty(n){
  n=Number(n)||0;
- if(n>=200)return 'Silent Demon';
+ if(n>=30)return 'Silent Demon';
+ if(n>=25)return 'Ultimate Demon';
+ if(n>=20)return 'Supreme Demon';
+ if(n>=15)return 'Extreme Demon';
  if(n===1)return 'Auto';if(n===2)return 'Easy';if(n===3)return 'Normal';
  if(n<=5&&n>=4)return 'Hard';if(n<=7&&n>=6)return 'Harder';
  if(n<=9&&n>=8)return 'Insane';if(n===10)return 'Easy Demon';
  if(n===11)return 'Medium Demon';if(n===12)return 'Hard Demon';
  if(n===13)return 'Harder Demon';if(n===14)return 'Insane Demon';
- if(n>=15)return 'Extreme Demon';
  return '';
 }
 function difficultyHtml(stars,kind='gold',override='',force=''){
  const n=Number(stars)||0;
  const name=force||override||defaultDifficulty(n);
  if(!name||!DIFFICULTIES[name])return '';
- const src=DIFFICULTIES[name],silver=kind==='silver';
- // If a custom icon host fails, fall back to a stable official difficulty face.
- const fallback=name==='Auto'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Auto.png':
-   name==='Easy'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Easy.png':
-   name==='Normal'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Normal.png':
-   name==='Hard'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Hard.png':
-   name==='Harder'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Harder.png':
-   name==='Insane'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Insane.png':
-   name==='Easy Demon'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/EasyDemon.png':
-   name==='Medium Demon'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/MediumDemon.png':
-   name==='Hard Demon'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/Demon.png':
-   name==='Insane Demon'?'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/InsaneDemon.png':
-   'https://geometrydash.wiki.gg/wiki/Special:Redirect/file/ExtremeDemon.png';
- const safeFallback=fallback.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
- return '<div class="difficulty-wrap difficulty-inline"><div class="difficulty-frame '+(silver?'is-silver':'')+'"><div class="difficulty-well"><img loading="eager" src="'+src+'" onerror="this.onerror=null;this.src=\''+safeFallback+'\'" alt="'+esc(name)+' difficulty"></div><span class="difficulty-label">'+esc(name)+'</span></div></div>';
+ const silver=kind==='silver';
+ const imgClass=silver?' is-silver':'';
+ return '<div class="difficulty-wrap difficulty-inline'+imgClass+'"><img loading="eager" src="'+DIFFICULTIES[name]+'" alt="'+esc(name)+' difficulty"><span class="difficulty-label">'+esc(name)+'</span></div>';
 }
 window.numdashDifficultyHtml=difficultyHtml;
 
 function stars(n,kind){n=Math.max(0,Math.min(255,Number(n)||0));return n?'<span class="'+kind+'">'+(n<=20?'★'.repeat(n):'★ '+n)+'</span>':''}
-function render(){const q=$('search').value.toLowerCase(),f=$('filter').value;const list=records.filter(r=>(f==='all'||(f==='rated'?r.rated:!r.rated))&&(!q||(r.name+' '+r.creator).toLowerCase().includes(q)));$('levels').innerHTML=list.length?list.map(r=>'<article class="level" data-id="'+r.id+'">'+(difficultyHtml(r.rated?r.official:r.requested,r.rated?'gold':'silver',r.difficultyOverride)||'<div class="thumb"></div>')+'<div><h3>'+esc(r.name)+'</h3><div class="by">BY '+esc(r.creator||'UNKNOWN')+'</div><div class="stars">'+stars(r.rated?r.official:r.requested,r.rated?'gold':'silver')+' <span class="badge">'+(r.rated?'RATED':(r.requested?'REQUESTED':'UNRATED'))+'</span></div></div></article>').join(''):'<div class="empty">NO LEVELS YET — IMPORT AN .NDL FILE TO START.</div>';document.querySelectorAll('.level').forEach(el=>el.onclick=()=>select(el.dataset.id));$('goldTotal').textContent=records.filter(r=>r.rated).reduce((n,r)=>n+(+r.official||0),0);$('silverTotal').textContent=records.filter(r=>!r.rated).reduce((n,r)=>n+(+r.requested||0),0);if(selected&&!records.some(r=>r.id===selected))selected=null;if(selected)showDetail()}
+function render(){const q=$('search').value.toLowerCase(),f=$('filter').value;const list=records.filter(r=>(f==='all'||(f==='rated'?r.rated:!r.rated))&&(!q||(r.name+' '+r.creator).toLowerCase().includes(q)));$('levels').innerHTML=list.length?list.map(r=>'<article class="level" data-id="'+r.id+'">'+(difficultyHtml(r.rated?r.official:r.requested,r.rated?'gold':'silver',r.difficultyOverride)||'<div class="thumb"></div>')+'<div><h3>'+esc(r.name)+'</h3><div class="by">BY '+esc(r.creator||'UNKNOWN')+'</div><div class="stars">'+stars(r.rated?r.official:r.requested,r.rated?'gold':'silver')+' <span class="badge">'+(r.rated?'RATED':(r.requested?'REQUESTED':'N/A'))+'</span></div></div></article>').join(''):'<div class="empty">NO LEVELS YET — IMPORT AN .NDL FILE TO START.</div>';document.querySelectorAll('.level').forEach(el=>el.onclick=()=>select(el.dataset.id));$('goldTotal').textContent=records.filter(r=>r.rated).reduce((n,r)=>n+(+r.official||0),0);$('silverTotal').textContent=records.filter(r=>!r.rated).reduce((n,r)=>n+(+r.requested||0),0);if(selected&&!records.some(r=>r.id===selected))selected=null;if(selected)showDetail()}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function select(id){selected=id;window.numdashSelectedRecord=records.find(x=>x.id===id)||null;if(window.numdashCloudSelectChanged)window.numdashCloudSelectChanged();const r=records.find(x=>x.id===id);$('rated').checked=!!r.rated;$('official').value=r.official||0;showDetail()}
-function showDetail(){const r=records.find(x=>x.id===selected);if(!r)return;$('detail').innerHTML='<h2>'+esc(r.name)+'</h2><p>BY '+esc(r.creator||'UNKNOWN')+'</p><p>'+esc(r.description||'No description provided.')+'</p><p>OBJECTS: '+r.count+'</p><p>REQUESTED: '+(r.requested?stars(r.requested,'silver'):'NONE')+'</p><p>OFFICIAL: '+(r.rated?stars(r.official,'gold'):'NOT YET RATED')+'</p><div class="actions"><button class="blue" id="download">DOWNLOAD .NDL</button><button class="gray" id="package">EXPORT SHARE PACKAGE</button><button class="gray" id="editMeta">EDIT DETAILS</button><button class="red" id="deleteLevel">DELETE LEVEL</button></div>'; $('download').onclick=()=>download(r.bytes,safe(r.name)+'.ndl','application/octet-stream');$('editMeta').onclick=()=>{const name=prompt('Level name:',r.name);if(name===null)return;const creator=prompt('Creator:',r.creator||'');if(creator===null)return;const description=prompt('Description:',r.description||'');if(description===null)return;r.name=name.trim()||'Untitled Level';r.creator=creator.trim();r.description=description.trim();persist();render();showDetail()};$('deleteLevel').onclick=()=>{if(!confirm('Delete “'+r.name+'” from this browser library?'))return;records=records.filter(x=>x.id!==r.id);selected=null;window.numdashSelectedRecord=null;if(window.numdashCloudSelectChanged)window.numdashCloudSelectChanged();persist();render();$('detail').innerHTML='<h2>SELECT A LEVEL</h2><p>Choose a level to view its details and download its .ndl file.</p>'};$('package').onclick=()=>{const obj={format:'NDH1',name:r.name,creator:r.creator,description:r.description,requestedStars:r.requested,rated:r.rated,officialStars:r.official,level:b64(r.bytes)};download(new TextEncoder().encode(JSON.stringify(obj,null,2)),safe(r.name)+'.ndhub','application/json')};if(window.numdashIsLevelHubAdmin){const btn=document.createElement('button');btn.className='purple';btn.textContent='SET LOCAL DIFFICULTY';btn.onclick=()=>{const names=['(default)',...Object.keys(DIFFICULTIES)];const choice=prompt('Choose a display difficulty for this browser library entry:\n'+names.join(', '),r.difficultyOverride||'(default)');if(choice===null)return;if(!names.includes(choice.trim())){alert('Choose one of the listed difficulty names.');return;}r.difficultyOverride=choice.trim()==='(default)'?'':choice.trim();persist();render();showDetail();};$('detail').querySelector('.actions').appendChild(btn);}}
+function showDetail(){const r=records.find(x=>x.id===selected);if(!r)return;$('detail').innerHTML='<h2>'+esc(r.name)+'</h2><p>BY '+esc(r.creator||'UNKNOWN')+'</p><p>'+esc(r.description||'No description provided.')+'</p><p>OBJECTS: '+r.count+'</p><p>REQUESTED: '+(r.requested?stars(r.requested,'silver'):'N/A')+'</p><p>OFFICIAL: '+(r.rated?stars(r.official,'gold'):'NOT YET RATED')+'</p><div class="actions"><button class="blue" id="download">DOWNLOAD .NDL</button><button class="gray" id="package">EXPORT SHARE PACKAGE</button><button class="gray" id="editMeta">EDIT DETAILS</button><button class="red" id="deleteLevel">DELETE LEVEL</button></div>'; $('download').onclick=()=>download(r.bytes,safe(r.name)+'.ndl','application/octet-stream');$('editMeta').onclick=()=>{const name=prompt('Level name:',r.name);if(name===null)return;const creator=prompt('Creator:',r.creator||'');if(creator===null)return;const description=prompt('Description:',r.description||'');if(description===null)return;r.name=name.trim()||'Untitled Level';r.creator=creator.trim();r.description=description.trim();persist();render();showDetail()};$('deleteLevel').onclick=()=>{if(!confirm('Delete “'+r.name+'” from this browser library?'))return;records=records.filter(x=>x.id!==r.id);selected=null;window.numdashSelectedRecord=null;if(window.numdashCloudSelectChanged)window.numdashCloudSelectChanged();persist();render();$('detail').innerHTML='<h2>SELECT A LEVEL</h2><p>Choose a level to view its details and download its .ndl file.</p>'};$('package').onclick=()=>{const obj={format:'NDH1',name:r.name,creator:r.creator,description:r.description,requestedStars:r.requested,rated:r.rated,officialStars:r.official,level:b64(r.bytes)};download(new TextEncoder().encode(JSON.stringify(obj,null,2)),safe(r.name)+'.ndhub','application/json')};if(window.numdashIsLevelHubAdmin){const btn=document.createElement('button');btn.className='purple';btn.textContent='SET LOCAL DIFFICULTY';btn.onclick=()=>{const names=['(default)',...Object.keys(DIFFICULTIES)];const choice=prompt('Choose a display difficulty for this browser library entry:\n'+names.join(', '),r.difficultyOverride||'(default)');if(choice===null)return;if(!names.includes(choice.trim())){alert('Choose one of the listed difficulty names.');return;}r.difficultyOverride=choice.trim()==='(default)'?'':choice.trim();persist();render();showDetail();};$('detail').querySelector('.actions').appendChild(btn);}}
 function safe(s){return String(s||'level').replace(/[^a-z0-9-_]+/gi,'_').slice(0,48)||'level'}
 function download(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function addRecord(bytes,meta={},fallbackName='Untitled Level'){const d=decodeNDL(bytes);const duplicate=records.find(r=>r.bytes.length===bytes.length&&r.bytes.every((v,i)=>v===bytes[i]));if(duplicate){if(meta.cloudOfficial){duplicate.name=meta.name||duplicate.name;duplicate.creator=meta.creator??duplicate.creator;duplicate.description=meta.description??duplicate.description;duplicate.requested=meta.requestedStars??duplicate.requested;duplicate.rated=Number(meta.officialStars)>0;duplicate.official=Number(meta.officialStars)||0;duplicate.cloudOfficial=true;duplicate.cloudOfficialStars=Number(meta.officialStars)||0;duplicate.difficultyOverride=meta.difficultyOverride??duplicate.difficultyOverride;persist()}selected=duplicate.id;render();select(selected);return false}const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);records.push({id,name:meta.name||fallbackName,creator:meta.creator||'',description:meta.description||'',count:d.count,requested:meta.requestedStars??d.requested,rated:meta.cloudOfficial?Number(meta.officialStars)>0:!!meta.rated,official:meta.cloudOfficial?(Number(meta.officialStars)||0):(meta.official||0),cloudOfficial:!!meta.cloudOfficial,cloudOfficialStars:meta.cloudOfficial?(Number(meta.officialStars)||0):0,difficultyOverride:meta.difficultyOverride||'',cloudLevelId:meta.cloudLevelId||null,bytes});selected=id;persist();render();select(id);return true}
