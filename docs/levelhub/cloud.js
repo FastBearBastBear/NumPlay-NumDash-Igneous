@@ -700,7 +700,9 @@
     const {error} = await client.auth.signOut();
     if (error) alert(error.message);
   };
-  $('submitCloud').onclick = openPublishForm;\n  $('confirmPublish').onclick = submit;\n  $('cancelPublish').onclick = () => $('publishForm').classList.add('hidden');
+  $('submitCloud').onclick = openPublishForm;
+  $('confirmPublish').onclick = submit;
+  $('cancelPublish').onclick = () => $('publishForm').classList.add('hidden');
   $('refreshCloud').onclick = refresh;
 
   async function init() {
