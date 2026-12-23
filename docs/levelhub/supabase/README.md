@@ -1,6 +1,6 @@
 # Supabase setup for NumDash Level Hub
 
-This is the backend foundation for moving the Level Hub beyond browser-local storage. It is a setup guide and schema, not a live connected service yet.
+This is the backend setup guide for the NumDash Level Hub. The schema has been applied to the hosted project and the browser client has been configured with its public publishable key.
 
 ## 1. Create a Supabase project
 
@@ -32,7 +32,7 @@ The future static site will need only:
 
 A publishable/anon key is designed to be present in a browser, but it is safe only when Row Level Security is enabled and policies are correct. The schema enables RLS on the application tables. Never expose a secret key or service-role key to the browser, commit it, or paste it into a public issue.
 
-The Level Hub page now includes an initial browser integration for email/password sign-up and sign-in, pending level submission, published-level browsing/download, and the admin moderation/rating functions. To configure it, copy `docs/levelhub/config.example.js` to `docs/levelhub/config.js`, then replace the placeholder URL and publishable key. The page loads `cloud.js` and the Supabase JavaScript client. Do not commit a real `config.js` if it contains anything other than the public publishable key; never put a secret/service-role key there. No account, upload, or public listing works until the SQL has been applied and the page is configured.
+The Level Hub page now includes an initial browser integration for email/password sign-up and sign-in, pending level submission, published-level browsing/download, and the admin moderation/rating functions. To configure it, copy `docs/levelhub/config.example.js` to `docs/levelhub/config.js`, then replace the placeholder URL and publishable key. The page loads `cloud.js` and the Supabase JavaScript client. Do not commit a real `config.js` if it contains anything other than the public publishable key; never put a secret/service-role key there. The SQL has been applied and the page is configured. End-to-end account, upload, listing, and moderation tests are still required.
 
 ## 4. Data and moderation model
 
@@ -62,4 +62,11 @@ Do not bypass these steps by making the bucket public or allowing clients to upd
 
 ## 6. Current status
 
-The SQL schema and first browser integration are committed, but the schema has not been run against a live Supabase project. Database policies, Auth triggers, Storage policies, and RPC functions therefore still need to be applied and tested in a real project. The local browser library remains available alongside the new cloud sections. Do not treat this as production-ready until live security testing and server-side NDL validation are complete.
+- The schema is applied to the hosted Supabase project `ixzznvxihcuvvjfakfgw`.
+- The three application tables have RLS enabled; owner/admin/public policies, moderation RPCs, Auth profile trigger, and private `levels` Storage bucket are present.
+- The browser config is committed in `config.js` and contains only the publishable key.
+- An anonymous-role SQL check confirmed that no profile rows or level rows are visible while the tables are empty.
+- The site is still on the `add-blue-orb-editor` branch; the existing Pages workflow deploys only pushes to `main`, so these changes are not automatically live on the public site.
+- Remaining before public launch: set the correct Auth redirect URLs once the final site URL is confirmed, create the first account and promote it to admin, run end-to-end browser tests, add trusted server-side NDL validation and abuse controls, and verify the full submission/download/moderation lifecycle.
+
+The local browser library remains available alongside the cloud features. Do not treat this as production-ready until those remaining checks are complete.
