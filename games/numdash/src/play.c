@@ -148,9 +148,9 @@ static void on_death(void) {
   death_len = progress.fast_reset ? 0.3f : 1.0f;
   if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
-    if (app.practice) {
+    if (!app.noclip_used && app.practice) {
       if (pct > s->practice) s->practice = (uint8_t)pct;
-    } else if (pct > s->normal) {
+    } else if (!app.noclip_used && pct > s->normal) {
       s->normal = (uint8_t)pct;
       char buf[48];
       int m = (int)strlen(T("NEW BEST!\n"));
@@ -202,11 +202,11 @@ static void on_complete(void) {
   if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (app.practice) {
-      s->practice = 100;
+      if (!app.noclip_used) s->practice = 100;
     } else {
       stars_new = !app.noclip_used && !app.practice_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
       if (stars_new) stars_new_gold = true; /* built-in levels carry official ratings */
-      s->normal = 100;
+      if (!app.noclip_used) s->normal = 100;
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
       if (!app.noclip_used && !app.practice_used && app.level >= LEVEL_COUNT) {
