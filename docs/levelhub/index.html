@@ -177,26 +177,50 @@ hr{border:0;border-top:1px solid #4382a9}
 .section-toggle:focus-visible{outline:2px solid #fff06a;outline-offset:3px}
 .section.section-collapsed > :not(h2){display:none!important}
 
-/* Side-by-side public Calclist pages; stack cleanly on narrow screens. */
-.calclist-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:0 0 16px}
-.calclist-columns>.section{min-width:0;margin-bottom:0!important}
-.calclist-columns .calclist-entry{grid-template-columns:52px minmax(0,1fr);gap:9px;padding:8px}
-.calclist-columns .calclist-entry img{height:76px}
-.calclist-columns .calclist-rank{font-size:30px}
-.admin-pages{display:grid;gap:16px;margin-bottom:16px}
-@media(max-width:760px){.calclist-columns{grid-template-columns:1fr}.calclist-columns .calclist-entry{grid-template-columns:54px minmax(0,1fr)}}
+/* Calclists stay in fixed side rails while the main pages scroll in the center. */
+.calclist-columns{position:fixed;z-index:30;top:112px;bottom:14px;left:12px;width:clamp(205px,19vw,285px);display:grid;grid-template-columns:1fr;grid-auto-rows:min-content;align-content:start;gap:12px;margin:0;overflow-y:auto;overscroll-behavior:contain;padding:0 5px 8px 0}
+.calclist-columns>.section{min-width:0;margin:0!important;max-height:none}
+.calclist-columns .calclist-entry{grid-template-columns:44px minmax(0,1fr);gap:7px;padding:7px}
+.calclist-columns .calclist-entry img{height:62px}
+.calclist-columns .calclist-rank{font-size:26px}
+main{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225px,21vw,310px)}
+header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225px,21vw,310px)}
+#onlineAccount{overflow:visible}
+#onlineAccount > h2{display:block}
+#accountInbox.inbox-screen:not(.hidden){position:fixed;inset:0;z-index:2000;display:block!important;overflow-y:auto;margin:0!important;padding:24px max(18px,calc((100vw - 900px)/2));border-radius:0;background:linear-gradient(180deg,#0e416d,#061629);box-shadow:none}
+#accountInbox.inbox-screen:before{display:none}
+#openAccountInbox{position:fixed;top:14px;left:14px;z-index:100;box-shadow:0 4px 0 #031323,0 0 12px #001a2b}
+#closeAccountInbox{margin-left:auto}
+@media(max-width:1100px){
+  main,header{margin-left:auto;margin-right:auto;max-width:900px}
+  .calclist-columns{position:static;width:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 14px 18px;overflow:visible}
+  .calclist-columns .calclist-entry{grid-template-columns:54px minmax(0,1fr)}
+  .calclist-columns .calclist-entry img{height:80px}
+}
+@media(max-width:760px){
+  .calclist-columns{grid-template-columns:1fr}
+  #openAccountInbox{top:10px;left:10px;padding:7px 9px;font-size:10px}
+  header{padding-top:62px}
+  #accountInbox.inbox-screen:not(.hidden){padding:14px}
+}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">N</div><div><h1>NUMDASH LEVEL HUB</h1><small>BUILD · PLAY · SHARE</small></div></div><button class="blue" id="importBtn">IMPORT LEVEL</button></header>
+<header><button class="purple" id="openAccountInbox" type="button">INBOX</button><div class="brand"><div class="logo">N</div><div><h1>NUMDASH LEVEL HUB</h1><small>BUILD · PLAY · SHARE</small></div></div><button class="blue" id="importBtn">IMPORT LEVEL</button></header>
 <main>
-<section class="section" style="margin-bottom:16px"><h2>ONLINE ACCOUNT</h2><div class="cloudbar"><div class="cloudbar" id="authOptions"><input id="authEmail" class="field" type="email" placeholder="Email address"><input id="authPassword" class="field" type="password" placeholder="Password"><button class="blue" id="signIn">SIGN IN</button><button class="green" id="signUp">CREATE ACCOUNT</button><button class="gray" id="googleSignIn">SIGN IN WITH GOOGLE</button></div><button class="gray hidden" id="signOut">SIGN OUT</button></div><p class="status" id="accountStatus">Online service is not configured. Local library features remain available.</p><div class="cloudbar"><button class="purple" id="submitCloud" disabled>SUBMIT SELECTED LEVEL</button><button class="gray" id="refreshCloud" disabled>REFRESH COMMUNITY</button></div><div class="clouditem hidden" id="publishForm" style="margin-top:12px"><h3>REVIEW PUBLISH DETAILS</h3><p>These names are shown publicly on the community level page. Your signed-in account remains the private uploader/owner.</p><label for="publishName">LEVEL NAME</label><input class="field" id="publishName" maxlength="80" style="width:100%" placeholder="Level name"><label for="publishCreator">DISPLAYED CREATOR NAME</label><input class="field" id="publishCreator" maxlength="32" style="width:100%" placeholder="Creator name"><div class="actions"><button class="green" id="confirmPublish">SUBMIT FOR MODERATION</button><button class="gray" id="cancelPublish">CANCEL</button></div><p class="status" id="publishStatus"></p></div></section>
+<section class="section" id="onlineAccount" style="margin-bottom:16px"><h2>ONLINE ACCOUNT</h2><div class="cloudbar"><div class="cloudbar" id="authOptions"><input id="authEmail" class="field" type="email" placeholder="Email address"><input id="authPassword" class="field" type="password" placeholder="Password"><button class="blue" id="signIn">SIGN IN</button><button class="green" id="signUp">CREATE ACCOUNT</button><button class="gray" id="googleSignIn">SIGN IN WITH GOOGLE</button></div><button class="gray hidden" id="signOut">SIGN OUT</button></div><p class="status" id="accountStatus">Online service is not configured. Local library features remain available.</p><div class="cloudbar"><button class="purple" id="submitCloud" disabled>SUBMIT SELECTED LEVEL</button><button class="gray" id="refreshCloud" disabled>REFRESH COMMUNITY</button></div><div class="clouditem hidden" id="publishForm" style="margin-top:12px"><h3>REVIEW PUBLISH DETAILS</h3><p>These names are shown publicly on the community level page. Your signed-in account remains the private uploader/owner.</p><label for="publishName">LEVEL NAME</label><input class="field" id="publishName" maxlength="80" style="width:100%" placeholder="Level name"><label for="publishCreator">DISPLAYED CREATOR NAME</label><input class="field" id="publishCreator" maxlength="32" style="width:100%" placeholder="Creator name"><div class="actions"><button class="green" id="confirmPublish">SUBMIT FOR MODERATION</button><button class="gray" id="cancelPublish">CANCEL</button></div><p class="status" id="publishStatus"></p></div></section>
 
-<section class="section hidden" id="accountInbox" style="margin-bottom:16px"><div class="cloudbar" style="justify-content:space-between;align-items:center"><h2 style="margin:0">ACCOUNT INBOX <span id="notificationUnread" class="silver"></span></h2><button class="gray" id="markAllNotificationsRead">MARK ALL READ</button></div><p class="status">Account mail from the Level Hub. Notifications stay here until you mark them as read.</p><div class="clouditem" style="margin-bottom:12px"><h3>USERNAME NOTIFICATION FILTERS</h3><p>Mute username-based notifications for this account only. This does not affect other accounts using the same username, and it never changes level ownership or permissions.</p><div class="cloudbar"><input class="field" id="muteUsernameInput" maxlength="32" placeholder="Username to mute"><button class="gray" id="muteUsernameAdd">MUTE USERNAME</button></div><div id="mutedUsernameRows" class="cloudgrid" style="margin-top:8px"><div class="empty">LOADING FILTERS…</div></div></div><div id="notificationRows" class="cloudgrid"><div class="empty">LOADING INBOX…</div></div></section>
+<section class="section hidden inbox-screen" id="accountInbox" role="dialog" aria-modal="true" aria-labelledby="inboxHeading"><div class="cloudbar" style="justify-content:space-between;align-items:center"><h2 id="inboxHeading" style="margin:0">ACCOUNT INBOX <span id="notificationUnread" class="silver"></span></h2><div class="cloudbar"><button class="gray" id="markAllNotificationsRead">MARK ALL READ</button><button class="red" id="closeAccountInbox" type="button">CLOSE</button></div></div><p class="status">Account mail from the Level Hub. Notifications stay here until you mark them as read.</p><div class="clouditem" style="margin-bottom:12px"><h3>USERNAME NOTIFICATION FILTERS</h3><p>Mute username-based notifications for this account only. This does not affect other accounts using the same username, and it never changes level ownership or permissions.</p><div class="cloudbar"><input class="field" id="muteUsernameInput" maxlength="32" placeholder="Username to mute"><button class="gray" id="muteUsernameAdd">MUTE USERNAME</button></div><div id="mutedUsernameRows" class="cloudgrid" style="margin-top:8px"><div class="empty">LOADING FILTERS…</div></div></div><div id="notificationRows" class="cloudgrid"><div class="empty">LOADING INBOX…</div></div></section>
 
 <section class="section" style="margin-bottom:16px"><h2>PUBLISHED COMMUNITY LEVELS</h2><div id="cloudLevels" class="cloudgrid"><div class="empty">Configure Supabase to browse shared levels.</div></div></section>
 
-<div class="toolbar"><input id="search" class="field" type="search" placeholder="Search levels or creators…"><select id="filter" class="field"><option value="all">ALL LEVELS</option><option value="requested">REQUESTED STARS</option><option value="rated">OFFICIALLY RATED</option></select><button class="green" id="fileBtn">ADD .NDL FILE</button><button class="gray" id="backupBtn">BACK UP LIBRARY</button><button class="gray" id="restoreBtn">RESTORE BACKUP</button><input id="file" type="file" accept=".ndl,.ndhub,.json,application/json" hidden><input id="backupFile" type="file" accept=".ndhb,application/json" hidden></div>
+<section class="section" id="calculatorTransfer" style="margin-bottom:16px"><h2>NUMWORKS USB TRANSFER</h2><p>Connect your NumWorks calculator to move a custom level between a game slot and this browser library. To submit a World Record or completion, sign in, select the slot containing the exact published level, enter your preferred username on that level card, and choose SUBMIT CALCULATOR RESULT.</p><p class="notice">Only the calculator’s saved Normal Mode best percentage is submitted; Practice Mode progress is not used. Player submissions await administrator approval. Administrator submissions are approved immediately.</p><div class="cloudbar"><button class="blue" id="usbConnect">CONNECT CALCULATOR</button><select class="field" id="usbSlot" aria-label="Calculator custom level slot"></select><button class="green" id="usbUpload" disabled>UPLOAD FROM CALCULATOR</button><button class="purple" id="usbDownload" disabled>DOWNLOAD TO CALCULATOR</button><button class="gray" id="usbDisconnect" disabled>DISCONNECT</button></div><p class="status" id="usbStatus">Not connected. Use Chrome or Edge on a computer, with NumDash open on the calculator.</p><p class="notice">USB transfer replaces the selected slot's level and updates only that slot's official rating from published community data. Other slots, progress totals, and earned-star claims are preserved.</p></section>
+
+<section class="section admin hidden" id="moderationPanel" style="margin-bottom:16px"><h2>COMMUNITY MODERATION</h2><p>Administrator queue.</p><div id="pendingLevels" class="cloudgrid"></div><h3>PENDING WORLD RECORDS &amp; COMPLETIONS</h3><div id="pendingRecords" class="cloudgrid"></div><h3>ALL SERVER LEVELS</h3><div id="adminDeleteLevels" class="cloudgrid"></div></section>
+
+<div class="admin-pages"><section class="section admin hidden" id="calclistAdmin" style="margin-bottom:16px"><h2>CALCLIST ADMINISTRATION</h2><p>Add published levels to either list, choose their thumbnail, and adjust their official position. The up/down arrows change the saved order.</p><div class="cloudbar"><select class="field" id="calclistLevel" aria-label="Published level"></select><select class="field" id="calclistType" aria-label="List"><option value="calclist">THE CALCLIST</option><option value="impossible">THE IMPOSSIBLE CALCLIST</option></select><input class="field" id="calclistThumb" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><button class="green" id="calclistAdd">ADD TO LIST</button></div><p class="status">Each entry requires an admin-selected thumbnail. Choose an image file before adding it.</p><div id="calclistAdminEntries" class="cloudgrid"></div></section>
+<section class="section admin hidden" id="ratingDesk"><h2>RATING DESK</h2><p>Click any published community level, or a linked level in your browser library, to manage its rating and completions.</p><div id="ratingLevels" class="cloudgrid"><div class="empty">SELECT A PUBLISHED LEVEL TO MANAGE ITS RATING.</div></div><h3>WORLD RECORD &amp; COMPLETION ADMINISTRATION</h3><p>Add a named record directly, choose its completion position (1 = Verifier), or remove an existing record.</p><div id="adminRecordLevels" class="cloudgrid"></div><div class="notice">Official ratings are stored on the server and are included when a published level is added to the browser library.</div></section></div>
+
 <div class="layout">
 <section class="section"><h2>MY BROWSER LIBRARY</h2><div class="levels" id="levels"></div></section>
 <aside class="panel">
@@ -211,14 +235,20 @@ hr{border:0;border-top:1px solid #4382a9}
 
 <section class="section hidden" id="myCompletionHistory" style="margin-bottom:16px"><h2>MY VERIFIED LEVELS &amp; VICTORIES</h2><p class="status">These lists include completions submitted by this account and completions using usernames this account has used. Choose an identity to filter the lists.</p><div class="cloudbar" style="margin-bottom:12px"><label for="completionIdentity" style="font-weight:900">SHOW:</label><select class="field" id="completionIdentity"><option value="all">SHOW ALL</option><option value="account">THIS ACCOUNT</option></select></div><div class="cloudgrid"><article class="clouditem"><h3>LEVELS I'VE VERIFIED</h3><div id="myVerifiedLevels"></div></article><article class="clouditem"><h3>LEVELS I'M A VICTOR OF</h3><div id="myVictories"></div></article></div></section>
 
-<section class="section admin hidden" id="moderationPanel" style="margin-bottom:16px"><h2>COMMUNITY MODERATION</h2><p>Administrator queue.</p><div id="pendingLevels" class="cloudgrid"></div><h3>PENDING WORLD RECORDS &amp; COMPLETIONS</h3><div id="pendingRecords" class="cloudgrid"></div><h3>ALL SERVER LEVELS</h3><div id="adminDeleteLevels" class="cloudgrid"></div></section>
+
 
 <div class="calclist-columns"><section class="section" style="margin-bottom:16px" id="calclistPublic"><h2>THE CALCLIST</h2><div class="list-sort"><button class="sort-arrow" id="calclistSort" aria-label="Toggle Calclist sort order">↓ HIGHEST TO LOWEST</button></div><div id="calclistEntries"><div class="empty">LOADING THE CALCLIST…</div></div></section><section class="section" style="margin-bottom:16px" id="impossiblePublic"><h2>THE IMPOSSIBLE CALCLIST</h2><div class="list-sort"><button class="sort-arrow" id="impossibleSort" aria-label="Toggle Impossible Calclist sort order">↓ HIGHEST TO LOWEST</button></div><div id="impossibleEntries"><div class="empty">LOADING THE IMPOSSIBLE CALCLIST…</div></div></section></div>
 
-<div class="admin-pages"><section class="section admin hidden" id="calclistAdmin" style="margin-bottom:16px"><h2>CALCLIST ADMINISTRATION</h2><p>Add published levels to either list, choose their thumbnail, and adjust their official position. The up/down arrows change the saved order.</p><div class="cloudbar"><select class="field" id="calclistLevel" aria-label="Published level"></select><select class="field" id="calclistType" aria-label="List"><option value="calclist">THE CALCLIST</option><option value="impossible">THE IMPOSSIBLE CALCLIST</option></select><input class="field" id="calclistThumb" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><button class="green" id="calclistAdd">ADD TO LIST</button></div><p class="status">Each entry requires an admin-selected thumbnail. Choose an image file before adding it.</p><div id="calclistAdminEntries" class="cloudgrid"></div></section>
-<section class="section admin hidden" id="ratingDesk"><h2>RATING DESK</h2><p>Click any published community level, or a linked level in your browser library, to manage its rating and completions.</p><div id="ratingLevels" class="cloudgrid"><div class="empty">SELECT A PUBLISHED LEVEL TO MANAGE ITS RATING.</div></div><h3>WORLD RECORD &amp; COMPLETION ADMINISTRATION</h3><p>Add a named record directly, choose its completion position (1 = Verifier), or remove an existing record.</p><div id="adminRecordLevels" class="cloudgrid"></div><div class="notice">Official ratings are stored on the server and are included when a published level is added to the browser library.</div></section></div>
 
-<section class="section" id="calculatorTransfer" style="margin-bottom:16px"><h2>NUMWORKS USB TRANSFER</h2><p>Connect your NumWorks calculator to move a custom level between a game slot and this browser library. To submit a World Record or completion, sign in, select the slot containing the exact published level, enter your preferred username on that level card, and choose SUBMIT CALCULATOR RESULT.</p><p class="notice">Only the calculator’s saved Normal Mode best percentage is submitted; Practice Mode progress is not used. Player submissions await administrator approval. Administrator submissions are approved immediately.</p><div class="cloudbar"><button class="blue" id="usbConnect">CONNECT CALCULATOR</button><select class="field" id="usbSlot" aria-label="Calculator custom level slot"></select><button class="green" id="usbUpload" disabled>UPLOAD FROM CALCULATOR</button><button class="purple" id="usbDownload" disabled>DOWNLOAD TO CALCULATOR</button><button class="gray" id="usbDisconnect" disabled>DISCONNECT</button></div><p class="status" id="usbStatus">Not connected. Use Chrome or Edge on a computer, with NumDash open on the calculator.</p><p class="notice">USB transfer replaces the selected slot's level and updates only that slot's official rating from published community data. Other slots, progress totals, and earned-star claims are preserved.</p></section>
+
+
+<div class="toolbar"><input id="search" class="field" type="search" placeholder="Search levels or creators…"><select id="filter" class="field"><option value="all">ALL LEVELS</option><option value="requested">REQUESTED STARS</option><option value="rated">OFFICIALLY RATED</option></select><button class="green" id="fileBtn">ADD .NDL FILE</button><button class="gray" id="backupBtn">BACK UP LIBRARY</button><button class="gray" id="restoreBtn">RESTORE BACKUP</button><input id="file" type="file" accept=".ndl,.ndhub,.json,application/json" hidden><input id="backupFile" type="file" accept=".ndhb,application/json" hidden></div>
+
+
+
+
+
+
 <div class="foot">NUMDASH LEVEL HUB · BROWSER PROTOTYPE · NDL4 COMPATIBLE FILE WORKFLOW</div>
 </main>
 <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -309,6 +339,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
 (()=>{
   function installSectionToggles(){
     document.querySelectorAll('section.section').forEach(section=>{
+      if(section.id==='onlineAccount'||section.id==='accountInbox')return;
       section.classList.add('section-collapsible');
       const heading=section.querySelector(':scope > h2');
       if(!heading)return;
@@ -343,5 +374,8 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
   const observer=new MutationObserver(()=>installSectionToggles());
   observer.observe(document.body,{childList:true,subtree:true});
 })();
+</script>
+<script>
+(()=>{const open=document.getElementById('openAccountInbox'),close=document.getElementById('closeAccountInbox'),panel=document.getElementById('accountInbox');if(!open||!close||!panel)return;const setOpen=value=>{panel.classList.toggle('hidden',!value);document.body.style.overflow=value?'hidden':'';if(value)close.focus();else open.focus()};open.addEventListener('click',()=>setOpen(true));close.addEventListener('click',()=>setOpen(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.classList.contains('hidden'))setOpen(false)});})();
 </script>
 </body></html>
