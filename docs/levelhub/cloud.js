@@ -226,7 +226,7 @@
     const row = currentRows.find(r => r.id === id);
     const current = row && row.difficulty_override ? row.difficulty_override : '(default)';
     const choices = ['(default)', ...Object.keys(window.numdashDifficultyHtml ? {
-      Auto:1,Easy:1,Normal:1,Hard:1,Harder:1,Insane:1,'Easy Demon':1,'Medium Demon':1,'Hard Demon':1,'Harder Demon':1,'Insane Demon':1,'Extreme Demon':1,'Silent Demon':1,'Grandpa Demon':1
+      Auto:1,Easy:1,Normal:1,Hard:1,Harder:1,Insane:1,'Easy Demon':1,'Medium Demon':1,'Hard Demon':1,'Harder Demon':1,'Insane Demon':1,'Extreme Demon':1,'Supreme Demon':1,'Ultimate Demon':1,'Impossible Demon':1,'Silent Demon':1,'Grandpa Demon':1
     } : {})];
     const value = prompt('Difficulty override for this level:\n' + choices.join(', ') + '\nEnter (default) to restore the star-based default.', current);
     if (value === null) return;
