@@ -24,8 +24,12 @@ typedef struct {
   uint32_t practice_attempts;       /* practice-mode attempts */
   uint8_t color1, color2, options, last_level;
   bool editor_scroll_reset, flash_noclip;
-  uint8_t custom_star_claimed;
-  uint8_t custom_stars;
+  uint8_t custom_star_claimed;       /* requested Silver Star claims */
+  uint8_t custom_stars;               /* earned Silver Stars */
+  uint8_t custom_gold_claimed;        /* official Gold Star claims */
+  uint8_t custom_gold_stars;          /* earned Gold Stars */
+  uint8_t custom_official_mask;       /* official rating present per custom slot */
+  uint8_t custom_official_stars[CUSTOM_SLOTS];
 } Progress;
 
 typedef struct {
