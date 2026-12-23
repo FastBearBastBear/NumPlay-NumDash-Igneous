@@ -45,9 +45,19 @@
     if (!calc || !snapshot || busy) return;
     busy = true; controls();
     try {
+      // Read the file list again at upload time. The calculator may have saved the
+      // selected slot after the USB connection was first opened.
+      snapshot = await calc.files();
+      if (!snapshot.files) throw new Error("The calculator's file list could not be read safely.");
       const name = slotName(Number($('usbSlot').value) || 1);
-      const file = snapshot.files.find(f => f.name === name);
-      if (!file || !file.data || !file.data.length) throw new Error('That calculator slot is empty.');
+      const file = snapshot.files.find(f => f.name.toLowerCase() === name.toLowerCase());
+      if (!file) {
+        const found = snapshot.files.filter(f => /^numdash.*\\.ndl$/i.test(f.name)).map(f => f.name);
+        throw new Error(found.length
+          ? 'Could not find ' + name + '. NumDash level files detected: ' + found.join(', ')
+          : 'Could not find ' + name + '. No NumDash .ndl files were detected in the calculator file list.');
+      }
+      if (!file.data || !file.data.length) throw new Error(name + ' exists, but contains no data.');
       const bytes = file.data.slice();
       const meta = decodeNDL(bytes);
       await addRecord(bytes, {}, 'NumDash Slot ' + $('usbSlot').value);
