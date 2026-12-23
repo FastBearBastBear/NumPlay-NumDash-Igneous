@@ -68,6 +68,25 @@
     } catch (e) { status('Upload failed: ' + e.message); }
     finally { busy = false; controls(); }
   }
+  async function readCalculatorLevel() {
+    if (!calc || !snapshot || busy) throw new Error('Connect your NumWorks calculator first.');
+    busy = true; controls();
+    try {
+      snapshot = await calc.files();
+      if (!snapshot.files) throw new Error("The calculator's file list could not be read safely.");
+      const slot = Number($('usbSlot').value) || 1;
+      const name = slotName(slot);
+      const saved = S.saves(snapshot.files);
+      const entry = [...saved].find(([fileName]) => fileName.toLowerCase() === name.toLowerCase());
+      if (!entry || !entry[1] || !entry[1].length)
+        throw new Error('Calculator slot ' + slot + ' does not contain a NumDash custom level.');
+      const bytes = entry[1].slice();
+      const meta = decodeNDL(bytes);
+      return {bytes, meta, slot};
+    } finally { busy = false; controls(); }
+  }
+  window.numdashReadCalculatorLevel = readCalculatorLevel;
+
   async function readCalculatorProgress() {
     if (!calc || !snapshot || busy) throw new Error('Connect your NumWorks calculator first.');
     busy = true; controls();
