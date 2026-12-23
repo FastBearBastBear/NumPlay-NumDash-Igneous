@@ -23,7 +23,13 @@ static bool palette_invisible(unsigned type) {
 static bool palette_fake(unsigned type) {
   return type == OT_FAKE_SPIKE || type == OT_FAKE_SPIKE_H || type == OT_FAKE_SPIKE_S;
 }
-static bool palette_deco_block(unsigned type) { return type >= OT_BLACK_T && type <= OT_METAL_SLAB2; }
+/* The More Deco Blocks palette section wraps from CLUB TINY SPIKE back
+   to INV BLOCK. Keep club spikes, fake spikes, and invisible objects visible;
+   every other palette object in that section requires the setting. */
+static bool palette_deco_block(unsigned type) {
+  return !palette_invisible(type) && !palette_fake(type) &&
+         type != OT_CSPIKE && type != OT_CSPIKE_SMALL && type != OT_CSPIKE_TINY;
+}
 static void palette_rebuild(void) {
   unsigned n = 0;
   for (unsigned i = 0; i < EDITOR_TYPES; i++) {
