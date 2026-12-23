@@ -76,8 +76,15 @@
           shown.map(x=>'<li><strong>' + esc(completionRole(completions.findIndex(y=>y.id===x.id)+1)) + ':</strong> ' + esc(x.username) + '</li>').join('') +
           '</ol></div>';
       } else {
-        const best = levelRecords.reduce((m,x)=>Math.max(m,Number(x.percent)||0),0);
-        recordDisplay = '<div class="record-box"><strong>WR: ' + (best ? best + '%' : 'N/A') + '</strong></div>';
+        const bestRecord = levelRecords.reduce((best,x) => {
+          const percent = Number(x.percent) || 0;
+          if (!best || percent > Number(best.percent) ||
+              (percent === Number(best.percent) && String(x.created_at).localeCompare(String(best.created_at)) > 0)) return x;
+          return best;
+        }, null);
+        recordDisplay = '<div class="record-box"><strong>WR: ' +
+          (bestRecord ? Number(bestRecord.percent) + '% by ' + esc(bestRecord.username) : 'N/A') +
+          '</strong></div>';
       }
       const recordForm = session
         ? '<div class="record-form"><input class="field" data-record-username="' + r.id + '" maxlength="32" placeholder="Preferred username"><button class="green" data-record-submit="' + r.id + '">SUBMIT CALCULATOR RESULT</button></div>'
