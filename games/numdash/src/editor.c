@@ -24,8 +24,12 @@ static bool palette_fake(unsigned type) {
   return type == OT_FAKE_SPIKE || type == OT_FAKE_SPIKE_H || type == OT_FAKE_SPIKE_S;
 }
 /* More Deco Blocks contains decorative blocksets and other decoration.
-   The grid deco object is the one exception: it has no hitbox and always
-   remains available immediately after Pit. */
+   Original NumDash objects without hitboxes, plus the coin, are kept available
+   but grouped at the very end of the palette in their original relative order. */
+static bool palette_original_tail_object(unsigned type) {
+  return type <= OT_TOUCH &&
+         (objdefs[type].hit == HIT_NONE || type == OT_COIN);
+}
 static bool palette_original_blockset_decoration(unsigned type) {
   return type >= OT_BLACK_T && type <= OT_METAL_SLAB2;
 }
@@ -38,21 +42,19 @@ static void palette_rebuild(void) {
   unsigned n = 0;
   for (unsigned i = 0; i < EDITOR_TYPES; i++) {
     unsigned type = editor_types[i];
-    if (type == OT_GRID_DECO) continue;
+    if (palette_original_tail_object(type)) continue;
     if (palette_invisible(type) || palette_fake(type)) continue;
     if (!progress.more_deco_blocks && palette_deco_block(type)) continue;
     palette_types[n++] = (uint16_t)type;
-    if (type == OT_PIT) {
-      for (unsigned j = 0; j < EDITOR_TYPES; j++) {
-        if (editor_types[j] == OT_GRID_DECO) {
-          palette_types[n++] = OT_GRID_DECO;
-          break;
-        }
-      }
-    }
   }
-  for (unsigned i = 0; i < EDITOR_TYPES; i++) if (palette_invisible(editor_types[i])) palette_types[n++] = editor_types[i];
-  for (unsigned i = 0; i < EDITOR_TYPES; i++) if (palette_fake(editor_types[i])) palette_types[n++] = editor_types[i];
+  for (unsigned i = 0; i < EDITOR_TYPES; i++)
+    if (palette_invisible(editor_types[i])) palette_types[n++] = editor_types[i];
+  for (unsigned i = 0; i < EDITOR_TYPES; i++)
+    if (palette_fake(editor_types[i])) palette_types[n++] = editor_types[i];
+  /* Keep the original no-hitbox objects and coin as the final group. */
+  for (unsigned i = 0; i < EDITOR_TYPES; i++)
+    if (palette_original_tail_object(editor_types[i]))
+      palette_types[n++] = editor_types[i];
   palette_count = n;
 }
 static int palette_index(unsigned type) {
