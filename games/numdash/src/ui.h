@@ -4,7 +4,7 @@
 #include <stdbool.h>
 
 /* Widgets in the style of Geometry Dash's menus. */
-enum { BTN_GREEN, BTN_CYAN, BTN_PINK, BTN_GRAY };
+enum { BTN_GREEN, BTN_CYAN, BTN_PINK, BTN_GRAY, BTN_RED, BTN_PURPLE };
 #define GOLD_TOP rgb(255, 255, 140)
 #define GOLD_BOTTOM rgb(255, 170, 0)
 
