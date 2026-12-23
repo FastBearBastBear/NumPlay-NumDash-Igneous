@@ -49,7 +49,7 @@
     currentRows = result.data || [];
     $('cloudLevels').innerHTML = currentRows.length ? currentRows.map(r => {
       const rating = r.official_stars
-        ? '<span class="gold">' + '★'.repeat(r.official_stars) + '</span> OFFICIAL'
+        ? '<span class="gold">★ ' + r.official_stars + '</span> OFFICIAL'
         : r.requested_stars
           ? '<span class="silver">' + '★'.repeat(r.requested_stars) + '</span> REQUESTED'
           : 'UNRATED';
@@ -122,7 +122,7 @@
     $('ratingLevels').innerHTML = published.error
       ? '<div class="empty">Could not load ratings: ' + esc(published.error.message) + '</div>'
       : (published.data || []).length
-        ? published.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'NONE') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">' + '★'.repeat(r.official_stars) + '</span> ' + r.official_stars : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button></div></article>').join('')
+        ? published.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'NONE') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button></div></article>').join('')
         : '<div class="empty">NO PUBLISHED LEVELS TO RATE YET.</div>';
     document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
     document.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => review(b.dataset.reject, 'rejected'));
@@ -138,10 +138,10 @@
     await refreshModeration();
   }
   async function rate(id) {
-    const value = prompt('Official star rating (1–10). Enter 0 to clear:', '');
+    const value = prompt('Official star rating (1–255). Enter 0 to clear:', '');
     if (value === null) return;
     const n = Number(value);
-    if (!Number.isInteger(n) || n < 0 || n > 10) { alert('Enter a whole number from 0 to 10.'); return; }
+    if (!Number.isInteger(n) || n < 0 || n > 255) { alert('Enter a whole number from 0 to 255.'); return; }
     const {error} = await client.rpc('admin_set_level_rating', {p_level_id:id, p_official_stars:n === 0 ? null : n});
     if (error) { alert(error.message); return; }
     await refreshModeration();
