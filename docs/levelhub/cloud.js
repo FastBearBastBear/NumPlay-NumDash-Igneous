@@ -215,7 +215,7 @@
     // with a short loader collapses content above the viewport and causes jumps.
     if(!cloudHost.children.length) cloudHost.innerHTML='<div class="empty">LOADING COMMUNITY LEVELS…</div>';
     const result = await client.from('levels')
-      .select('id,owner_id,name,creator_name,description,file_format,requested_stars,official_stars,difficulty_override,storage_path,created_at')
+      .select('id,owner_id,name,creator_name,description,file_format,requested_stars,official_stars,difficulty_override,storage_path,version,created_at')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
     if (result.error) {
       if(!currentRows.length) cloudHost.innerHTML='<div class="empty">Could not load levels: '+esc(result.error.message)+'</div>';
@@ -264,11 +264,18 @@
           (bestRecord ? Number(bestRecord.percent) + '% by ' + esc(bestRecord.username) : 'N/A') +
           '</strong></div>';
       }
+      const localVersion = window.numdashGetCloudVersion ? window.numdashGetCloudVersion(r.id) : null;
+      const hasUpdate = localVersion !== null && localVersion < (Number(r.version) || 1);
+      const downloadButton = hasUpdate
+        ? '<button class="purple" data-download="' + r.id + '" data-update="1">UPDATE</button>'
+        : localVersion !== null
+          ? '<button class="green" disabled>IN LIBRARY</button>'
+          : '<button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button>';
       const recordForm = session
         ? '<div class="record-form"><input class="field" data-record-username="' + r.id + '" maxlength="32" placeholder="Preferred username"><button class="green" data-record-submit="' + r.id + '">SUBMIT CALCULATOR RESULT</button></div>'
         : '<p class="record-meta">Sign in to submit a World Record or completion from your calculator.</p>';
       return '<article class="clouditem" data-admin-level="' + r.id + '" style="cursor:pointer">' + difficulty + '<h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p>' +
-        recordDisplay + recordForm + '<div class="actions"><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button>' +
+        recordDisplay + recordForm + '<div class="actions">' + downloadButton +
         (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') +
         (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button><button class="purple" data-admin-add-record="' + r.id + '">ADMIN ADD RECORD</button>' : '') +
         '</div></article>';
@@ -279,7 +286,7 @@
       if (event.target.closest('button,input,a')) return;
       if (window.numdashIsLevelHubAdmin) window.numdashAdminSelectLevel(card.dataset.adminLevel);
     });
-    document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
+    document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download, b.dataset.update === '1'));
     document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
     document.querySelectorAll('[data-record-submit]').forEach(b => b.onclick = () => submitCalculatorRecord(b.dataset.recordSubmit));
@@ -300,13 +307,18 @@
       .eq('owner_id', session.user.id).order('created_at', {ascending:false}).limit(100);
     if (result.error) { panel.classList.remove('hidden'); $('mySubmissionRows').innerHTML = '<div class="empty">Could not load your submissions: ' + esc(result.error.message) + '</div>'; return; }
     const rows = result.data || [];
+    const updatesResult = rows.length ? await client.from('level_updates').select('id,level_id,status,rejection_reason,created_at').in('level_id',rows.map(x=>x.id)).order('created_at',{ascending:false}) : {data:[],error:null};
+    const updatesByLevel = new Map();
+    (updatesResult.data||[]).forEach(x=>{if(!updatesByLevel.has(x.level_id))updatesByLevel.set(x.level_id,[]);updatesByLevel.get(x.level_id).push(x)});
     panel.classList.toggle('hidden', !rows.length);
-    $('mySubmissionRows').innerHTML = rows.length ? rows.map(r =>
-      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p>' +
+    $('mySubmissionRows').innerHTML = rows.length ? rows.map(r => {
+      const updates=updatesByLevel.get(r.id)||[];
+      const updateStatus=updates.map(x=>'<p>UPDATE · '+esc(String(x.status||'').toUpperCase())+(x.rejection_reason?' · '+esc(x.rejection_reason):'')+'</p>').join('');
+      return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p>' + updateStatus +
       (r.rejection_reason ? '<p>' + esc(r.rejection_reason) + '</p>' : '') +
-      (r.status === 'published' ? '<button class="blue" data-my-edit-description="' + r.id + '">EDIT ONLINE DESCRIPTION</button>' : '') +
-      '<button class="red" data-my-delete="' + r.id + '">DELETE MY LEVEL</button></article>'
-    ).join('') : '';
+      (r.status === 'published' ? '<button class="blue" data-my-edit-description="' + r.id + '">EDIT ONLINE DESCRIPTION</button><p class="record-meta">To submit an update, select this level's downloaded copy in My Browser Library and choose SUBMIT SELECTED LEVEL.</p>' : '') +
+      '<button class="red" data-my-delete="' + r.id + '">DELETE MY LEVEL</button></article>';
+    }).join('') : '';
     document.querySelectorAll('[data-my-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.myDelete));
     document.querySelectorAll('[data-my-edit-description]').forEach(b => b.onclick = () => editOnlineDescription(b.dataset.myEditDescription));
   }
@@ -486,7 +498,7 @@
     status('Deleted "' + target.name + '" from the server.');
     await refresh();
   }
-  async function download(id) {
+  async function download(id, isUpdate = false) {
     const row = currentRows.find(r => r.id === id);
     if (!row) return;
     try {
@@ -498,15 +510,32 @@
       if (!window.numdashAddCloudLevel) throw new Error('The browser level library is not ready. Refresh the page and try again.');
       await window.numdashAddCloudLevel(bytes, {
         name: row.name, creator: row.creator_name || '', description: row.description || '',
-        requestedStars: Number(row.requested_stars) || 0, officialStars: Number(row.official_stars) || 0, difficultyOverride: row.difficulty_override || '', cloudLevelId: row.id
+        requestedStars: Number(row.requested_stars) || 0, officialStars: Number(row.official_stars) || 0, difficultyOverride: row.difficulty_override || '', cloudLevelId: row.id, cloudVersion: Number(row.version) || 1
       });
-      status('Added “' + row.name + '” to My Browser Library. Select a calculator slot and choose DOWNLOAD TO CALCULATOR to transfer it.');
+      status((isUpdate ? 'Updated “' : 'Added “') + row.name + '” in My Browser Library. Select a calculator slot and choose DOWNLOAD TO CALCULATOR to transfer it.');
     } catch (e) { alert('Could not add community level: ' + (e.message || String(e))); }
   }
   function safeName(s) { return String(s || 'level').replace(/[^a-z0-9-_]+/gi, '_').slice(0, 48) || 'level'; }
-  function openPublishForm() {
+  let publishingUpdateLevelId = null;
+  async function openPublishForm() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level and sign in first.'); return; }
+    publishingUpdateLevelId = null;
+    if (r.cloudLevelId) {
+      const owned = await client.from('levels').select('id,owner_id,status').eq('id',r.cloudLevelId).eq('owner_id',session.user.id).eq('status','published').maybeSingle();
+      if (owned.data) publishingUpdateLevelId = owned.data.id;
+    }
+    const updateMode = !!publishingUpdateLevelId;
+    $('publishForm').querySelector('h3').textContent = updateMode ? 'SUBMIT LEVEL UPDATE' : 'REVIEW PUBLISH DETAILS';
+    $('confirmPublish').textContent = updateMode ? 'SUBMIT UPDATE FOR APPROVAL' : 'SUBMIT FOR MODERATION';
+    ['publishName','publishCreator','publishDescription'].forEach(id => {
+      const field = $(id); field.disabled = updateMode;
+      if (field.previousElementSibling) field.previousElementSibling.classList.toggle('hidden', updateMode);
+      field.classList.toggle('hidden', updateMode);
+    });
+    $('publishForm').querySelector('p').textContent = updateMode
+      ? 'This submits a new file version for the published level. The current public version stays available until an administrator approves the update.'
+      : 'These names are shown publicly on the community level page. Your signed-in account remains the private uploader/owner.';
     $('publishName').value = String(r.name || '').trim();
     $('publishCreator').value = String(r.creator || '').trim();
     $('publishDescription').value = String(r.description || '').trim();
@@ -515,9 +544,36 @@
     $('publishName').focus();
   }
 
+  async function submitLevelUpdate(r) {
+    if (!publishingUpdateLevelId || !r || r.cloudLevelId !== publishingUpdateLevelId) {
+      alert('Select the downloaded copy of your own published level before submitting an update.'); return;
+    }
+    if (!confirm('Submit a new version of this level for administrator approval? The current published version will remain live until approval.')) return;
+    const id = crypto.randomUUID();
+    const path = session.user.id + '/' + id + '.ndl';
+    const format = new TextDecoder().decode(r.bytes.slice(0,4));
+    $('confirmPublish').disabled = true;
+    $('publishStatus').textContent = 'Uploading update…';
+    try {
+      const upload = await client.storage.from('levels').upload(path, r.bytes, {contentType:'application/octet-stream',upsert:false});
+      if (upload.error) throw upload.error;
+      const insert = await client.from('level_updates').insert({level_id:publishingUpdateLevelId,owner_id:session.user.id,storage_path:path,file_format:format,file_size_bytes:r.bytes.length});
+      if (insert.error) { await client.storage.from('levels').remove([path]); throw insert.error; }
+      $('publishForm').classList.add('hidden');
+      $('publishStatus').textContent = 'Update submitted. The existing published version remains live until an administrator approves this update.';
+      status('Level update submitted for administrator approval.');
+      publishingUpdateLevelId = null;
+      await refresh();
+    } catch(e) {
+      const message = e && e.code === '23505' ? 'An update for this level is already awaiting administrator approval.' : (e.message || String(e));
+      $('publishStatus').textContent = message;
+      alert('Could not submit level update: ' + message);
+    } finally { $('confirmPublish').disabled = false; }
+  }
   async function submit() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level first.'); return; }
+    if (publishingUpdateLevelId) { await submitLevelUpdate(r); return; }
     const name = $('publishName').value.trim();
     const creator = $('publishCreator').value.trim();
     if (!name) { alert('Enter a level name before submitting.'); $('publishName').focus(); return; }
@@ -579,6 +635,7 @@
   }
   let moderationPendingLevels = [];
   let moderationPendingRecords = [];
+  let moderationPendingUpdates = [];
   let moderationAllLevels = [];
   function moderationQuery(id) { return ($(id).value || '').trim().toLocaleLowerCase(); }
   function renderPendingLevels() {
@@ -591,6 +648,15 @@
     $('pendingLevels').querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>review(b.dataset.publish,'published'));
     $('pendingLevels').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>review(b.dataset.reject,'rejected'));
     $('pendingLevels').querySelectorAll('[data-cloud-delete]').forEach(b=>b.onclick=()=>deleteServerLevel(b.dataset.cloudDelete));
+  }
+  function renderPendingUpdates() {
+    const q = moderationQuery('pendingUpdatesSearch');
+    const rows = moderationPendingUpdates.filter(x => !q || [x.level_name,x.creator_name,x.owner_id,x.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
+    $('pendingUpdates').innerHTML = rows.length ? rows.map(x =>
+      '<article class="clouditem"><h3>'+esc(x.level_name || 'Published level')+'</h3><p>BY '+esc(x.creator_name || 'UNKNOWN')+' · UPDATE SUBMITTED '+esc(new Date(x.created_at).toLocaleString())+' · '+Number(x.file_size_bytes)+' BYTES</p><div class="actions"><button class="green" data-update-approve="'+x.id+'">APPROVE UPDATE</button><button class="red" data-update-reject="'+x.id+'">REJECT UPDATE</button></div></article>'
+    ).join('') : '<div class="empty">NO PENDING LEVEL UPDATES.</div>';
+    $('pendingUpdates').querySelectorAll('[data-update-approve]').forEach(b=>b.onclick=()=>reviewLevelUpdate(b.dataset.updateApprove,'approved'));
+    $('pendingUpdates').querySelectorAll('[data-update-reject]').forEach(b=>b.onclick=()=>reviewLevelUpdate(b.dataset.updateReject,'rejected'));
   }
   function renderPendingRecords() {
     const q=moderationQuery('pendingRecordsSearch');
@@ -623,6 +689,17 @@
     moderationPendingLevels = result.data || [];
     $('moderationPanel').classList.toggle('hidden', moderationPendingLevels.length === 0);
     renderPendingLevels();
+    const updateResult = await client.from('level_updates').select('id,level_id,owner_id,file_format,file_size_bytes,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(200);
+    if (updateResult.error) {
+      moderationPendingUpdates = [];
+      $('pendingUpdates').innerHTML = '<div class="empty">Could not load pending level updates: '+esc(updateResult.error.message)+'</div>';
+    } else {
+      const ids = [...new Set((updateResult.data||[]).map(x=>x.level_id))];
+      const parents = ids.length ? await client.from('levels').select('id,name,creator_name').in('id',ids) : {data:[],error:null};
+      const parentMap = new Map((parents.data||[]).map(x=>[x.id,x]));
+      moderationPendingUpdates = (updateResult.data||[]).map(x=>({...x,level_name:parentMap.get(x.level_id)?.name,creator_name:parentMap.get(x.level_id)?.creator_name}));
+      renderPendingUpdates();
+    }
     const pendingRecords=await client.from('level_records').select('id,level_id,username,percent,created_at')
       .eq('status','pending').order('created_at',{ascending:true}).limit(200);
     if(pendingRecords.error) {
@@ -644,6 +721,7 @@
     }
     $('moderationPanel').classList.toggle('hidden',
       moderationPendingLevels.length===0 &&
+      moderationPendingUpdates.length===0 &&
       !(pendingRecords.data||[]).length &&
       !allLevels.error && !(allLevels.data||[]).length);
     const published = await client.from('levels')
@@ -663,6 +741,19 @@
     adminDeskApproved = approved.data || [];
     if (approved.error) $('adminRecordLevels').innerHTML = '<div class="empty">Could not load approved records: ' + esc(approved.error.message) + '</div>';
     renderSelectedAdminLevel();
+  }
+  async function reviewLevelUpdate(id, nextStatus) {
+    const reason = nextStatus === 'rejected' ? prompt('Optional reason for rejecting this update:') : '';
+    if (reason === null) return;
+    const result = await client.rpc('admin_review_level_update',{p_update_id:id,p_status:nextStatus,p_rejection_reason:reason||''});
+    if (result.error) { alert('Could not review level update: '+result.error.message); return; }
+    const oldPath = typeof result.data === 'string' ? result.data : '';
+    if (nextStatus === 'approved' && oldPath) {
+      const removed = await client.storage.from('levels').remove([oldPath]);
+      if (removed.error) console.warn('Approved update, but the superseded file could not be removed:',removed.error.message);
+    }
+    await refresh();
+    alert(nextStatus === 'approved' ? 'Level update approved. The newest version is now published.' : 'Level update rejected. The existing published version remains unchanged.');
   }
   async function review(id, nextStatus) {
     const reason = nextStatus === 'rejected' ? prompt('Optional rejection reason:') : '';
