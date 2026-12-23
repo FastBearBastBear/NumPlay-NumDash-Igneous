@@ -31,6 +31,38 @@
   $('adminDeskLevel').addEventListener('change', renderSelectedAdminLevel);
 
   function status(message) { $('accountStatus').textContent = message; }
+  async function refreshNotifications() {
+    const panel = $('accountInbox');
+    if (!session) { panel.classList.add('hidden'); return; }
+    panel.classList.remove('hidden');
+    const result = await client.from('account_notifications')
+      .select('id,event_type,title,body,created_at,read_at')
+      .order('created_at',{ascending:false}).limit(100);
+    if (result.error) {
+      $('notificationRows').innerHTML = '<div class="empty">Could not load your inbox: '+esc(result.error.message)+'</div>';
+      $('notificationUnread').textContent = '';
+      return;
+    }
+    const rows = result.data || [];
+    const unread = rows.filter(x=>!x.read_at).length;
+    $('notificationUnread').textContent = unread ? '('+unread+' UNREAD)' : '(0 UNREAD)';
+    $('markAllNotificationsRead').disabled = unread === 0;
+    $('notificationRows').innerHTML = rows.length ? rows.map(x =>
+      '<article class="clouditem" style="'+(x.read_at?'opacity:.68;':'border-color:#ffe45e;')+'"><div class="cloudbar" style="justify-content:space-between"><strong>'+esc(x.title)+'</strong><span class="calclist-meta">'+(x.read_at?'READ':'UNREAD')+'</span></div><p>'+esc(x.body)+'</p><div class="cloudbar" style="justify-content:space-between"><span class="calclist-meta">'+esc(new Date(x.created_at).toLocaleString())+'</span>'+(x.read_at?'':'<button class="blue" data-notification-read="'+x.id+'">MARK AS READ</button>')+'</div></article>'
+    ).join('') : '<div class="empty">YOUR INBOX IS EMPTY. New account notifications will appear here.</div>';
+    document.querySelectorAll('[data-notification-read]').forEach(b=>b.onclick=()=>markNotificationRead(b.dataset.notificationRead));
+  }
+  async function markNotificationRead(id) {
+    const result=await client.from('account_notifications').update({read_at:new Date().toISOString()}).eq('id',id).is('read_at',null);
+    if(result.error){alert('Could not mark notification as read: '+result.error.message);return;}
+    await refreshNotifications();
+  }
+  async function markAllNotificationsRead() {
+    const result=await client.from('account_notifications').update({read_at:new Date().toISOString()}).is('read_at',null);
+    if(result.error){alert('Could not mark notifications as read: '+result.error.message);return;}
+    await refreshNotifications();
+  }
+  $('markAllNotificationsRead').onclick=markAllNotificationsRead;
   function configured() {
     const c = window.NUMDASH_SUPABASE;
     return !!(c && c.url && c.publishableKey && window.supabase && window.supabase.createClient);
@@ -125,6 +157,7 @@
     document.querySelectorAll('[data-record-sort]').forEach(b => b.onclick = () => { recordSortNewestFirst[b.dataset.recordSort]=!recordSortNewestFirst[b.dataset.recordSort]; refresh(); });
     document.querySelectorAll('[data-admin-add-record]').forEach(b => b.onclick = () => adminAddLevelRecord(b.dataset.adminAddRecord));
     if (session) { await refreshMySubmissions(); await refreshMyRecordSubmissions(); await refreshMyCompletionHistory(); } else { $('mySubmissions').classList.add('hidden'); $('myRecordSubmissions').classList.add('hidden'); $('myCompletionHistory').classList.add('hidden'); }
+    await refreshNotifications();
     if (session) await refreshModeration();
     else {
       $('moderationPanel').classList.add('hidden');
