@@ -95,6 +95,8 @@
     } catch (e) { alert('Submission failed: ' + e.message); }
   }
   async function refreshModeration() {
+    const adminCheck = await client.rpc('is_levelhub_admin');
+    if (adminCheck.error || adminCheck.data !== true) { $('moderationPanel').classList.add('hidden'); return; }
     const result = await client.from('levels')
       .select('id,name,creator_name,requested_stars')
       .eq('status', 'pending').order('created_at', {ascending:true}).limit(100);
