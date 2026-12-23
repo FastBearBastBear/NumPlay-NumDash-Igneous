@@ -131,7 +131,7 @@ static void main_draw(void) {
 
 /* ------------------------------------------------------------ popups */
 
-static const char *const option_names[10] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI"), T("EDITOR SCROLL RESET"), T("FLASH NOCLIP"), T("MORE DECO BLOCKS")};
+static const char *const option_names[11] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI"), T("EDITOR SCROLL RESET"), T("FLASH NOCLIP"), T("MORE DECO BLOCKS"), T("FAST RESET")};
 static const uint8_t option_bits[7] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE, OPT_CHERRI};
 
 static void popup_tick(void) {
@@ -141,7 +141,7 @@ static void popup_tick(void) {
     return;
   }
   if (popup == POP_SETTINGS) {
-    int count = progress.cherri_unlocked ? 10 : 9;
+    int count = progress.cherri_unlocked ? 11 : 10;
     if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, count);
     if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, count);
     if (app_accept() || app_hit(K_LEFT | K_RIGHT)) {
@@ -149,6 +149,7 @@ static void popup_tick(void) {
       if (opt == 7) progress.editor_scroll_reset = !progress.editor_scroll_reset;
       else if (opt == 8) progress.flash_noclip = !progress.flash_noclip;
       else if (opt == 9) progress.more_deco_blocks = !progress.more_deco_blocks;
+      else if (opt == 10) progress.fast_reset = !progress.fast_reset;
       else progress.options ^= option_bits[opt];
     }
   } else if (popup == POP_HELP) {
@@ -177,11 +178,11 @@ static void popup_draw(void) {
   if (s < 0.85f) return;
   if (popup == POP_SETTINGS) {
     ui_title(FONT_BIG, 160, 44, T("SETTINGS"));
-    int count = progress.cherri_unlocked ? 10 : 9;
+    int count = progress.cherri_unlocked ? 11 : 10;
     for (int i = 0; i < count; i++) {
       int opt = i < 6 ? i : i + (progress.cherri_unlocked ? 0 : 1);
-      int y = 54 + i * (progress.cherri_unlocked ? 14 : 16);
-      bool on = opt == 7 ? progress.editor_scroll_reset : opt == 8 ? progress.flash_noclip : opt == 9 ? progress.more_deco_blocks : (progress.options & option_bits[opt]) != 0, focus = popup_sel == i;
+      int y = 54 + i * (progress.cherri_unlocked ? 12 : 14);
+      bool on = opt == 7 ? progress.editor_scroll_reset : opt == 8 ? progress.flash_noclip : opt == 9 ? progress.more_deco_blocks : opt == 10 ? progress.fast_reset : (progress.options & option_bits[opt]) != 0, focus = popup_sel == i;
       ui_checkbox(92, y, on, focus ? 1.15f + 0.03f * sinf(app.t * 6) : 1.0f);
       gfx_text(FONT_SMALL, 108, y + 4, option_names[opt], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
     }
