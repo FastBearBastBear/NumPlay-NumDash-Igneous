@@ -1152,8 +1152,16 @@ void creator_tick(void) {
   if (keys_tick()) return;
   if (app_hit(K_BACK)) { app_go(SCR_MENU); return; }
 
-  /* At the top navigation row, LEFT/RIGHT focuses the page arrows. */
+  /* At the top navigation row, the available arrow also responds to its direction key. */
   if (app.row < 0) {
+    if (!app.creator_page && app_hit(K_RIGHT)) {
+      creator_change_page(1);
+      return;
+    }
+    if (app.creator_page && app_hit(K_LEFT)) {
+      creator_change_page(0);
+      return;
+    }
     if (app_hit(K_DOWN)) { app.row = 0; app.sel = 0; }
     else if (app_hit(K_UP)) { app.row = 7; app.sel = 1; }
     else if (app_hit(K_LEFT | K_RIGHT)) app.sel = app.creator_page ? 2 : 3;
