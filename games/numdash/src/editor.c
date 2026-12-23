@@ -1156,8 +1156,7 @@ void creator_tick(void) {
   if (app.row < 0) {
     if (app_hit(K_DOWN)) { app.row = 0; app.sel = 0; }
     else if (app_hit(K_UP)) { app.row = 7; app.sel = 1; }
-    else if (app_hit(K_LEFT)) app.sel = 2;
-    else if (app_hit(K_RIGHT)) app.sel = 3;
+    else if (app_hit(K_LEFT | K_RIGHT)) app.sel = app.creator_page ? 2 : 3;
     if (app_accept()) {
       if (app.sel == 2) creator_change_page(0);
       else if (app.sel == 3) creator_change_page(1);
@@ -1178,19 +1177,19 @@ void creator_tick(void) {
     if (vertical == 7) {
       /* The bottom entry in each column leads to its matching page arrow. */
       app.row = -1;
-      app.sel = column == 0 ? 2 : 3;
+      app.sel = app.creator_page ? 2 : 3;
       return;
     }
     vertical++;
   }
   if (app_hit(K_LEFT) && column == 0) {
     app.row = -1;
-    app.sel = 2;
+    app.sel = app.creator_page ? 2 : 3;
     return;
   }
   if (app_hit(K_RIGHT) && column == 1) {
     app.row = -1;
-    app.sel = 3;
+    app.sel = app.creator_page ? 2 : 3;
     return;
   }
   if (app_hit(K_LEFT | K_RIGHT)) column ^= 1;
@@ -1272,14 +1271,17 @@ void creator_draw(void) {
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
   gfx_vgrad(10, 217, 300, 14, rgb(190, 242, 72), rgb(80, 150, 30));
   gfx_text_center(FONT_SMALL, 160, 229, T("ARROWS: MOVE    OK: SELECT"), 0xffff, 0xffff, 256);
-  color_t left_col = app.row < 0 && app.sel == 2 ? rgb(255, 255, 0) : 0xffff;
-  color_t right_col = app.row < 0 && app.sel == 3 ? rgb(255, 255, 0) : 0xffff;
-  if (app.row < 0 && app.sel == 2) gfx_disc(22 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
-  if (app.row < 0 && app.sel == 3) gfx_disc(298 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
-  gfx_sprite_ex(SPR_NAV_ARROW, 22 * 16, 226 * 16, 0,
-                 app.row < 0 && app.sel == 2 ? 248 : 220, XF_FLIPX, left_col, 256, BLEND_NORMAL);
-  gfx_sprite_ex(SPR_NAV_ARROW, 298 * 16, 226 * 16, 0,
-                 app.row < 0 && app.sel == 3 ? 248 : 220, 0, right_col, 256, BLEND_NORMAL);
+  if (app.creator_page) {
+    color_t left_col = app.row < 0 && app.sel == 2 ? rgb(255, 255, 0) : 0xffff;
+    if (app.row < 0 && app.sel == 2) gfx_disc(22 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
+    gfx_sprite_ex(SPR_NAV_ARROW, 22 * 16, 226 * 16, 0,
+                   app.row < 0 && app.sel == 2 ? 248 : 220, XF_FLIPX, left_col, 256, BLEND_NORMAL);
+  } else {
+    color_t right_col = app.row < 0 && app.sel == 3 ? rgb(255, 255, 0) : 0xffff;
+    if (app.row < 0 && app.sel == 3) gfx_disc(298 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
+    gfx_sprite_ex(SPR_NAV_ARROW, 298 * 16, 226 * 16, 0,
+                   app.row < 0 && app.sel == 3 ? 248 : 220, 0, right_col, 256, BLEND_NORMAL);
+  }
   ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 && app.sel < 2 ? BTN_GREEN : BTN_GRAY,
                  app.row < 0 && app.sel < 2 ? 1.16f : 1);
   if (keys_open) keys_draw();
