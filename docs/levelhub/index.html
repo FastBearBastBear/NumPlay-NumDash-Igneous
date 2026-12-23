@@ -357,7 +357,8 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
         heading.appendChild(toggle);
       }
       const collapsed=section.classList.contains('section-collapsed');
-      toggle.textContent=collapsed?'▸':'▾';
+      const arrowText=collapsed?'▸':'▾';
+      if(toggle.textContent!==arrowText)toggle.textContent=arrowText;
       toggle.setAttribute('aria-expanded',String(!collapsed));
       toggle.setAttribute('aria-label',collapsed?'Open section':'Collapse section');
       toggle.title=collapsed?'Open section':'Collapse section';
