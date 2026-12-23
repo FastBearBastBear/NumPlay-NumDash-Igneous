@@ -82,6 +82,23 @@
   async function submit() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level first.'); return; }
+    const reservedNames = ['realfeaturedGuy', 'theredcherri', 'kivulitlk'];
+    const creator = String(r.creator || '').trim();
+    if (reservedNames.includes(creator.toLowerCase())) {
+      const adminCheck = await client.rpc('is_levelhub_admin');
+      if (adminCheck.error) {
+        const message = 'Could not verify administrator permissions. Please refresh the page and try again.';
+        status('Upload blocked: ' + message);
+        alert(message);
+        return;
+      }
+      if (adminCheck.data !== true) {
+        const message = 'The creator name "' + creator + '" is reserved for Level Hub administrators. Please use your own creator name.';
+        status('Upload blocked: ' + message);
+        alert(message);
+        return;
+      }
+    }
     if (!confirm('Submit "' + r.name + '" for community moderation?')) return;
     const id = crypto.randomUUID();
     const path = session.user.id + '/' + id + '.ndl';
@@ -90,7 +107,7 @@
       const upload = await client.storage.from('levels').upload(path, r.bytes, {contentType:'application/octet-stream', upsert:false});
       if (upload.error) throw upload.error;
       const insert = await client.from('levels').insert({
-        owner_id: session.user.id, name: r.name, creator_name: r.creator || '',
+        owner_id: session.user.id, name: r.name, creator_name: creator,
         description: r.description || '', storage_path: path, file_format: format,
         file_size_bytes: r.bytes.length, requested_stars: Number(r.requested) || 0
       });
@@ -100,7 +117,16 @@
       }
       status('Submission received. It will appear in the community after approval.');
       await refreshModeration();
-    } catch (e) { alert('Submission failed: ' + e.message); }
+    } catch (e) {
+      let message = e && e.message ? e.message : String(e);
+      if (e && e.code === '23505') {
+        message = 'An identical level file has already been submitted. The duplicate upload was discarded.';
+      } else if (e && e.code === '23514' && /reserved/i.test(message)) {
+        message = 'That creator name is reserved for Level Hub administrators. The upload was blocked.';
+      }
+      status('Upload blocked: ' + message);
+      alert('Submission failed: ' + message);
+    }
   }
   async function refreshModeration() {
     const adminCheck = await client.rpc('is_levelhub_admin');
