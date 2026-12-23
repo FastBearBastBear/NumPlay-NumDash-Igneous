@@ -245,12 +245,6 @@ static void cherri_sequence_input(uint32_t key) {
   if (cherri_sequence_count == cherri_sequence_lengths[cherri_sequence_run]) {
     cherri_sequence_run++;
     cherri_sequence_count = 1;
-    if (cherri_sequence_run == 8 && cherri_sequence_count == cherri_sequence_lengths[8]) {
-      progress.cherri_unlocked = true;
-      cherri_sequence_armed = false;
-      app_save_progress();
-      app_notice(T("CHERRI UNLOCKED!"));
-    }
   } else {
     cherri_sequence_run = 0;
     cherri_sequence_count = key == K_RIGHT ? 1 : 0;
