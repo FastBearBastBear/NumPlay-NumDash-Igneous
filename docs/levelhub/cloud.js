@@ -116,6 +116,14 @@
     $('pendingLevels').innerHTML = rows.length ? rows.map(r =>
       '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'NONE') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button></div></article>'
     ).join('') : '<div class="empty">MODERATION QUEUE IS EMPTY.</div>';
+    const published = await client.from('levels')
+      .select('id,name,requested_stars,official_stars')
+      .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
+    $('ratingLevels').innerHTML = published.error
+      ? '<div class="empty">Could not load ratings: ' + esc(published.error.message) + '</div>'
+      : (published.data || []).length
+        ? published.data.map(r => '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'NONE') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">' + '★'.repeat(r.official_stars) + '</span> ' + r.official_stars : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button></div></article>').join('')
+        : '<div class="empty">NO PUBLISHED LEVELS TO RATE YET.</div>';
     document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
     document.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => review(b.dataset.reject, 'rejected'));
     document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
