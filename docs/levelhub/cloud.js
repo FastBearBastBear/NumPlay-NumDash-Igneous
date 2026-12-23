@@ -633,11 +633,21 @@
   async function rate(id) {
     const value = prompt('Official star rating (1–255). Enter 0 to clear:', '');
     if (value === null) return;
-    const n = Number(value);
-    if (!Number.isInteger(n) || n < 0 || n > 255) { alert('Enter a whole number from 0 to 255.'); return; }
-    const {error} = await client.rpc('admin_set_level_rating', {p_level_id:id, p_official_stars:n === 0 ? null : n});
-    if (error) { alert(error.message); return; }
-    await refreshModeration();
+    const input = value.trim();
+    if (!/^\\d+$/.test(input)) { alert('Enter a whole number from 0 to 255.'); return; }
+    const n = Number(input);
+    if (!Number.isSafeInteger(n) || n < 0 || n > 255) { alert('Enter a whole number from 0 to 255.'); return; }
+    try {
+      const {error} = await client.rpc('admin_set_level_rating', {
+        p_level_id: id,
+        p_official_stars: n === 0 ? null : n
+      });
+      if (error) throw error;
+      await refreshModeration();
+      alert(n === 0 ? 'Official rating cleared.' : 'Official rating set to ' + n + ' star(s).');
+    } catch (error) {
+      alert('Could not set the official rating: ' + (error && error.message ? error.message : String(error)));
+    }
   }
 
 
