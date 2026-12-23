@@ -131,7 +131,7 @@
       const saved = S.saves(snapshot.files);
       const currentExtra = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.ndc');
       const currentProgress = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.nds');
-      const trustedStars = record.cloudOfficial ? Math.max(0,Math.min(20,Number(record.cloudOfficialStars)||0)) : 0;
+      const trustedStars = record.cloudOfficial ? Math.max(0,Math.min(255,Number(record.cloudOfficialStars)||0)) : 0;
       const extra = officialSave(currentExtra ? currentExtra[1] : null, currentProgress ? currentProgress[1] : null, slot-1, trustedStars);
       const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: [
         { name, data: record.bytes }, { name: 'numdash.ndc', data: extra }
