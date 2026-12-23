@@ -571,7 +571,7 @@ static void end_draw(void) {
   if (stars_new) {
     float t = end_t - 0.6f - 0.35f * (float)__builtin_popcount(coins_new);
     if (t > 0) {
-      gfx_sprite(SPR_STAR_BIG, 262, (int)(y - 24), 0, stars_new_gold ? rgb(255, 220, 40) : rgb(190, 195, 205),
+      gfx_sprite(stars_new_gold ? SPR_STAR_BIG_GOLD : SPR_STAR_BIG, 262, (int)(y - 24), 0, 0xffff,
                  (unsigned)fminf(256, t / 0.1f * 256), BLEND_NORMAL);
       char sb[8] = "+";
       gfx_format_uint(sb + 1, app.L.stars);
