@@ -6,6 +6,7 @@
   let client = null;
   let session = null;
   let currentRows = [];
+  const recordSortNewestFirst = Object.create(null);
 
   function status(message) { $('accountStatus').textContent = message; }
   function configured() {
@@ -47,6 +48,10 @@
     currentRows = result.data || [];
     const adminResult = session ? await client.rpc('is_levelhub_admin') : {data:false,error:null};
     const isAdmin = !!(adminResult && !adminResult.error && adminResult.data === true);
+    const recordsResult = currentRows.length
+      ? await client.from('level_records').select('id,level_id,username,percent,status,display_order,created_at').in('level_id',currentRows.map(r=>r.id)).eq('status','approved')
+      : {data:[],error:null};
+    const approvedRecords = recordsResult.data || [];
     await loadAllCalclists();
     $('cloudLevels').innerHTML = currentRows.length ? currentRows.map(r => {
       const rating = r.official_stars
@@ -58,13 +63,39 @@
         ? window.numdashDifficultyHtml(r.official_stars || r.requested_stars, r.official_stars ? 'gold' : 'silver', r.difficulty_override)
         : '';
       const canDelete = !!session && (r.owner_id === session.user.id || isAdmin);
-      return '<article class="clouditem">' + difficulty + '<h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><div class="actions"><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button>' + (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') + (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button>' : '') + '</div></article>';
+      const levelRecords = approvedRecords.filter(x=>x.level_id===r.id);
+      const completions = levelRecords.filter(x=>Number(x.percent)===100).sort((a,b)=>
+        (Number(a.display_order)||999999)-(Number(b.display_order)||999999) || String(a.created_at).localeCompare(String(b.created_at)));
+      let recordDisplay = '';
+      if(recordsResult.error) {
+        recordDisplay = '<div class="record-box">WORLD RECORD DATA COULD NOT BE LOADED.</div>';
+      } else if(completions.length) {
+        const shown = recordSortNewestFirst[r.id] ? [...completions].reverse() : completions;
+        recordDisplay = '<div class="record-box"><strong>COMPLETIONS</strong> <button class="sort-arrow" data-record-sort="' + r.id + '">' +
+          (recordSortNewestFirst[r.id] ? '↑ NEWEST FIRST' : '↓ OLDEST FIRST') + '</button><ol class="record-list">' +
+          shown.map(x=>'<li><strong>' + esc(completionRole(completions.findIndex(y=>y.id===x.id)+1)) + ':</strong> ' + esc(x.username) + '</li>').join('') +
+          '</ol></div>';
+      } else {
+        const best = levelRecords.reduce((m,x)=>Math.max(m,Number(x.percent)||0),0);
+        recordDisplay = '<div class="record-box"><strong>WR: ' + (best ? best + '%' : 'N/A') + '</strong></div>';
+      }
+      const recordForm = session
+        ? '<div class="record-form"><input class="field" data-record-username="' + r.id + '" maxlength="32" placeholder="Preferred username"><button class="green" data-record-submit="' + r.id + '">SUBMIT CALCULATOR RESULT</button></div>'
+        : '<p class="record-meta">Sign in to submit a World Record or completion from your calculator.</p>';
+      return '<article class="clouditem">' + difficulty + '<h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p>' +
+        recordDisplay + recordForm + '<div class="actions"><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button>' +
+        (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') +
+        (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button><button class="purple" data-admin-add-record="' + r.id + '">ADMIN ADD RECORD</button>' : '') +
+        '</div></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
     window.numdashIsLevelHubAdmin = isAdmin;
     document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
     document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
-    if (session) await refreshMySubmissions(); else $('mySubmissions').classList.add('hidden');
+    document.querySelectorAll('[data-record-submit]').forEach(b => b.onclick = () => submitCalculatorRecord(b.dataset.recordSubmit));
+    document.querySelectorAll('[data-record-sort]').forEach(b => b.onclick = () => { recordSortNewestFirst[b.dataset.recordSort]=!recordSortNewestFirst[b.dataset.recordSort]; refresh(); });
+    document.querySelectorAll('[data-admin-add-record]').forEach(b => b.onclick = () => adminAddLevelRecord(b.dataset.adminAddRecord));
+    if (session) { await refreshMySubmissions(); await refreshMyRecordSubmissions(); } else { $('mySubmissions').classList.add('hidden'); $('myRecordSubmissions').classList.add('hidden'); }
     if (session) await refreshModeration();
     else {
       $('moderationPanel').classList.add('hidden');
@@ -85,6 +116,83 @@
       '<button class="red" data-my-delete="' + r.id + '">DELETE MY LEVEL</button></article>'
     ).join('') : '';
     document.querySelectorAll('[data-my-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.myDelete));
+  }
+  async function refreshMyRecordSubmissions() {
+    const panel=$('myRecordSubmissions');
+    const result=await client.from('level_records').select('id,level_id,username,percent,status,rejection_reason,created_at')
+      .eq('submitted_by',session.user.id).order('created_at',{ascending:false}).limit(100);
+    if(result.error){panel.classList.remove('hidden');$('myRecordRows').innerHTML='<div class="empty">Could not load record submissions: '+esc(result.error.message)+'</div>';return;}
+    const rows=result.data||[];
+    panel.classList.toggle('hidden',!rows.length);
+    $('myRecordRows').innerHTML=rows.length?rows.map(x=>{
+      const level=currentRows.find(r=>r.id===x.level_id);
+      return '<article class="clouditem"><h3>'+esc(level?level.name:'Community level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(String(x.status).toUpperCase())+'</p>'+
+        (x.rejection_reason?'<p>'+esc(x.rejection_reason)+'</p>':'')+'</article>';
+    }).join(''):'';
+  }
+  function completionRole(position) {
+    const names=['Verifier','First Victor','Second Victor','Third Victor','Fourth Victor','Fifth Victor','Sixth Victor','Seventh Victor','Eighth Victor','Ninth Victor','Tenth Victor'];
+    if(position<=names.length)return names[position-1];
+    return position+'th Victor';
+  }
+  async function submitCalculatorRecord(id) {
+    if(!session){alert('Sign in before submitting a World Record or completion.');return;}
+    const row=currentRows.find(x=>x.id===id);
+    if(!row){alert('That published level could not be found. Refresh and try again.');return;}
+    const username=String(document.querySelector('[data-record-username="'+id+'"]')?.value||'').trim();
+    if(!username){alert('Enter the username you want displayed on the record.');return;}
+    if(username.length>32){alert('Usernames must be 32 characters or fewer.');return;}
+    if(typeof window.numdashReadCalculatorProgress!=='function'){alert('The calculator transfer module is not ready. Refresh the page.');return;}
+    try{
+      status('Reading the selected calculator slot and validating its saved progress…');
+      const calcResult=await window.numdashReadCalculatorProgress();
+      if(calcResult.percent<1)throw new Error('The selected calculator slot has no Normal Mode progress to submit.');
+      const stored=await client.storage.from('levels').download(row.storage_path);
+      if(stored.error)throw stored.error;
+      const serverBytes=new Uint8Array(await stored.data.arrayBuffer()), localBytes=calcResult.bytes;
+      if(serverBytes.length!==localBytes.length)throw new Error('The selected calculator slot does not contain this exact published level. Download the published level into that slot first.');
+      for(let i=0;i<serverBytes.length;i++)if(serverBytes[i]!==localBytes[i])
+        throw new Error('The selected calculator slot does not contain this exact published level. Download the published level into that slot first.');
+      const saved=await client.rpc('submit_level_record',{p_level_id:id,p_username:username,p_percent:calcResult.percent});
+      if(saved.error)throw saved.error;
+      status((window.numdashIsLevelHubAdmin?'Administrator record approved immediately. ':'Submission received and awaiting administrator approval. ')+row.name+' · '+calcResult.percent+'%.');
+      alert(window.numdashIsLevelHubAdmin?'Your record was approved immediately.':'Your record was submitted for administrator approval.');
+      await refresh();
+    }catch(e){alert('Record submission failed: '+(e.message||String(e)));status('Record submission failed: '+(e.message||String(e)));}
+  }
+  async function adminAddLevelRecord(id) {
+    if(!window.numdashIsLevelHubAdmin)return;
+    const username=prompt('Username to record as a completion or World Record:');
+    if(username===null)return;
+    const percentText=prompt('Verified Normal Mode percentage (1–100):','100');
+    if(percentText===null)return;
+    const percent=Number(percentText);
+    if(!Number.isInteger(percent)||percent<1||percent>100){alert('Enter a whole percentage from 1 to 100.');return;}
+    let position=null;
+    if(percent===100){
+      const textPosition=prompt('Completion position (1 = Verifier, 2 = First Victor, etc.). Leave blank to append as the newest completion.','');
+      if(textPosition===null)return;
+      if(textPosition.trim()!==''){
+        position=Number(textPosition);
+        if(!Number.isInteger(position)||position<1){alert('Enter a positive whole-number position, or leave it blank.');return;}
+      }
+    }
+    const result=await client.rpc('admin_add_level_record',{p_level_id:id,p_username:username.trim(),p_percent:percent,p_position:position});
+    if(result.error){alert('Could not add record: '+result.error.message);return;}
+    await refresh();
+  }
+  async function reviewLevelRecord(id,nextStatus) {
+    const reason=nextStatus==='rejected'?prompt('Optional reason for rejecting this record:'):'';
+    if(reason===null)return;
+    const result=await client.rpc('admin_review_level_record',{p_record_id:id,p_status:nextStatus,p_rejection_reason:reason||''});
+    if(result.error){alert(result.error.message);return;}
+    await refresh();
+  }
+  async function removeLevelRecord(id) {
+    if(!confirm('Permanently remove this World Record or completion? This may change the displayed WR or completion order.'))return;
+    const result=await client.rpc('admin_remove_level_record',{p_record_id:id});
+    if(result.error){alert(result.error.message);return;}
+    await refresh();
   }
   async function deleteServerLevel(id) {
     const row = currentRows.find(r => r.id === id);
@@ -190,6 +298,18 @@
     $('pendingLevels').innerHTML = rows.length ? rows.map(r =>
       '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'N/A') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="red" data-cloud-delete="' + r.id + '">DELETE</button></div></article>'
     ).join('') : '<div class="empty">MODERATION QUEUE IS EMPTY.</div>';
+    const pendingRecords=await client.from('level_records').select('id,level_id,username,percent,created_at')
+      .eq('status','pending').order('created_at',{ascending:true}).limit(200);
+    $('pendingRecords').innerHTML=pendingRecords.error
+      ? '<div class="empty">Could not load pending records: '+esc(pendingRecords.error.message)+'</div>'
+      : (pendingRecords.data||[]).length
+        ? pendingRecords.data.map(x=>{
+          const level=currentRows.find(r=>r.id===x.level_id);
+          return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(new Date(x.created_at).toLocaleString())+'</p><div class="actions"><button class="green" data-record-approve="'+x.id+'">APPROVE</button><button class="red" data-record-reject="'+x.id+'">REJECT</button></div></article>';
+        }).join('')
+        : '<div class="empty">NO PENDING WORLD RECORDS OR COMPLETIONS.</div>';
+    document.querySelectorAll('[data-record-approve]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordApprove,'approved'));
+    document.querySelectorAll('[data-record-reject]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordReject,'rejected'));
     const allLevels = await client.from('levels')
       .select('id,name,creator_name,status')
       .order('created_at', {ascending:false}).limit(200);
@@ -212,6 +332,18 @@
     document.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => review(b.dataset.reject, 'rejected'));
     document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
     document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
+    const approved=await client.from('level_records').select('id,level_id,username,percent,display_order,created_at')
+      .eq('status','approved').order('created_at',{ascending:false}).limit(300);
+    $('adminRecordLevels').innerHTML=approved.error
+      ? '<div class="empty">Could not load approved records: '+esc(approved.error.message)+'</div>'
+      : (approved.data||[]).length
+        ? approved.data.map(x=>{
+          const level=currentRows.find(r=>r.id===x.level_id);
+          const role=Number(x.percent)===100?completionRole(Number(x.display_order)||1):'WORLD RECORD';
+          return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(role)+'</p><button class="red" data-record-remove="'+x.id+'">REMOVE RECORD</button></article>';
+        }).join('')
+        : '<div class="empty">NO APPROVED RECORDS YET.</div>';
+    document.querySelectorAll('[data-record-remove]').forEach(b=>b.onclick=()=>removeLevelRecord(b.dataset.recordRemove));
   }
   async function review(id, nextStatus) {
     const reason = nextStatus === 'rejected' ? prompt('Optional rejection reason:') : '';
