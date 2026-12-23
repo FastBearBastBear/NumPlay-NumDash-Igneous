@@ -9,8 +9,9 @@
   const recordSortNewestFirst = Object.create(null);
   let adminDeskPublished = [];
   let adminDeskApproved = [];
+  let adminDeskSelectedId = null;
   function renderSelectedAdminLevel() {
-    const id = $('adminDeskLevel').value;
+    const id = adminDeskSelectedId;
     const level = adminDeskPublished.find(r => r.id === id);
     if (!level) {
       $('ratingLevels').innerHTML = '<div class="empty">CHOOSE A PUBLISHED LEVEL TO MANAGE ITS RATING.</div>';
@@ -28,7 +29,11 @@
     document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
     document.querySelectorAll('[data-record-remove]').forEach(b => b.onclick = () => removeLevelRecord(b.dataset.recordRemove));
   }
-  $('adminDeskLevel').addEventListener('change', renderSelectedAdminLevel);
+  window.numdashAdminSelectLevel = id => {
+    adminDeskSelectedId = id || null;
+    renderSelectedAdminLevel();
+    if (id) $('ratingDesk').scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
 
   function status(message) { $('accountStatus').textContent = message; }
   async function refreshNotifications() {
@@ -143,13 +148,17 @@
       const recordForm = session
         ? '<div class="record-form"><input class="field" data-record-username="' + r.id + '" maxlength="32" placeholder="Preferred username"><button class="green" data-record-submit="' + r.id + '">SUBMIT CALCULATOR RESULT</button></div>'
         : '<p class="record-meta">Sign in to submit a World Record or completion from your calculator.</p>';
-      return '<article class="clouditem">' + difficulty + '<h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p>' +
+      return '<article class="clouditem" data-admin-level="' + r.id + '" style="cursor:pointer">' + difficulty + '<h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p>' +
         recordDisplay + recordForm + '<div class="actions"><button class="blue" data-download="' + r.id + '">ADD TO LIBRARY</button>' +
         (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') +
         (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button><button class="purple" data-admin-add-record="' + r.id + '">ADMIN ADD RECORD</button>' : '') +
         '</div></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
     window.numdashIsLevelHubAdmin = isAdmin;
+    document.querySelectorAll('[data-admin-level]').forEach(card => card.onclick = event => {
+      if (event.target.closest('button,input,a')) return;
+      if (window.numdashIsLevelHubAdmin) window.numdashAdminSelectLevel(card.dataset.adminLevel);
+    });
     document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
     document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
@@ -439,13 +448,11 @@
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
     if (published.error) {
       adminDeskPublished = [];
-      $('adminDeskLevel').innerHTML = '<option value="">COULD NOT LOAD PUBLISHED LEVELS</option>';
-      $('ratingLevels').innerHTML = '<div class="empty">Could not load ratings: ' + esc(published.error.message) + '</div>';
+      adminDeskSelectedId = null;
+      $('ratingLevels').innerHTML = '<div class="empty">Could not load published levels: ' + esc(published.error.message) + '</div>';
     } else {
       adminDeskPublished = published.data || [];
-      const previous = $('adminDeskLevel').value;
-      $('adminDeskLevel').innerHTML = '<option value="">CHOOSE A PUBLISHED LEVEL…</option>' + adminDeskPublished.map(r => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('');
-      if (adminDeskPublished.some(r => r.id === previous)) $('adminDeskLevel').value = previous;
+      if (!adminDeskPublished.some(r => r.id === adminDeskSelectedId)) adminDeskSelectedId = null;
     }
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
     document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
