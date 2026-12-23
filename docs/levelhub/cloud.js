@@ -634,7 +634,7 @@
     const value = prompt('Official star rating (1–255). Enter 0 to clear:', '');
     if (value === null) return;
     const input = value.trim();
-    if (!/^\d+$/.test(input)) { alert('Enter a whole number from 0 to 255.'); return; }
+    if (!input || !Array.from(input).every(ch => ch >= '0' && ch <= '9')) { alert('Enter a whole number from 0 to 255.'); return; }
     const n = Number(input);
     if (!Number.isSafeInteger(n) || n < 0 || n > 255) { alert('Enter a whole number from 0 to 255.'); return; }
     try {
