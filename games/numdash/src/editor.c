@@ -1183,6 +1183,16 @@ void creator_tick(void) {
     }
     vertical++;
   }
+  if (app_hit(K_LEFT) && column == 0) {
+    app.row = -1;
+    app.sel = 2;
+    return;
+  }
+  if (app_hit(K_RIGHT) && column == 1) {
+    app.row = -1;
+    app.sel = 3;
+    return;
+  }
   if (app_hit(K_LEFT | K_RIGHT)) column ^= 1;
   app.row = column * 4 + vertical / 2;
   app.sel = vertical % 2;
