@@ -551,6 +551,12 @@
     if (!publishingUpdateLevelId || !r || r.cloudLevelId !== publishingUpdateLevelId) {
       alert('Select the downloaded copy of your own published level before submitting an update.'); return;
     }
+    const latest = await client.from('levels').select('id,version').eq('id',publishingUpdateLevelId).eq('owner_id',session.user.id).eq('status','published').maybeSingle();
+    if (latest.error || !latest.data) { alert('Could not verify the current published version. Refresh and try again.'); return; }
+    if ((Number(r.cloudVersion)||1) !== (Number(latest.data.version)||1)) {
+      alert('Your Browser Library copy is out of date. Use the purple UPDATE button on the community level first, then submit your new version.');
+      return;
+    }
     if (!confirm('Submit a new version of this level for administrator approval? The current published version will remain live until approval.')) return;
     const id = crypto.randomUUID();
     const path = session.user.id + '/' + id + '.ndl';
