@@ -6,6 +6,31 @@
   let client = null;
   let session = null;
   let currentRows = [];
+  // Bind Google sign-in immediately so unrelated setup code cannot prevent the
+  // button from receiving a click. Initialize the client lazily if necessary.
+  $('googleSignIn').addEventListener('click', async () => {
+    const button = $('googleSignIn');
+    if (button.disabled) return;
+    button.disabled = true;
+    status('Connecting to Google…');
+    try {
+      if (!client) {
+        if (!configured()) throw new Error('The online service did not initialize. Check config.js and the Supabase client script, then refresh.');
+        client = window.supabase.createClient(window.NUMDASH_SUPABASE.url, window.NUMDASH_SUPABASE.publishableKey);
+      }
+      const {data, error} = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: 'https://fastbearbastbear.github.io/NumPlay-NumDash-Igneous/docs/levelhub/' }
+      });
+      if (error) throw error;
+      if (!data || !data.url) throw new Error('Supabase did not return a Google sign-in URL.');
+      window.location.assign(data.url);
+    } catch (e) {
+      status('Google sign-in failed: ' + (e.message || String(e)));
+      alert('Google sign-in failed: ' + (e.message || String(e)));
+      button.disabled = false;
+    }
+  });
   const recordSortNewestFirst = Object.create(null);
   let adminDeskPublished = [];
   let adminDeskApproved = [];
@@ -594,27 +619,6 @@
   $('calclistAdd').onclick=addCalclist;
   $('signIn').onclick = () => auth('signin');
   $('signUp').onclick = () => auth('signup');
-  $('googleSignIn').onclick = async () => {
-    if (!client) {
-      status('Google sign-in is unavailable because the online service did not initialize. Refresh the page; if this continues, check config.js and the Supabase client script.');
-      alert('The online sign-in service is not ready. Please refresh the page and try again.');
-      return;
-    }
-    status('Connecting to Google…');
-    $('googleSignIn').disabled = true;
-    try {
-      const {data, error} = await client.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: 'https://fastbearbastbear.github.io/NumPlay-NumDash-Igneous/docs/levelhub/' }
-      });
-      if (error) throw error;
-      if (data && data.url) window.location.assign(data.url);
-    } catch (e) {
-      status('Google sign-in failed: ' + (e.message || String(e)));
-      alert('Google sign-in failed: ' + (e.message || String(e)));
-      controls();
-    }
-  };
   $('signOut').onclick = async () => {
     const {error} = await client.auth.signOut();
     if (error) alert(error.message);
