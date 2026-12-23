@@ -1233,7 +1233,7 @@ void creator_draw(void) {
         /* Keep the rating in the title row, clear of the EDIT/PLAY buttons. */
         if (sx + 22 <= x + 105) {
           color_t star_col = official ? rgb(255, 220, 40) : rgb(190, 195, 205);
-          gfx_sprite(SPR_STAR_UI, sx, y + 17, 0, star_col, 256, BLEND_NORMAL);
+          gfx_sprite(SPR_STAR_UI, sx, y + 13, 0, star_col, 256, BLEND_NORMAL);
           char rating_text[8];
           gfx_format_uint(rating_text, rating);
           gfx_text(FONT_SMALL, sx + 10, y + 13, rating_text,
