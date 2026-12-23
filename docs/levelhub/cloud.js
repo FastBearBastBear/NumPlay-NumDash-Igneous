@@ -206,6 +206,35 @@
     const c = window.NUMDASH_SUPABASE;
     return !!(c && c.url && c.publishableKey && window.supabase && window.supabase.createClient);
   }
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Could not load ' + src));
+      document.head.appendChild(script);
+    });
+  }
+  async function ensureDependencies() {
+    // A stale or partially cached Pages response can occasionally leave the
+    // public config or Supabase CDN global unavailable. Retry with fresh URLs
+    // before declaring the online service unconfigured.
+    if (!window.NUMDASH_SUPABASE || !window.NUMDASH_SUPABASE.url || !window.NUMDASH_SUPABASE.publishableKey) {
+      try { await loadScript('./config.js?v=levelhub-config-20261223-2'); } catch (_) {}
+    }
+    if (!window.supabase || !window.supabase.createClient) {
+      try { await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'); } catch (_) {}
+    }
+    if (!window.supabase || !window.supabase.createClient) {
+      try { await loadScript('https://unpkg.com/@supabase/supabase-js@2'); } catch (_) {}
+    }
+    if (!window.NUMDASH_SUPABASE || !window.NUMDASH_SUPABASE.url || !window.NUMDASH_SUPABASE.publishableKey) {
+      throw new Error('The Level Hub configuration file could not be loaded. Please refresh in a moment; local library features are still available.');
+    }
+    if (!window.supabase || !window.supabase.createClient) {
+      throw new Error('The Supabase client library could not be loaded. Check your connection or content blockers, then refresh.');
+    }
+  }
   function controls() {
     const ready = !!client;
     const signed = !!session;
@@ -1042,8 +1071,10 @@
   $('refreshCloud').onclick = refresh;
 
   async function init() {
-    if (!configured()) {
-      status('Online service is not configured. Copy config.example.js to config.js and add your Supabase project URL and publishable key.');
+    try {
+      await ensureDependencies();
+    } catch (e) {
+      status(e.message || String(e));
       controls();
       return;
     }
