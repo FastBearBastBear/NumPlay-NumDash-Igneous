@@ -555,7 +555,7 @@ static void settings_tick(void) {
       edited();
     } else if (d && meta.stars_enabled) {
       int rating = (int)meta.stars + d;
-      meta.stars = (uint8_t)clampi(rating, 1, 20);
+      meta.stars = (uint8_t)clampi(rating, 1, 30);
       fill_level(&edit_level, app.slot, &meta, count);
       edited();
     }
