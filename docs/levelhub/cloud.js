@@ -82,7 +82,7 @@
   async function submit() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level first.'); return; }
-    const reservedNames = ['realfeaturedGuy', 'theredcherri', 'kivulitlk'];
+    const reservedNames = ['realfeaturedguy', 'theredcherri', 'kivulitlk'];
     const creator = String(r.creator || '').trim();
     if (reservedNames.includes(creator.toLowerCase())) {
       const adminCheck = await client.rpc('is_levelhub_admin');
