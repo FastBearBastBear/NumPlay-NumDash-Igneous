@@ -104,7 +104,7 @@ set search_path = ''
 as $$
   select exists (select 1 from public.app_admins a where a.user_id = auth.uid());
 $$;
-revoke all on function public.is_levelhub_admin() from public;
+revoke all on function public.is_levelhub_admin() from public, anon;
 grant execute on function public.is_levelhub_admin() to authenticated;
 
 -- Users can read their own profile and update only their display name.
@@ -237,8 +237,10 @@ begin
 end;
 $$;
 
-revoke all on function public.admin_set_level_rating(uuid, smallint) from public;
-revoke all on function public.admin_review_level(uuid, text, text) from public;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.touch_updated_at() from public, anon, authenticated;
+revoke all on function public.admin_set_level_rating(uuid, smallint) from public, anon;
+revoke all on function public.admin_review_level(uuid, text, text) from public, anon;
 grant execute on function public.admin_set_level_rating(uuid, smallint) to authenticated;
 grant execute on function public.admin_review_level(uuid, text, text) to authenticated;
 
