@@ -1087,8 +1087,10 @@ void creator_draw(void) {
   color_t right_col = app.row < 0 && app.sel == 3 ? rgb(255, 255, 0) : 0xffff;
   if (app.row < 0 && app.sel == 2) gfx_disc(22 * 16, 225 * 16, 12 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
   if (app.row < 0 && app.sel == 3) gfx_disc(298 * 16, 225 * 16, 12 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
-  gfx_sprite(SPR_NAV_ARROW, 14, 218, XF_FLIPX, left_col, 256, BLEND_NORMAL);
-  gfx_sprite(SPR_NAV_ARROW, 292, 218, 0, right_col, 256, BLEND_NORMAL);
+  gfx_sprite_ex(SPR_NAV_ARROW, 22 * 16, 226 * 16, 0,
+                 app.row < 0 && app.sel == 2 ? 288 : 256, XF_FLIPX, left_col, 256, BLEND_NORMAL);
+  gfx_sprite_ex(SPR_NAV_ARROW, 298 * 16, 226 * 16, 0,
+                 app.row < 0 && app.sel == 3 ? 288 : 256, 0, right_col, 256, BLEND_NORMAL);
   ui_nav_dots(160, 224, 2, app.creator_page);
   ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 && app.sel < 2 ? BTN_GREEN : BTN_GRAY,
                  app.row < 0 && app.sel < 2 ? 1.16f : 1);
