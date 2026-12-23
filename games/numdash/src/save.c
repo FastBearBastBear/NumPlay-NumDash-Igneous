@@ -26,9 +26,9 @@ static void wr32(uint8_t *p, uint32_t v) { wr16(p, v & 0xffff); wr16(p + 2, v >>
 
 bool progress_set_official_rating(Progress *p, unsigned slot, unsigned stars) {
   if (!p || slot >= CUSTOM_SLOTS || stars > 20) return false;
-  uint8_t bit = (uint8_t)(1u << slot);
+  uint16_t bit = (uint16_t)(1u << slot);
   if (!stars) {
-    p->custom_official_mask &= (uint8_t)~bit;
+    p->custom_official_mask &= (uint16_t)~bit;
     p->custom_official_stars[slot] = 0;
   } else {
     p->custom_official_mask |= bit;
@@ -48,11 +48,11 @@ void progress_defaults(Progress *p) {
 
 /* numdash.nds remains compatible with the original three custom slots. The
    two added slots' statistics live in a separate fixed-size numdash.ndc record. */
-#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 11)
+#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 24)
 static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
   memset(out, 0, CUSTOM_EXTRA_BYTES);
-  memcpy(out, "NDC4", 4);
-  out[8] = 4;
+  memcpy(out, "NDC5", 4);
+  out[8] = 5;
   wr32(out + 12, p->practice_attempts);
   uint8_t *q = out + 16;
   for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
@@ -60,41 +60,56 @@ static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTE
     q[0] = v->normal; q[1] = v->practice; q[2] = v->coins;
     wr32(q + 3, v->attempts); wr32(q + 7, v->jumps);
   }
-  q[0] = p->custom_gold_claimed;
-  q[1] = p->custom_gold_stars;
-  q[2] = p->custom_official_mask;
-  memcpy(q + 3, p->custom_official_stars, CUSTOM_SLOTS);
+  wr16(q, p->custom_star_claimed);
+  wr16(q + 2, p->custom_gold_claimed);
+  q[4] = p->custom_gold_stars;
+  wr16(q + 5, p->custom_official_mask);
+  memcpy(q + 7, p->custom_official_stars, CUSTOM_SLOTS);
+  q[23] = p->custom_page2_warned ? 1 : 0;
   wr32(out + 4, nd_crc32(out + 8, CUSTOM_EXTRA_BYTES - 8));
 }
 static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
-  size_t old_size = 40;
-  bool old_format = len >= old_size && !memcmp(in, "NDC1", 4) && in[8] == 1 && rd32(in + 4) == nd_crc32(in + 8, old_size - 8);
-  bool v2_format = len >= 67 && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, 67 - 8);
-  size_t v3_size = 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
-  bool v3_format = len >= v3_size && !memcmp(in, "NDC3", 4) && in[8] == 3 && rd32(in + 4) == nd_crc32(in + 8, v3_size - 8);
-  bool v4_format = len >= CUSTOM_EXTRA_BYTES && !memcmp(in, "NDC4", 4) && in[8] == 4 && rd32(in + 4) == nd_crc32(in + 8, CUSTOM_EXTRA_BYTES - 8);
-  if (!old_format && !v2_format && !v3_format && !v4_format) return false;
-  bool has_practice = v3_format || v4_format;
+  const size_t v1_size = 40, v2_size = 67, v3_size = 71, v4_size = 82;
+  size_t v5_size = CUSTOM_EXTRA_BYTES;
+  bool v1 = len >= v1_size && !memcmp(in, "NDC1", 4) && in[8] == 1 && rd32(in + 4) == nd_crc32(in + 8, v1_size - 8);
+  bool v2 = len >= v2_size && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, v2_size - 8);
+  bool v3 = len >= v3_size && !memcmp(in, "NDC3", 4) && in[8] == 3 && rd32(in + 4) == nd_crc32(in + 8, v3_size - 8);
+  bool v4 = len >= v4_size && !memcmp(in, "NDC4", 4) && in[8] == 4 && rd32(in + 4) == nd_crc32(in + 8, v4_size - 8);
+  bool v5 = len >= v5_size && !memcmp(in, "NDC5", 4) && in[8] == 5 && rd32(in + 4) == nd_crc32(in + 8, v5_size - 8);
+  if (!v1 && !v2 && !v3 && !v4 && !v5) return false;
+  bool has_practice = v3 || v4 || v5;
+  int old_slots = (v1 || v2) ? 5 : (v3 || v4) ? 8 : CUSTOM_SLOTS;
   const uint8_t *q = in + (has_practice ? 16 : 12);
-  for (int i = PROGRESS_CUSTOM_SLOTS; i < (old_format ? 5 : CUSTOM_SLOTS); i++, q += 11)
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < old_slots; i++, q += 11)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
-  if (has_practice) p->practice_attempts = rd32(in + 12);
-  else p->practice_attempts = 0;
+  p->practice_attempts = has_practice ? rd32(in + 12) : 0;
   q = in + (has_practice ? 16 : 12);
-  for (int i = PROGRESS_CUSTOM_SLOTS; i < (old_format ? 5 : CUSTOM_SLOTS); i++, q += 11) {
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < old_slots; i++, q += 11) {
     LevelStat *v = &p->lv[LEVEL_COUNT + i];
     v->normal = q[0]; v->practice = q[1]; v->coins = q[2];
     v->attempts = rd32(q + 3); v->jumps = rd32(q + 7);
   }
-  if (v4_format) {
-    q = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
-    for (int i = 0; i < CUSTOM_SLOTS; i++) if (q[3 + i] > 20) return false;
+  if (v4) {
+    q = in + v3_size;
+    for (int i = 0; i < 8; i++) if (q[3 + i] > 20) return false;
     p->custom_gold_claimed = q[0];
     p->custom_gold_stars = q[1];
     p->custom_official_mask = q[2];
-    memcpy(p->custom_official_stars, q + 3, CUSTOM_SLOTS);
+    memcpy(p->custom_official_stars, q + 3, 8);
+    for (int i = 0; i < 8; i++)
+      if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
+  }
+  if (v5) {
+    q = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
+    for (int i = 0; i < CUSTOM_SLOTS; i++) if (q[7 + i] > 20) return false;
+    p->custom_star_claimed = rd16(q);
+    p->custom_gold_claimed = rd16(q + 2);
+    p->custom_gold_stars = q[4];
+    p->custom_official_mask = (uint16_t)rd16(q + 5);
+    memcpy(p->custom_official_stars, q + 7, CUSTOM_SLOTS);
     for (int i = 0; i < CUSTOM_SLOTS; i++)
       if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
+    p->custom_page2_warned = q[23] != 0;
   }
   return true;
 }
@@ -469,7 +484,7 @@ static void file_drop(const char *name) { /* (if nothing follows it: nothing mov
 #endif
 
 static const char *slot_name(int slot) {
-  static const char *names[CUSTOM_SLOTS] = {"numdash1.ndl", "numdash2.ndl", "numdash3.ndl", "numdash4.ndl", "numdash5.ndl", "numdash6.ndl", "numdash7.ndl", "numdash8.ndl"};
+  static const char *names[CUSTOM_SLOTS] = {"numdash1.ndl", "numdash2.ndl", "numdash3.ndl", "numdash4.ndl", "numdash5.ndl", "numdash6.ndl", "numdash7.ndl", "numdash8.ndl", "numdash9.ndl", "numdash10.ndl", "numdash11.ndl", "numdash12.ndl", "numdash13.ndl", "numdash14.ndl", "numdash15.ndl", "numdash16.ndl"};
   return names[slot];
 }
 
