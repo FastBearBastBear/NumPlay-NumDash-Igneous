@@ -51,8 +51,9 @@ void ui_window_navy(int x, int y, int w, int h) {
 
 void ui_text_button(int cx, int cy, int w, int h, const char *s, int style, float scale) {
   const int font = h >= 24 ? FONT_BIG : FONT_SMALL;
-  static const uint8_t cols[4][2][3] = {
-    {{190, 255, 80}, {60, 170, 0}}, {{130, 255, 255}, {0, 160, 210}}, {{255, 150, 255}, {210, 40, 210}}, {{200, 200, 200}, {110, 110, 110}}};
+  static const uint8_t cols[6][2][3] = {
+    {{190, 255, 80}, {60, 170, 0}}, {{130, 255, 255}, {0, 160, 210}}, {{255, 150, 255}, {210, 40, 210}},
+    {{200, 200, 200}, {110, 110, 110}}, {{255, 145, 145}, {190, 25, 25}}, {{205, 155, 255}, {105, 35, 185}}};
   w = (int)(w * scale);
   h = (int)(h * scale);
   int x = cx - w / 2, y = cy - h / 2;
