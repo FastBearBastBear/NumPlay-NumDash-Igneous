@@ -12,7 +12,34 @@ enum { UNDO_ADD, UNDO_REMOVE, UNDO_XF };
 typedef struct { uint8_t op; uint16_t index; LObj obj; } Undo;
 #define UNDO_N 32
 #define PAGE_ITEMS 12
-#define PAGES ((EDITOR_TYPES + PAGE_ITEMS - 1) / PAGE_ITEMS)
+#define PALETTE_MAX EDITOR_TYPES
+static uint16_t palette_types[PALETTE_MAX];
+static unsigned palette_count;
+static unsigned palette_pages(void) { return (palette_count + PAGE_ITEMS - 1) / PAGE_ITEMS; }
+static bool palette_invisible(unsigned type) {
+  return type == OT_INVIS_SQUARE || type == OT_INVIS_SLAB || type == OT_INVIS_SPIKE ||
+         type == OT_INVIS_SPIKE_S || type == OT_ISPIKE_TINY || type == OT_ISPIKE_HALF;
+}
+static bool palette_fake(unsigned type) {
+  return type == OT_FAKE_SPIKE || type == OT_FAKE_SPIKE_H || type == OT_FAKE_SPIKE_S;
+}
+static bool palette_deco_block(unsigned type) { return type >= OT_BLACK_T && type <= OT_METAL_SLAB2; }
+static void palette_rebuild(void) {
+  unsigned n = 0;
+  for (unsigned i = 0; i < EDITOR_TYPES; i++) {
+    unsigned type = editor_types[i];
+    if (palette_invisible(type) || palette_fake(type)) continue;
+    if (!progress.more_deco_blocks && palette_deco_block(type)) continue;
+    palette_types[n++] = (uint16_t)type;
+  }
+  for (unsigned i = 0; i < EDITOR_TYPES; i++) if (palette_invisible(editor_types[i])) palette_types[n++] = editor_types[i];
+  for (unsigned i = 0; i < EDITOR_TYPES; i++) if (palette_fake(editor_types[i])) palette_types[n++] = editor_types[i];
+  palette_count = n;
+}
+static int palette_index(unsigned type) {
+  for (unsigned i = 0; i < palette_count; i++) if (palette_types[i] == type) return (int)i;
+  return 0;
+}
 
 static Level edit_level;
 static CustomMeta meta;
@@ -243,6 +270,7 @@ void editor_open(int slot) {
     app.edit_cam_x = 0;
     app.edit_cam_y = 0;
     app.brush = 0;
+    palette_rebuild();
     app.rotate = 0;
     app.edit_mode = MODE_BUILD;
     app.edit_page = 0;
@@ -258,7 +286,7 @@ void editor_open(int slot) {
 
 /* ------------------------------------------------------------ editing */
 
-static int brush_type(void) { return editor_types[clampi(app.brush, 0, EDITOR_TYPES - 1)]; }
+static int brush_type(void) { return palette_types[clampi(app.brush, 0, (int)palette_count - 1)]; }
 
 static void cell_offset(int type, int rot, int *ox, int *oy) {
   int dy = objdefs[type].editor_dy;
@@ -458,8 +486,8 @@ static void redo_last(void) {
 static void pick(void) {
   int i = find_in_cell(app.cur_x, app.cur_y, 1);
   if (i < 0) return;
-  for (int k = 0; k < EDITOR_TYPES; k++)
-    if (editor_types[k] == level_objs[i].type) { app.brush = k; app.edit_page = k / PAGE_ITEMS; }
+  app.brush = palette_index(level_objs[i].type);
+  app.edit_page = app.brush / PAGE_ITEMS;
   app.rotate = level_objs[i].xf & 3;
   app.edit_mode = MODE_BUILD;
 }
@@ -578,14 +606,15 @@ void editor_tick(void) {
   if (h & K_DOWN) app.cur_y--;
   app.cur_x = clampi(app.cur_x, 0, 2100);
   app.cur_y = clampi(app.cur_y, 0, 39);
-  if (h & (K_PLUS | K_TOOL)) { app.brush = (app.brush + 1) % EDITOR_TYPES; app.edit_mode = MODE_BUILD; }
-  if (h & K_MINUS) { app.brush = (app.brush + EDITOR_TYPES - 1) % EDITOR_TYPES; app.edit_mode = MODE_BUILD; }
+  if (h & (K_PLUS | K_TOOL)) { app.brush = (app.brush + 1) % (int)palette_count; app.edit_mode = MODE_BUILD; }
+  if (h & K_MINUS) { app.brush = (app.brush + (int)palette_count - 1) % (int)palette_count; app.edit_mode = MODE_BUILD; }
   static const uint32_t page_keys[9] = {K_PAGE1, K_PAGE2, K_PAGE3, K_PAGE4, K_PAGE5, K_PAGE6, K_PAGE7, K_PAGE8, K_PAGE9};
-  for (int page = 0; page < 9; page++) if ((h & page_keys[page]) && page < PAGES) {
+  unsigned pages = palette_pages();
+  for (int page = 0; page < 9; page++) if ((h & page_keys[page]) && page < (int)pages) {
     int object_in_page = progress.editor_scroll_reset ? 0 : app.brush % PAGE_ITEMS;
     app.edit_page = page;
     app.brush = page * PAGE_ITEMS + object_in_page;
-    if (app.brush >= EDITOR_TYPES) app.brush = EDITOR_TYPES - 1;
+    if (app.brush >= (int)palette_count) app.brush = (int)palette_count - 1;
     app.edit_mode = MODE_BUILD;
   }
   app.edit_page = app.brush / PAGE_ITEMS;
@@ -959,15 +988,17 @@ static void panel(void) {
   static const char *const modes[3] = {T("BUILD"), T("EDIT"), T("DELETE")};
   for (int i = 0; i < 3; i++) ui_text_button(30, top + 12 + i * 20, 50, 17, modes[i], app.edit_mode == i ? BTN_GREEN : BTN_GRAY, 1);
   int page = app.edit_page;
+  unsigned pages = palette_pages();
+  if (page >= (int)pages) page = (int)pages - 1;
   for (int k = 0; k < PAGE_ITEMS; k++) {
     int idx = page * PAGE_ITEMS + k;
-    if (idx >= EDITOR_TYPES) break;
+    if (idx >= (int)palette_count) break;
     int bx = 70 + (k % 6) * 32, by = top + 5 + (k / 6) * 29;
     bool on = idx == app.brush;
     gfx_round_rect(bx, by, 28, 26, 4, 0, 256);
     gfx_round_rect(bx + 1, by + 1, 26, 24, 3, on ? rgb(90, 210, 60) : rgb(150, 150, 150), 256);
     gfx_round_rect(bx + 2, by + 2, 24, 22, 3, on ? rgb(60, 160, 40) : rgb(105, 105, 105), 256);
-    draw_type_icon(editor_types[idx], bx + 14, by + 9, 13, 0, 256);
+    draw_type_icon(palette_types[idx], bx + 14, by + 9, 13, 0, 256);
 #if ND_EXTRA_LEVELS
     /* Keep longer object names inside the narrow palette tiles. */
     gfx_text_ex(FONT_SMALL, bx + 14, by + 20, editor_icon_names[idx], 179, 0, 0xffff, 256);
@@ -976,10 +1007,10 @@ static void panel(void) {
 #endif
   }
   /* Keep the editor page indicator compact as the palette grows. */
-  const int dot_cols = (PAGES + 1) / 2;
+  const int dot_cols = ((int)pages + 1) / 2;
   const int dot_step = 10;
   const int dot_x0 = 286 - (dot_cols - 1) * dot_step / 2;
-  for (int i = 0; i < PAGES; i++) {
+  for (int i = 0; i < (int)pages; i++) {
     int row = i / dot_cols;
     int col = i % dot_cols;
     int dx = dot_x0 + col * dot_step;
