@@ -296,7 +296,7 @@
   async function refreshMySubmissions() {
     const panel = $('mySubmissions');
     const result = await client.from('levels')
-      .select('id,owner_id,name,creator_name,status,rejection_reason,storage_path')
+      .select('id,owner_id,name,creator_name,description,status,rejection_reason,storage_path')
       .eq('owner_id', session.user.id).order('created_at', {ascending:false}).limit(100);
     if (result.error) { panel.classList.remove('hidden'); $('mySubmissionRows').innerHTML = '<div class="empty">Could not load your submissions: ' + esc(result.error.message) + '</div>'; return; }
     const rows = result.data || [];
@@ -304,9 +304,34 @@
     $('mySubmissionRows').innerHTML = rows.length ? rows.map(r =>
       '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p>' +
       (r.rejection_reason ? '<p>' + esc(r.rejection_reason) + '</p>' : '') +
+      (r.status === 'published' ? '<button class="blue" data-my-edit-description="' + r.id + '">EDIT ONLINE DESCRIPTION</button>' : '') +
       '<button class="red" data-my-delete="' + r.id + '">DELETE MY LEVEL</button></article>'
     ).join('') : '';
     document.querySelectorAll('[data-my-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.myDelete));
+    document.querySelectorAll('[data-my-edit-description]').forEach(b => b.onclick = () => editOnlineDescription(b.dataset.myEditDescription));
+  }
+  async function editOnlineDescription(id) {
+    const row = currentRows.find(r => r.id === id);
+    const submission = row || null;
+    const owned = submission && submission.owner_id === session.user.id && submission.status === 'published'
+      ? submission
+      : (await client.from('levels').select('id,owner_id,name,description,status').eq('id',id).eq('owner_id',session.user.id).eq('status','published').maybeSingle()).data;
+    if (!owned) { alert('This published level is no longer available to edit from your uploader account. Refresh and try again.'); return; }
+    const description = prompt('Edit the online description for "' + owned.name + '":', owned.description || '');
+    if (description === null) return;
+    const value = description.trim();
+    if (value.length > 5000) { alert('Descriptions can be at most 5,000 characters.'); return; }
+    const result = await client.from('levels')
+      .update({description:value})
+      .eq('id',id)
+      .eq('owner_id',session.user.id)
+      .eq('status','published')
+      .select('id')
+      .maybeSingle();
+    if (result.error) { alert('Could not update the online description: ' + result.error.message); return; }
+    if (!result.data) { alert('The description was not changed. Only the account that uploaded this published level can edit it.'); return; }
+    status('Updated the online description for "' + owned.name + '".');
+    await refresh();
   }
   async function refreshMyRecordSubmissions() {
     const panel=$('myRecordSubmissions');
