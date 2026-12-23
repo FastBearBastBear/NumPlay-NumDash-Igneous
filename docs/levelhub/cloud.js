@@ -7,6 +7,28 @@
   let session = null;
   let currentRows = [];
   const recordSortNewestFirst = Object.create(null);
+  let adminDeskPublished = [];
+  let adminDeskApproved = [];
+  function renderSelectedAdminLevel() {
+    const id = $('adminDeskLevel').value;
+    const level = adminDeskPublished.find(r => r.id === id);
+    if (!level) {
+      $('ratingLevels').innerHTML = '<div class="empty">CHOOSE A PUBLISHED LEVEL TO MANAGE ITS RATING.</div>';
+      $('adminRecordLevels').innerHTML = '<div class="empty">CHOOSE A PUBLISHED LEVEL TO MANAGE ITS WORLD RECORDS AND COMPLETIONS.</div>';
+      return;
+    }
+    $('ratingLevels').innerHTML = '<article class="clouditem">' + (window.numdashDifficultyHtml ? window.numdashDifficultyHtml(level.official_stars || level.requested_stars, level.official_stars ? 'gold' : 'silver', level.difficulty_override) : '') + '<h3>' + esc(level.name) + '</h3><p>REQUESTED: ' + (level.requested_stars || 'N/A') + ' · OFFICIAL: ' + (level.official_stars ? '<span class="gold">★ ' + level.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + level.id + '">SET RATING</button><button class="purple" data-difficulty="' + level.id + '">SET DIFFICULTY</button></div></article>';
+    const records = adminDeskApproved.filter(x => x.level_id === id);
+    $('adminRecordLevels').innerHTML = records.length ? records.map(x => {
+      const completions = records.filter(y => Number(y.percent) === 100).sort((a,b) => (Number(a.display_order)||999999)-(Number(b.display_order)||999999) || String(a.created_at).localeCompare(String(b.created_at)));
+      const role = Number(x.percent) === 100 ? completionRole(completions.findIndex(y => y.id === x.id) + 1) : 'WORLD RECORD';
+      return '<article class="clouditem"><p>' + esc(x.username) + ' · ' + Number(x.percent) + '% · ' + esc(role) + '</p><button class="red" data-record-remove="' + x.id + '">REMOVE RECORD</button></article>';
+    }).join('') : '<div class="empty">NO APPROVED WORLD RECORDS OR COMPLETIONS FOR THIS LEVEL.</div>';
+    document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
+    document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
+    document.querySelectorAll('[data-record-remove]').forEach(b => b.onclick = () => removeLevelRecord(b.dataset.recordRemove));
+  }
+  $('adminDeskLevel').addEventListener('change', renderSelectedAdminLevel);
 
   function status(message) { $('accountStatus').textContent = message; }
   function configured() {
@@ -382,28 +404,24 @@
     const published = await client.from('levels')
       .select('id,name,requested_stars,official_stars,difficulty_override')
       .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
-    $('ratingLevels').innerHTML = published.error
-      ? '<div class="empty">Could not load ratings: ' + esc(published.error.message) + '</div>'
-      : (published.data || []).length
-        ? published.data.map(r => '<article class="clouditem">' + (window.numdashDifficultyHtml ? window.numdashDifficultyHtml(r.official_stars || r.requested_stars, r.official_stars ? 'gold' : 'silver', r.difficulty_override) : '') + '<h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'N/A') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="purple" data-difficulty="' + r.id + '">SET DIFFICULTY</button></div></article>').join('')
-        : '<div class="empty">NO PUBLISHED LEVELS TO RATE YET.</div>';
+    if (published.error) {
+      adminDeskPublished = [];
+      $('adminDeskLevel').innerHTML = '<option value="">COULD NOT LOAD PUBLISHED LEVELS</option>';
+      $('ratingLevels').innerHTML = '<div class="empty">Could not load ratings: ' + esc(published.error.message) + '</div>';
+    } else {
+      adminDeskPublished = published.data || [];
+      const previous = $('adminDeskLevel').value;
+      $('adminDeskLevel').innerHTML = '<option value="">CHOOSE A PUBLISHED LEVEL…</option>' + adminDeskPublished.map(r => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('');
+      if (adminDeskPublished.some(r => r.id === previous)) $('adminDeskLevel').value = previous;
+    }
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
     document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
     document.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => review(b.dataset.reject, 'rejected'));
-    document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
-    document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
-    const approved=await client.from('level_records').select('id,level_id,username,percent,display_order,created_at')
+    const approved = await client.from('level_records').select('id,level_id,username,percent,display_order,created_at')
       .eq('status','approved').order('created_at',{ascending:false}).limit(300);
-    $('adminRecordLevels').innerHTML=approved.error
-      ? '<div class="empty">Could not load approved records: '+esc(approved.error.message)+'</div>'
-      : (approved.data||[]).length
-        ? approved.data.map(x=>{
-          const level=currentRows.find(r=>r.id===x.level_id);
-          const levelCompletions=(approved.data||[]).filter(y=>y.level_id===x.level_id&&Number(y.percent)===100).sort((a,b)=>(Number(a.display_order)||999999)-(Number(b.display_order)||999999)||String(a.created_at).localeCompare(String(b.created_at))); const role=Number(x.percent)===100?completionRole(levelCompletions.findIndex(y=>y.id===x.id)+1):'WORLD RECORD';
-          return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(role)+'</p><button class="red" data-record-remove="'+x.id+'">REMOVE RECORD</button></article>';
-        }).join('')
-        : '<div class="empty">NO APPROVED RECORDS YET.</div>';
-    document.querySelectorAll('[data-record-remove]').forEach(b=>b.onclick=()=>removeLevelRecord(b.dataset.recordRemove));
+    adminDeskApproved = approved.data || [];
+    if (approved.error) $('adminRecordLevels').innerHTML = '<div class="empty">Could not load approved records: ' + esc(approved.error.message) + '</div>';
+    renderSelectedAdminLevel();
   }
   async function review(id, nextStatus) {
     const reason = nextStatus === 'rejected' ? prompt('Optional rejection reason:') : '';
