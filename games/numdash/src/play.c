@@ -36,6 +36,7 @@ static int end_sel, leave_action;
 static bool leaving;
 static uint8_t coins_run, coins_new;
 static bool stars_new;
+static bool stars_new_gold;
 static int msg_index;
 
 static const char *const complete_msgs[] = {
@@ -192,6 +193,7 @@ static void on_complete(void) {
   coins_run = coins_new = 0;
   coins_run = app.g.coins & (uint8_t)((1u << app.L.coin_count) - 1);
   stars_new = false;
+  stars_new_gold = false;
   if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (app.practice) {
@@ -204,11 +206,20 @@ static void on_complete(void) {
       if (app.level >= LEVEL_COUNT) {
         unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
         uint8_t bit = (uint8_t)(1u << slot);
-        if (slot < CUSTOM_SLOTS && app.L.stars && !(progress.custom_star_claimed & bit)) {
-          progress.custom_star_claimed |= bit;
-          unsigned total = progress.custom_stars + app.L.stars;
-          progress.custom_stars = (uint8_t)(total > 255 ? 255 : total);
-          stars_new = true;
+        if (slot < CUSTOM_SLOTS && app.L.stars) {
+          if (progress.custom_official_mask & bit) {
+            if (!(progress.custom_gold_claimed & bit)) {
+              progress.custom_gold_claimed |= bit;
+              unsigned total = progress.custom_gold_stars + app.L.stars;
+              progress.custom_gold_stars = (uint8_t)(total > 255 ? 255 : total);
+              stars_new = stars_new_gold = true;
+            }
+          } else if (!(progress.custom_star_claimed & bit)) {
+            progress.custom_star_claimed |= bit;
+            unsigned total = progress.custom_stars + app.L.stars;
+            progress.custom_stars = (uint8_t)(total > 255 ? 255 : total);
+            stars_new = true;
+          }
         }
       }
     }
@@ -554,7 +565,8 @@ static void end_draw(void) {
     float t = end_t - 0.6f - 0.35f * (float)__builtin_popcount(coins_new);
     if (t > 0) {
       float sc = t < 0.35f ? 3 - 2 * ui_ease_bounce_out(t / 0.35f) : 1;
-      ui_sprite(SPR_STAR_BIG, 262, (float)(y - 24), sc, (unsigned)fminf(256, t / 0.1f * 256));
+      gfx_sprite(SPR_STAR_BIG, 262, (int)(y - 24), 0, stars_new_gold ? rgb(255, 220, 40) : rgb(190, 195, 205),
+                 (unsigned)fminf(256, t / 0.1f * 256), BLEND_NORMAL);
       char sb[8] = "+";
       gfx_format_uint(sb + 1, app.L.stars);
       if (t > 0.1f) gfx_text_center(FONT_BIG, 262, y + 2, sb, 0xffff, 0xffff, 256);
