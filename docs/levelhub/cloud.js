@@ -6,18 +6,39 @@
   let client = null;
   let session = null;
   let currentRows = [];
+  let authListenerRegistered = false;
+  function ensureClient() {
+    if (!client) {
+      if (!configured()) throw new Error('The online service did not initialize. Check config.js and the Supabase client script, then refresh.');
+      client = window.supabase.createClient(window.NUMDASH_SUPABASE.url, window.NUMDASH_SUPABASE.publishableKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+    }
+    // Supabase requires this listener to stay synchronous. In particular, do
+    // not call refresh() (which makes Supabase requests) inside this callback:
+    // doing so can deadlock the client's auth lock and break later sign-ins.
+    if (!authListenerRegistered) {
+      client.auth.onAuthStateChange((event, nextSession) => {
+        session = nextSession;
+        controls();
+        status(session ? 'Signed in as ' + (session.user.email || 'account') + '.' : 'Not signed in.');
+        if (event !== 'INITIAL_SESSION') {
+          window.setTimeout(() => refresh().catch(e => status('Could not refresh account data: ' + (e.message || String(e)))), 0);
+        }
+      });
+      authListenerRegistered = true;
+    }
+    return client;
+  }
   // Bind Google sign-in immediately so unrelated setup code cannot prevent the
-  // button from receiving a click. Initialize the client lazily if necessary.
+  // button from receiving a click. All entry points share the same client.
   $('googleSignIn').addEventListener('click', async () => {
     const button = $('googleSignIn');
     if (button.disabled) return;
     button.disabled = true;
     status('Connecting to Google…');
     try {
-      if (!client) {
-        if (!configured()) throw new Error('The online service did not initialize. Check config.js and the Supabase client script, then refresh.');
-        client = window.supabase.createClient(window.NUMDASH_SUPABASE.url, window.NUMDASH_SUPABASE.publishableKey);
-      }
+      ensureClient();
       const {data, error} = await client.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: 'https://fastbearbastbear.github.io/NumPlay-NumDash-Igneous/docs/levelhub/' }
@@ -1012,7 +1033,7 @@
   $('signIn').onclick = () => auth('signin');
   $('signUp').onclick = () => auth('signup');
   $('signOut').onclick = async () => {
-    const {error} = await client.auth.signOut();
+    const {error} = await client.auth.signOut({scope:'local'});
     if (error) alert(error.message);
   };
   $('submitCloud').onclick = openPublishForm;
@@ -1026,7 +1047,7 @@
       controls();
       return;
     }
-    client = window.supabase.createClient(window.NUMDASH_SUPABASE.url, window.NUMDASH_SUPABASE.publishableKey);
+    ensureClient();
     const {data, error} = await client.auth.getSession();
     if (error) throw error;
     session = data.session;
@@ -1034,12 +1055,6 @@
       $('moderationPanel').classList.add('hidden');
       $('ratingDesk').classList.add('hidden');
     }
-    client.auth.onAuthStateChange((_event, nextSession) => {
-      session = nextSession;
-      controls();
-      status(session ? 'Signed in as ' + (session.user.email || 'account') + '.' : 'Not signed in.');
-      refresh();
-    });
     controls();
     status(session ? 'Signed in as ' + (session.user.email || 'account') + '.' : 'Connected. Sign in or create an account.');
     await refresh();
