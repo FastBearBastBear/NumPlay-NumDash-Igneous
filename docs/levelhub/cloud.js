@@ -19,7 +19,7 @@
     $('signUp').disabled = !ready || signed;
     $('signOut').classList.toggle('hidden', !signed);
     $('submitCloud').disabled = !ready || !signed || !window.numdashSelectedRecord;
-    $('refreshCloud').disabled = !ready || !signed;
+    $('refreshCloud').disabled = !ready;
   }
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,7 +36,7 @@
     else status('Signed in.');
   }
   async function refresh() {
-    if (!client || !session) return;
+    if (!client) return;
     $('cloudLevels').innerHTML = '<div class="empty">LOADING COMMUNITY LEVELS…</div>';
     const result = await client.from('levels')
       .select('id,name,creator_name,description,file_format,requested_stars,official_stars,storage_path,created_at')
@@ -55,7 +55,7 @@
       return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><button class="blue" data-download="' + r.id + '">DOWNLOAD .NDL</button></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
     document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
-    await refreshModeration();
+    if (session) await refreshModeration(); else $('moderationPanel').classList.add('hidden');
   }
   async function download(id) {
     const row = currentRows.find(r => r.id === id);
@@ -152,12 +152,11 @@
       session = nextSession;
       controls();
       status(session ? 'Signed in as ' + (session.user.email || 'account') + '.' : 'Not signed in.');
-      if (session) refresh();
-      else $('cloudLevels').innerHTML = '<div class="empty">SIGN IN TO LOAD COMMUNITY LEVELS.</div>';
+      refresh();
     });
     controls();
     status(session ? 'Signed in as ' + (session.user.email || 'account') + '.' : 'Connected. Sign in or create an account.');
-    if (session) await refresh();
+    await refresh();
   }
   window.numdashCloudSelectChanged = controls;
   init().catch(e => status('Online setup error: ' + e.message));
