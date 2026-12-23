@@ -30,6 +30,8 @@ static color_t level_color(int i) {
 enum { POP_NONE, POP_SETTINGS, POP_STATS, POP_HELP };
 static int popup, popup_sel, help_page;
 static float popup_t;
+static bool cherri_sequence_armed;
+static unsigned cherri_sequence_run, cherri_sequence_count;
 
 /* ------------------------------------------------------------ main menu */
 
@@ -102,7 +104,11 @@ static float btn_scale(int id) {
 static void main_activate(int id) {
   switch (id) {
     case 0: app_go(SCR_GARAGE); break;
-    case 1: app_go(SCR_SELECT); break;
+    case 1:
+      cherri_sequence_armed = !progress.cherri_unlocked;
+      cherri_sequence_run = cherri_sequence_count = 0;
+      app_go(SCR_SELECT);
+      break;
     case 2: app_go(SCR_CREATOR); break;
     case 3: popup = POP_HELP; help_page = 0; popup_t = 0; break;
     case 4: popup = POP_SETTINGS; popup_sel = 0; popup_t = 0; break;
@@ -135,13 +141,15 @@ static void popup_tick(void) {
     return;
   }
   if (popup == POP_SETTINGS) {
-    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, 10);
-    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 10);
+    int count = progress.cherri_unlocked ? 10 : 9;
+    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, count);
+    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, count);
     if (app_accept() || app_hit(K_LEFT | K_RIGHT)) {
-      if (popup_sel == 7) progress.editor_scroll_reset = !progress.editor_scroll_reset;
-      else if (popup_sel == 8) progress.flash_noclip = !progress.flash_noclip;
-      else if (popup_sel == 9) progress.more_deco_blocks = !progress.more_deco_blocks;
-      else progress.options ^= option_bits[popup_sel];
+      int opt = popup_sel < 6 ? popup_sel : popup_sel + (progress.cherri_unlocked ? 0 : 1);
+      if (opt == 7) progress.editor_scroll_reset = !progress.editor_scroll_reset;
+      else if (opt == 8) progress.flash_noclip = !progress.flash_noclip;
+      else if (opt == 9) progress.more_deco_blocks = !progress.more_deco_blocks;
+      else progress.options ^= option_bits[opt];
     }
   } else if (popup == POP_HELP) {
     if (app_hit(K_LEFT | K_RIGHT)) help_page ^= 1;
@@ -169,11 +177,13 @@ static void popup_draw(void) {
   if (s < 0.85f) return;
   if (popup == POP_SETTINGS) {
     ui_title(FONT_BIG, 160, 44, T("SETTINGS"));
-    for (int i = 0; i < 10; i++) {
-      int y = 54 + i * 14;
-      bool on = i == 7 ? progress.editor_scroll_reset : i == 8 ? progress.flash_noclip : i == 9 ? progress.more_deco_blocks : (progress.options & option_bits[i]) != 0, focus = popup_sel == i;
+    int count = progress.cherri_unlocked ? 10 : 9;
+    for (int i = 0; i < count; i++) {
+      int opt = i < 6 ? i : i + (progress.cherri_unlocked ? 0 : 1);
+      int y = 54 + i * (progress.cherri_unlocked ? 14 : 16);
+      bool on = opt == 7 ? progress.editor_scroll_reset : opt == 8 ? progress.flash_noclip : opt == 9 ? progress.more_deco_blocks : (progress.options & option_bits[opt]) != 0, focus = popup_sel == i;
       ui_checkbox(92, y, on, focus ? 1.15f + 0.03f * sinf(app.t * 6) : 1.0f);
-      gfx_text(FONT_SMALL, 108, y + 4, option_names[i], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
+      gfx_text(FONT_SMALL, 108, y + 4, option_names[opt], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
     }
     gfx_text_center(FONT_SMALL, 160, 208, T("OK: TOGGLE    BACK: SAVE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
   } else if (popup == POP_STATS) {
@@ -205,12 +215,53 @@ static void popup_draw(void) {
 
 /* ------------------------------------------------------------ level select */
 
+static const uint32_t cherri_sequence_keys[9] = {
+  K_RIGHT, K_LEFT, K_RIGHT, K_LEFT, K_RIGHT, K_LEFT, K_RIGHT, K_LEFT, K_RIGHT
+};
+static const uint8_t cherri_sequence_lengths[9] = {4, 1, 3, 2, 2, 6, 15, 10, 5};
+
+static void cherri_sequence_input(uint32_t key) {
+  if (!cherri_sequence_armed || progress.cherri_unlocked) return;
+  if (key == cherri_sequence_keys[cherri_sequence_run]) {
+    if (++cherri_sequence_count > cherri_sequence_lengths[cherri_sequence_run]) {
+      cherri_sequence_run = cherri_sequence_count = 0;
+    } else if (cherri_sequence_run == 8 && cherri_sequence_count == cherri_sequence_lengths[8]) {
+      progress.cherri_unlocked = true;
+      cherri_sequence_armed = false;
+      app_save_progress();
+      app_notice(T("CHERRI UNLOCKED!"));
+    }
+    return;
+  }
+  if (cherri_sequence_count == cherri_sequence_lengths[cherri_sequence_run]) {
+    cherri_sequence_run++;
+    cherri_sequence_count = 1;
+    if (cherri_sequence_run == 8 && cherri_sequence_count == cherri_sequence_lengths[8]) {
+      progress.cherri_unlocked = true;
+      cherri_sequence_armed = false;
+      app_save_progress();
+      app_notice(T("CHERRI UNLOCKED!"));
+    }
+  } else {
+    cherri_sequence_run = 0;
+    cherri_sequence_count = key == K_RIGHT ? 1 : 0;
+  }
+}
+
 static void select_tick(void) {
   if (app.press_id >= 0) return;
+  if (app_hit(K_LEFT | K_RIGHT)) {
+    uint32_t key = app_hit(K_LEFT) ? K_LEFT : K_RIGHT;
+    if (app_hit(K_LEFT) && app_hit(K_RIGHT)) {
+      cherri_sequence_run = cherri_sequence_count = 0;
+    } else {
+      cherri_sequence_input(key);
+    }
+  }
   if (app_hit(K_LEFT)) app.select_page--;
   if (app_hit(K_RIGHT)) app.select_page++;
-  if (app_hit(K_BACK)) { app_go(SCR_MENU); return; }
-  if (app_accept()) app_begin_press(100);
+  if (app_hit(K_BACK)) { cherri_sequence_armed = false; app_go(SCR_MENU); return; }
+  if (app_accept()) { cherri_sequence_armed = false; app_begin_press(100); }
 }
 
 static void select_frame(float dt) {
