@@ -199,23 +199,23 @@ function persist(){localStorage.setItem(DB,JSON.stringify(records.map(r=>({...r,
 function load(){try{records=JSON.parse(localStorage.getItem(DB)||'[]').map(r=>({...r,bytes:fromB64(r.bytes)}))}catch{records=[]}}
 
 const DIFFICULTIES={
- 'Auto':'assets/difficulties/Auto.png',
- 'Easy':'assets/difficulties/Easy.png',
- 'Normal':'assets/difficulties/Normal.png',
- 'Hard':'assets/difficulties/Hard.png',
- 'Harder':'assets/difficulties/Harder.png',
- 'Insane':'assets/difficulties/Insane.png',
- 'Easy Demon':'assets/difficulties/Easy Demon.png',
- 'Medium Demon':'assets/difficulties/Medium Demon.png',
- 'Hard Demon':'assets/difficulties/Hard Demon.png',
- 'Harder Demon':'assets/difficulties/Harder Demon.png',
- 'Insane Demon':'assets/difficulties/Insane Demon.png',
- 'Extreme Demon':'assets/difficulties/Extreme Demon.png',
- 'Supreme Demon':'assets/difficulties/Ultimate Demon.png',
- 'Ultimate Demon':'assets/difficulties/Garbage Demon.png',
- 'Impossible Demon':'assets/difficulties/Impossible Demon.png',
- 'Silent Demon':'assets/difficulties/TuSuegra Demon.png',
- 'Grandpa Demon':'assets/difficulties/Grandpa Demon.png'
+ 'Auto':'assets/difficulties/Auto.webp',
+ 'Easy':'assets/difficulties/Easy.webp',
+ 'Normal':'assets/difficulties/Normal.webp',
+ 'Hard':'assets/difficulties/Hard.webp',
+ 'Harder':'assets/difficulties/Harder.webp',
+ 'Insane':'assets/difficulties/Insane.webp',
+ 'Easy Demon':'assets/difficulties/EasyDemon.webp',
+ 'Medium Demon':'assets/difficulties/Medium-Demon.webp',
+ 'Hard Demon':'assets/difficulties/HardDemon.webp',
+ 'Harder Demon':'https://raw.githubusercontent.com/hiimjasmine00/DemonsInBetween/master/resources/IconSheet/DIB_13_001.png',
+ 'Insane Demon':'assets/difficulties/InsaneDemon.webp',
+ 'Extreme Demon':'assets/difficulties/ExtremeDemon.webp',
+ 'Supreme Demon':'assets/difficulties/ULTIMATE_DEMON.webp',
+ 'Ultimate Demon':'assets/difficulties/Garbage_Demon.webp',
+ 'Impossible Demon':'assets/difficulties/ImpossibleDemon.webp',
+ 'Silent Demon':'assets/difficulties/TusuegraDemon.webp',
+ 'Grandpa Demon':'assets/difficulties/GrandpaDemon.webp'
 };
 const DIFFICULTY_NAMES=Object.keys(DIFFICULTIES);
 function defaultDifficulty(n){
