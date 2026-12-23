@@ -122,8 +122,21 @@
     const record = window.numdashSelectedRecord;
     if (!record) { status('Select a level in My Browser Library first.'); return; }
     const slot = Number($('usbSlot').value) || 1, name = slotName(slot);
-    if (snapshot.files.some(f => f.name.toLowerCase() === name.toLowerCase()) &&
-        !confirm('Replace the level currently stored in calculator slot ' + slot + '?')) return;
+    // Refresh first, then check the expanded save list: NumDash levels can be
+    // stored inside numplay_saves.py rather than as standalone calculator files.
+    try {
+      snapshot = await calc.files();
+      if (!snapshot.files) throw new Error("The calculator's Epsilon file list could not be read safely.");
+      const occupied = [...S.saves(snapshot.files).keys()]
+        .some(fileName => fileName.toLowerCase() === name.toLowerCase());
+      if (occupied && !confirm('Slot ' + slot + ' already contains a level. Overwrite it with “' + record.name + '”? Choose Cancel to leave the existing level untouched.')) {
+        status('Download cancelled. The level in calculator slot ' + slot + ' was left unchanged.');
+        return;
+      }
+    } catch (e) {
+      status('Could not check calculator slot ' + slot + ': ' + e.message + ' Nothing was changed.');
+      return;
+    }
     busy = true; controls();
     try {
       snapshot = await calc.files();
