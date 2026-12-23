@@ -1,0 +1,162 @@
+/* NumDash Level Hub cloud integration.
+ * Copy config.example.js to config.js and fill in the Supabase URL and publishable key.
+ */
+(() => {
+  const $ = id => document.getElementById(id);
+  let client = null;
+  let session = null;
+  let currentRows = [];
+
+  function status(message) { $('accountStatus').textContent = message; }
+  function configured() {
+    const c = window.NUMDASH_SUPABASE;
+    return !!(c && c.url && c.publishableKey && window.supabase && window.supabase.createClient);
+  }
+  function controls() {
+    const ready = !!client;
+    const signed = !!session;
+    $('signIn').disabled = !ready || signed;
+    $('signUp').disabled = !ready || signed;
+    $('signOut').classList.toggle('hidden', !signed);
+    $('submitCloud').disabled = !ready || !signed || !window.numdashSelectedRecord;
+    $('refreshCloud').disabled = !ready || !signed;
+  }
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  async function auth(kind) {
+    const email = $('authEmail').value.trim();
+    const password = $('authPassword').value;
+    if (!email || !password) { alert('Enter your email address and password.'); return; }
+    const result = kind === 'signup'
+      ? await client.auth.signUp({email, password})
+      : await client.auth.signInWithPassword({email, password});
+    if (result.error) { alert(result.error.message); return; }
+    if (kind === 'signup' && !result.data.session) status('Account created. Check your email to confirm it, then sign in.');
+    else status('Signed in.');
+  }
+  async function refresh() {
+    if (!client || !session) return;
+    $('cloudLevels').innerHTML = '<div class="empty">LOADING COMMUNITY LEVELS…</div>';
+    const result = await client.from('levels')
+      .select('id,name,creator_name,description,file_format,requested_stars,official_stars,storage_path,created_at')
+      .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
+    if (result.error) {
+      $('cloudLevels').innerHTML = '<div class="empty">Could not load levels: ' + esc(result.error.message) + '</div>';
+      return;
+    }
+    currentRows = result.data || [];
+    $('cloudLevels').innerHTML = currentRows.length ? currentRows.map(r => {
+      const rating = r.official_stars
+        ? '<span class="gold">' + '★'.repeat(r.official_stars) + '</span> OFFICIAL'
+        : r.requested_stars
+          ? '<span class="silver">' + '★'.repeat(r.requested_stars) + '</span> REQUESTED'
+          : 'UNRATED';
+      return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p><button class="blue" data-download="' + r.id + '">DOWNLOAD .NDL</button></article>';
+    }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
+    document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download));
+    await refreshModeration();
+  }
+  async function download(id) {
+    const row = currentRows.find(r => r.id === id);
+    if (!row) return;
+    const {data, error} = await client.storage.from('levels').createSignedUrl(row.storage_path, 60);
+    if (error) { alert(error.message); return; }
+    const a = document.createElement('a');
+    a.href = data.signedUrl;
+    a.download = safeName(row.name) + '.ndl';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  function safeName(s) { return String(s || 'level').replace(/[^a-z0-9-_]+/gi, '_').slice(0, 48) || 'level'; }
+  async function submit() {
+    const r = window.numdashSelectedRecord;
+    if (!r || !session) { alert('Select a local level first.'); return; }
+    if (!confirm('Submit "' + r.name + '" for community moderation?')) return;
+    const id = crypto.randomUUID();
+    const path = session.user.id + '/' + id + '.ndl';
+    const format = new TextDecoder().decode(r.bytes.slice(0, 4));
+    try {
+      const upload = await client.storage.from('levels').upload(path, r.bytes, {contentType:'application/octet-stream', upsert:false});
+      if (upload.error) throw upload.error;
+      const insert = await client.from('levels').insert({
+        owner_id: session.user.id, name: r.name, creator_name: r.creator || '',
+        description: r.description || '', storage_path: path, file_format: format,
+        file_size_bytes: r.bytes.length, requested_stars: Number(r.requested) || 0
+      });
+      if (insert.error) {
+        await client.storage.from('levels').remove([path]);
+        throw insert.error;
+      }
+      status('Submission received. It will appear in the community after approval.');
+      await refreshModeration();
+    } catch (e) { alert('Submission failed: ' + e.message); }
+  }
+  async function refreshModeration() {
+    const result = await client.from('levels')
+      .select('id,name,creator_name,requested_stars')
+      .eq('status', 'pending').order('created_at', {ascending:true}).limit(100);
+    if (result.error) return; // Non-admins cannot see the moderation queue.
+    const rows = result.data || [];
+    $('moderationPanel').classList.toggle('hidden', rows.length === 0);
+    $('pendingLevels').innerHTML = rows.length ? rows.map(r =>
+      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'NONE') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button></div></article>'
+    ).join('') : '<div class="empty">MODERATION QUEUE IS EMPTY.</div>';
+    document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
+    document.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => review(b.dataset.reject, 'rejected'));
+    document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
+  }
+  async function review(id, nextStatus) {
+    const reason = nextStatus === 'rejected' ? prompt('Optional rejection reason:') : '';
+    if (reason === null) return;
+    const {error} = await client.rpc('admin_review_level', {
+      p_level_id:id, p_status:nextStatus, p_rejection_reason:reason || ''
+    });
+    if (error) { alert(error.message); return; }
+    await refreshModeration();
+  }
+  async function rate(id) {
+    const value = prompt('Official star rating (1–10). Enter 0 to clear:', '');
+    if (value === null) return;
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0 || n > 10) { alert('Enter a whole number from 0 to 10.'); return; }
+    const {error} = await client.rpc('admin_set_level_rating', {p_level_id:id, p_official_stars:n === 0 ? null : n});
+    if (error) { alert(error.message); return; }
+    await refreshModeration();
+  }
+
+  $('signIn').onclick = () => auth('signin');
+  $('signUp').onclick = () => auth('signup');
+  $('signOut').onclick = async () => {
+    const {error} = await client.auth.signOut();
+    if (error) alert(error.message);
+  };
+  $('submitCloud').onclick = submit;
+  $('refreshCloud').onclick = refresh;
+
+  async function init() {
+    if (!configured()) {
+      status('Online service is not configured. Copy config.example.js to config.js and add your Supabase project URL and publishable key.');
+      controls();
+      return;
+    }
+    client = window.supabase.createClient(window.NUMDASH_SUPABASE.url, window.NUMDASH_SUPABASE.publishableKey);
+    const {data, error} = await client.auth.getSession();
+    if (error) throw error;
+    session = data.session;
+    client.auth.onAuthStateChange((_event, nextSession) => {
+      session = nextSession;
+      controls();
+      status(session ? 'Signed in as ' + (session.user.email || 'account') + '.' : 'Not signed in.');
+      if (session) refresh();
+      else $('cloudLevels').innerHTML = '<div class="empty">SIGN IN TO LOAD COMMUNITY LEVELS.</div>';
+    });
+    controls();
+    status(session ? 'Signed in as ' + (session.user.email || 'account') + '.' : 'Connected. Sign in or create an account.');
+    if (session) await refresh();
+  }
+  window.numdashCloudSelectChanged = controls;
+  init().catch(e => status('Online setup error: ' + e.message));
+})();
