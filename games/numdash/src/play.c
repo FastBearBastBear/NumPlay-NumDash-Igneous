@@ -21,6 +21,7 @@ static int respawn_phase;          /* counts hide/show half cycles left */
 static float death_len;
 static uint16_t jumps_counted;
 static bool wait_for_jump_release;
+static bool noclip_used_this_attempt;
 
 /* level complete */
 typedef struct { float delay, dur, h, alpha, angle; } Ray;
@@ -51,8 +52,11 @@ static unsigned level_coins(void) { return app.L.coin_count; }
 /* Noclip is a learning aid only. Once used at any point in this play
    session, neither Normal nor Practice completion percentages may change. */
 static bool noclip_disqualified(void) {
-  if (app.noclip || app.g.noclip) app.noclip_used = true;
-  return app.noclip_used;
+  if (app.noclip || app.g.noclip) {
+    app.noclip_used = true;
+    noclip_used_this_attempt = true;
+  }
+  return noclip_used_this_attempt;
 }
 
 static void flush_jumps(void) {
@@ -81,8 +85,9 @@ static void shake(float t, float amp) {
 }
 
 static void begin_attempt(bool first) {
-  /* Noclip invalidates star eligibility for the entire play session,
-     including any retries after noclip has been switched back off. */
+  /* Each attempt is judged independently: noclip at any point from 0%
+     through completion invalidates this attempt, even if later disabled. */
+  noclip_used_this_attempt = app.noclip;
   app.practice_used = app.practice;
   unshake();
   if (!first && app.practice && app.checkpoint_count) {
@@ -312,7 +317,10 @@ void play_tick(void) {
   }
   if (app_hit(K_ERASE)) {
     app.noclip = !app.noclip;
-    if (app.noclip) app.noclip_used = true;
+    if (app.noclip) {
+      app.noclip_used = true;
+      noclip_used_this_attempt = true;
+    }
     g->noclip = app.noclip;
   }
   if (app.practice && app_hit(K_CHECKPOINT_DELETE) && app.checkpoint_count)
