@@ -220,16 +220,25 @@ static const uint32_t cherri_sequence_keys[9] = {
 };
 static const uint8_t cherri_sequence_lengths[9] = {4, 1, 3, 2, 2, 6, 15, 10, 5};
 
+static void cherri_unlock(void) {
+  progress.cherri_unlocked = true;
+  if (app_save_progress()) {
+    cherri_sequence_armed = false;
+    app_notice(T("CHERRI UNLOCKED!"));
+  } else {
+    progress.cherri_unlocked = false;
+    cherri_sequence_run = cherri_sequence_count = 0;
+    app_notice(T("COULD NOT SAVE CHERRI UNLOCK"));
+  }
+}
+
 static void cherri_sequence_input(uint32_t key) {
   if (!cherri_sequence_armed || progress.cherri_unlocked) return;
   if (key == cherri_sequence_keys[cherri_sequence_run]) {
     if (++cherri_sequence_count > cherri_sequence_lengths[cherri_sequence_run]) {
       cherri_sequence_run = cherri_sequence_count = 0;
     } else if (cherri_sequence_run == 8 && cherri_sequence_count == cherri_sequence_lengths[8]) {
-      progress.cherri_unlocked = true;
-      cherri_sequence_armed = false;
-      app_save_progress();
-      app_notice(T("CHERRI UNLOCKED!"));
+      cherri_unlock();
     }
     return;
   }
