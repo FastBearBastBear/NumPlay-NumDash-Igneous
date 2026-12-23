@@ -78,7 +78,7 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   bool v5 = len >= v5_size && !memcmp(in, "NDC5", 4) && in[8] == 5 && rd32(in + 4) == nd_crc32(in + 8, v5_size - 8);
   if (!v1 && !v2 && !v3 && !v4 && !v5) return false;
   bool has_practice = v3 || v4 || v5;
-  int old_slots = (v1 || v2) ? 5 : (v3 || v4) ? 8 : CUSTOM_SLOTS;
+  int old_slots = v1 ? 5 : (v2 || v3 || v4) ? 8 : CUSTOM_SLOTS;
   const uint8_t *q = in + (has_practice ? 16 : 12);
   for (int i = PROGRESS_CUSTOM_SLOTS; i < old_slots; i++, q += 11)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
