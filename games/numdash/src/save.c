@@ -148,7 +148,7 @@ void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]) {
 #else
   q[8] = p->color1; q[9] = p->color2; q[10] = p->options; q[11] = p->last_level;
 #endif
-  out[189] = p->custom_star_claimed;
+  out[189] = (uint8_t)p->custom_star_claimed;
   out[190] = p->custom_stars;
   out[PROGRESS_BYTES - 1] = p->editor_scroll_reset ? (p->flash_noclip ? 1 : 3) : (p->flash_noclip ? 2 : 4);
   wr32(out + 4, nd_crc32(out + 8, PROGRESS_BYTES - 8));
