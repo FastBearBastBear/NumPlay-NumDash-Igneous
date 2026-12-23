@@ -180,7 +180,8 @@ static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L->colors[CH_LINE], 255, 3);
   memset(L->colors[CH_OBJ], 255, 3);
   L->bpm = 120;
-  L->stars = m->stars_enabled ? m->stars : 0;
+  L->stars = (progress.custom_official_mask & (1u << slot)) ? progress.custom_official_stars[slot] :
+             (m->stars_enabled ? m->stars : 0);
   L->start_mode = (m->flags & 7) <= MODE_SWING ? (m->flags & 7) : MODE_CUBE;
   L->start_mini = (m->flags >> 3) & 1;
   L->start_dual = (m->flags >> 4) & 1;
@@ -934,14 +935,21 @@ void editor_draw(void) {
   panel();
   const int y0 = 12 - NP_TEXT_EXTRA, y1 = 24 + 2 * NP_TEXT_EXTRA; /* (further apart for Chinese letters) */
   gfx_text(FONT_SMALL, 6, y0, slot_names[app.slot], 0xffff, 0xffff, 230);
-  if (meta.stars_enabled) {
-    int sx = 12 + gfx_text_width(FONT_SMALL, slot_names[app.slot]);
-    if (sx > 205) sx = 205;
-    gfx_sprite(SPR_STAR_UI, sx, y0 + 5, 0, 0xffff, 256, BLEND_NORMAL);
-    char star_count[8]; gfx_format_uint(star_count, meta.stars);
-    gfx_text(FONT_SMALL, sx + 10, y0, star_count,
-             (progress.custom_star_claimed & (1u << app.slot)) ? rgb(255, 220, 30) : 0xffff,
-             (progress.custom_star_claimed & (1u << app.slot)) ? rgb(255, 180, 0) : 0xffff, 230);
+  {
+    bool official = (progress.custom_official_mask & (1u << app.slot)) != 0;
+    bool has_rating = official || meta.stars_enabled;
+    if (has_rating) {
+      unsigned rating = official ? progress.custom_official_stars[app.slot] : meta.stars;
+      bool claimed = official ? (progress.custom_gold_claimed & (1u << app.slot)) :
+                                (progress.custom_star_claimed & (1u << app.slot));
+      int sx = 12 + gfx_text_width(FONT_SMALL, slot_names[app.slot]);
+      if (sx > 205) sx = 205;
+      gfx_sprite(SPR_STAR_UI, sx, y0 + 5, 0, official ? rgb(255, 220, 40) : rgb(190, 195, 205), 256, BLEND_NORMAL);
+      char star_count[8]; gfx_format_uint(star_count, rating);
+      gfx_text(FONT_SMALL, sx + 10, y0, star_count,
+               claimed ? (official ? rgb(255, 220, 30) : rgb(220, 225, 235)) : 0xffff,
+               claimed ? (official ? rgb(255, 180, 0) : rgb(165, 175, 190)) : 0xffff, 230);
+    }
   }
   if (app.dirty) gfx_text(FONT_SMALL, 6, y1, T("UNSAVED"), rgb(255, 220, 120), rgb(255, 180, 60), 230);
   gfx_text_right(FONT_SMALL, 314, y0, T("EXE: PLAYTEST"), 0xffff, 0xffff, 200);
