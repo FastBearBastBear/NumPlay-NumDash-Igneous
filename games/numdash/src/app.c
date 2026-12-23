@@ -75,6 +75,11 @@ void app_init(void) {
     size_t size;
     if (platform_storage(&size)) app_notice(T("SAVE DATA UNREADABLE"));
   }
+  /* Cherri is now secret-unlocked; discard the old freely-toggleable flag. */
+  if (!progress.cherri_unlocked && (progress.options & OPT_CHERRI)) {
+    progress.options &= (uint8_t)~OPT_CHERRI;
+    app_save_progress();
+  }
   app.level = progress.last_level < LEVEL_COUNT ? progress.last_level : 0;
   app.select_page = app.level;
   app.select_scroll = (float)app.level;
