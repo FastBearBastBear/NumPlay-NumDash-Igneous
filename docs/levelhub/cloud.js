@@ -484,6 +484,7 @@
     if (!r || !session) { alert('Select a local level and sign in first.'); return; }
     $('publishName').value = String(r.name || '').trim();
     $('publishCreator').value = String(r.creator || '').trim();
+    $('publishDescription').value = String(r.description || '').trim();
     $('publishStatus').textContent = '';
     $('publishForm').classList.remove('hidden');
     $('publishName').focus();
@@ -526,7 +527,7 @@
       if (upload.error) throw upload.error;
       const insert = await client.from('levels').insert({
         owner_id: session.user.id, name, creator_name: creator,
-        description: r.description || '', storage_path: path, file_format: format,
+        description: $('publishDescription').value.trim(), storage_path: path, file_format: format,
         file_size_bytes: r.bytes.length, requested_stars: Number(r.requested) || 0
       });
       if (insert.error) {
