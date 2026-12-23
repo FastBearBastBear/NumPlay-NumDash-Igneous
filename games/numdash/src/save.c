@@ -25,7 +25,7 @@ static void wr32(uint8_t *p, uint32_t v) { wr16(p, v & 0xffff); wr16(p + 2, v >>
 /* ------------------------------------------------------------ progress */
 
 bool progress_set_official_rating(Progress *p, unsigned slot, unsigned stars) {
-  if (!p || slot >= CUSTOM_SLOTS || stars > 20) return false;
+  if (!p || slot >= CUSTOM_SLOTS || stars > 255) return false;
   uint16_t bit = (uint16_t)(1u << slot);
   if (!stars) {
     p->custom_official_mask &= (uint16_t)~bit;
@@ -91,7 +91,6 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   }
   if (v4) {
     q = in + v3_size;
-    for (int i = 0; i < 8; i++) if (q[3 + i] > 20) return false;
     p->custom_gold_claimed = q[0];
     p->custom_gold_stars = q[1];
     p->custom_official_mask = q[2];
@@ -101,7 +100,6 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   }
   if (v5) {
     q = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
-    for (int i = 0; i < CUSTOM_SLOTS; i++) if (q[7 + i] > 20) return false;
     p->custom_star_claimed = rd16(q);
     p->custom_gold_claimed = rd16(q + 2);
     p->custom_gold_stars = q[4];
