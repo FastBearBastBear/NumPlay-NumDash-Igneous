@@ -125,7 +125,7 @@ static void main_draw(void) {
 
 /* ------------------------------------------------------------ popups */
 
-static const char *const option_names[9] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI"), T("EDITOR SCROLL RESET"), T("FLASH NOCLIP")};
+static const char *const option_names[10] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI"), T("EDITOR SCROLL RESET"), T("FLASH NOCLIP"), T("MORE DECO BLOCKS")};
 static const uint8_t option_bits[7] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE, OPT_CHERRI};
 
 static void popup_tick(void) {
@@ -135,11 +135,12 @@ static void popup_tick(void) {
     return;
   }
   if (popup == POP_SETTINGS) {
-    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, 9);
-    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 9);
+    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, 10);
+    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 10);
     if (app_accept() || app_hit(K_LEFT | K_RIGHT)) {
       if (popup_sel == 7) progress.editor_scroll_reset = !progress.editor_scroll_reset;
       else if (popup_sel == 8) progress.flash_noclip = !progress.flash_noclip;
+      else if (popup_sel == 9) progress.more_deco_blocks = !progress.more_deco_blocks;
       else progress.options ^= option_bits[popup_sel];
     }
   } else if (popup == POP_HELP) {
@@ -170,9 +171,9 @@ static void popup_draw(void) {
   if (s < 0.85f) return;
   if (popup == POP_SETTINGS) {
     ui_title(FONT_BIG, 160, 44, T("SETTINGS"));
-    for (int i = 0; i < 9; i++) {
-      int y = 55 + i * 16;
-      bool on = i == 7 ? progress.editor_scroll_reset : i == 8 ? progress.flash_noclip : (progress.options & option_bits[i]) != 0, focus = popup_sel == i;
+    for (int i = 0; i < 10; i++) {
+      int y = 54 + i * 14;
+      bool on = i == 7 ? progress.editor_scroll_reset : i == 8 ? progress.flash_noclip : i == 9 ? progress.more_deco_blocks : (progress.options & option_bits[i]) != 0, focus = popup_sel == i;
       ui_checkbox(92, y, on, focus ? 1.15f + 0.03f * sinf(app.t * 6) : 1.0f);
       gfx_text(FONT_SMALL, 108, y + 4, option_names[i], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
     }
