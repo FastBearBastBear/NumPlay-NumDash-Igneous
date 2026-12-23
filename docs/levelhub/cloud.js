@@ -133,7 +133,8 @@
   function completionRole(position) {
     const names=['Verifier','First Victor','Second Victor','Third Victor','Fourth Victor','Fifth Victor','Sixth Victor','Seventh Victor','Eighth Victor','Ninth Victor','Tenth Victor'];
     if(position<=names.length)return names[position-1];
-    return position+'th Victor';
+    const n=position-1, mod100=n%100, suffix=mod100>=11&&mod100<=13?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th';
+    return n+suffix+' Victor';
   }
   async function submitCalculatorRecord(id) {
     if(!session){alert('Sign in before submitting a World Record or completion.');return;}
@@ -325,7 +326,7 @@
     $('ratingLevels').innerHTML = published.error
       ? '<div class="empty">Could not load ratings: ' + esc(published.error.message) + '</div>'
       : (published.data || []).length
-        ? published.data.map(r => '<article class="clouditem">' + (window.numdashDifficultyHtml ? window.numdashDifficultyHtml(r.official_stars || r.requested_stars, r.official_stars ? 'gold' : 'silver', r.difficulty_override) : '') + '<h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'NONE') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="purple" data-difficulty="' + r.id + '">SET DIFFICULTY</button></div></article>').join('')
+        ? published.data.map(r => '<article class="clouditem">' + (window.numdashDifficultyHtml ? window.numdashDifficultyHtml(r.official_stars || r.requested_stars, r.official_stars ? 'gold' : 'silver', r.difficulty_override) : '') + '<h3>' + esc(r.name) + '</h3><p>REQUESTED: ' + (r.requested_stars || 'N/A') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="purple" data-difficulty="' + r.id + '">SET DIFFICULTY</button></div></article>').join('')
         : '<div class="empty">NO PUBLISHED LEVELS TO RATE YET.</div>';
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
     document.querySelectorAll('[data-publish]').forEach(b => b.onclick = () => review(b.dataset.publish, 'published'));
