@@ -32,7 +32,7 @@ The future static site will need only:
 
 A publishable/anon key is designed to be present in a browser, but it is safe only when Row Level Security is enabled and policies are correct. The schema enables RLS on the application tables. Never expose a secret key or service-role key to the browser, commit it, or paste it into a public issue.
 
-The current prototype does not yet read a Supabase URL or key. No account, upload, or public listing is activated by adding this schema alone.
+The Level Hub page now includes an initial browser integration for email/password sign-up and sign-in, pending level submission, published-level browsing/download, and the admin moderation/rating functions. To configure it, copy `docs/levelhub/config.example.js` to `docs/levelhub/config.js`, then replace the placeholder URL and publishable key. The page loads `cloud.js` and the Supabase JavaScript client. Do not commit a real `config.js` if it contains anything other than the public publishable key; never put a secret/service-role key there. No account, upload, or public listing works until the SQL has been applied and the page is configured.
 
 ## 4. Data and moderation model
 
@@ -54,12 +54,12 @@ Before connecting the site, the client and a trusted server-side endpoint still 
 2. Validate NDL1–NDL4 file structure and size before upload. The browser's current validation is useful for feedback but is not a security boundary; repeat validation in a trusted server-side upload/moderation path before publishing.
 3. Upload to the private bucket using the user's UUID folder and create the pending database row. Use a generated UUID filename; do not accept arbitrary storage paths.
 4. Build published-level browsing and owner submission views.
-5. Build an administrator-only moderation interface that calls the two protected database functions.
+5. The initial administrator-only moderation interface is present in `cloud.js` and calls the protected database functions; it still needs live-project testing and UI refinement.
 6. Generate short-lived signed download URLs for published files from a trusted server-side path. The bucket is intentionally private; a public metadata row does not make its file publicly downloadable.
-7. Add abuse controls such as upload rate limits, reporting, file-size limits, and moderation/audit procedures.
+7. Add abuse controls such as upload rate limits, reporting, file-size limits, and moderation/audit procedures. The client currently performs the NDL validation before submission, but server-side binary validation remains required before public launch.
 
 Do not bypass these steps by making the bucket public or allowing clients to update rating/status columns.
 
 ## 6. Current status
 
-The SQL schema is committed as a starting point, but it has not been run against a live Supabase project. Database policies, Auth triggers, Storage policies, and RPC functions therefore still need to be applied and tested in a real project. The existing browser prototype remains local-only until the integration work is completed.
+The SQL schema and first browser integration are committed, but the schema has not been run against a live Supabase project. Database policies, Auth triggers, Storage policies, and RPC functions therefore still need to be applied and tested in a real project. The local browser library remains available alongside the new cloud sections. Do not treat this as production-ready until live security testing and server-side NDL validation are complete.
