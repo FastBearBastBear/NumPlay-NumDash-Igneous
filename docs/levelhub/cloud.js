@@ -551,14 +551,19 @@
     await refreshCalclistAdmin();
     $('ratingDesk').classList.remove('hidden');
     const result = await client.from('levels')
-      .select('id,name,creator_name,requested_stars')
+      .select('id,name,creator_name,requested_stars,official_stars')
       .eq('status', 'pending').order('created_at', {ascending:true}).limit(100);
     if (result.error) return; // Non-admins cannot see the moderation queue.
     const rows = result.data || [];
     $('moderationPanel').classList.toggle('hidden', rows.length === 0);
     $('pendingLevels').innerHTML = rows.length ? rows.map(r =>
-      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'N/A') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="red" data-cloud-delete="' + r.id + '">DELETE</button></div></article>'
+      '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · REQUESTED ' + (r.requested_stars || 'N/A') + ' · OFFICIAL: ' + (r.official_stars ? '<span class="gold">★ ' + r.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="green" data-publish="' + r.id + '">PUBLISH</button><button class="red" data-reject="' + r.id + '">REJECT</button><button class="goldbtn" data-rate="' + r.id + '">SET RATING</button><button class="red" data-cloud-delete="' + r.id + '">DELETE</button></div></article>'
     ).join('') : '<div class="empty">MODERATION QUEUE IS EMPTY.</div>';
+    // Bind rating controls in the moderation queue independently of the
+    // published-level rating desk (which may have no selected level).
+    $('pendingLevels').querySelectorAll('[data-rate]').forEach(b => {
+      b.onclick = () => rate(b.dataset.rate);
+    });
     const pendingRecords=await client.from('level_records').select('id,level_id,username,percent,created_at')
       .eq('status','pending').order('created_at',{ascending:true}).limit(200);
     $('pendingRecords').innerHTML=pendingRecords.error
