@@ -48,6 +48,13 @@ static color_t white_if_black(color_t c) { return c == 0 ? 0xffff : c; }
 
 static unsigned level_coins(void) { return app.L.coin_count; }
 
+/* Noclip is a learning aid only. Once used at any point in this play
+   session, neither Normal nor Practice completion percentages may change. */
+static bool noclip_disqualified(void) {
+  if (app.noclip || app.g.noclip) app.noclip_used = true;
+  return app.noclip_used;
+}
+
 static void flush_jumps(void) {
   unsigned j = app.g.jumps >= jumps_counted ? app.g.jumps - jumps_counted : 0;
   jumps_counted = app.g.jumps;
@@ -144,13 +151,14 @@ static void leave_level(void) {
 
 static void on_death(void) {
   int pct = (int)game_progress(&app.g);
+  bool noclip_disqualified_run = noclip_disqualified();
   flush_jumps();
   death_len = progress.fast_reset ? 0.3f : 1.0f;
   if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
-    if (!app.noclip_used && app.practice) {
+    if (!noclip_disqualified_run && app.practice) {
       if (pct > s->practice) s->practice = (uint8_t)pct;
-    } else if (!app.noclip_used && pct > s->normal) {
+    } else if (!noclip_disqualified_run && pct > s->normal) {
       s->normal = (uint8_t)pct;
       char buf[48];
       int m = (int)strlen(T("NEW BEST!\n"));
@@ -191,6 +199,7 @@ static void init_rays(void) {
 }
 
 static void on_complete(void) {
+  bool noclip_disqualified_run = noclip_disqualified();
   flush_jumps();
   app.complete_t = 0;
   phase2 = false;
@@ -202,14 +211,14 @@ static void on_complete(void) {
   if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (app.practice) {
-      if (!app.noclip_used) s->practice = 100;
+      if (!noclip_disqualified_run) s->practice = 100;
     } else {
-      stars_new = !app.noclip_used && !app.practice_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
+      stars_new = !noclip_disqualified_run && !app.practice_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
       if (stars_new) stars_new_gold = true; /* built-in levels carry official ratings */
-      if (!app.noclip_used) s->normal = 100;
+      if (!noclip_disqualified_run) s->normal = 100;
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
-      if (!app.noclip_used && !app.practice_used && app.level >= LEVEL_COUNT) {
+      if (!noclip_disqualified_run && !app.practice_used && app.level >= LEVEL_COUNT) {
         unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
         uint16_t bit = (uint16_t)(1u << slot);
         if (slot < CUSTOM_SLOTS && app.L.stars) {
