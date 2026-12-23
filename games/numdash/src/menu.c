@@ -156,9 +156,7 @@ static void stat_row(int y, const char *label, unsigned long v, int icon) {
   gfx_format_uint(buf, v);
   gfx_text(FONT_SMALL, 58, y, label, 0xffff, 0xffff, 256);
   gfx_text_right(FONT_BIG, icon >= 0 ? 244 : 262, y + 3, buf, 0xffff, 0xffff, 256);
-  if (icon >= 0) gfx_sprite(icon, 256, y - 4, 0,
-                            icon == SPR_STAR_UI && strstr(label, "GOLD") ? rgb(255, 220, 40) :
-                            icon == SPR_STAR_UI ? rgb(190, 195, 205) : 0xffff, 256, BLEND_NORMAL);
+  if (icon >= 0) gfx_sprite(icon, 256, y - 4, 0, 0xffff, 256, BLEND_NORMAL);
 }
 
 static void popup_draw(void) {
