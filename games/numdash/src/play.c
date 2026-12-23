@@ -74,6 +74,9 @@ static void shake(float t, float amp) {
 }
 
 static void begin_attempt(bool first) {
+  /* Star eligibility belongs to this attempt, not the whole play session. */
+  app.noclip_used = false;
+  app.practice_used = app.practice;
   unshake();
   if (!first && app.practice && app.checkpoint_count) {
     game_load_checkpoint(&app.g, &app.checkpoints[app.checkpoint_count - 1]);
@@ -261,7 +264,6 @@ static void pause_tick(void) {
       wait_for_jump_release = true;
       flush_jumps();
       app.practice = !app.practice;
-      if (app.practice) app.practice_used = true;
       app.checkpoint_count = 0;
       app.paused = false;
       begin_attempt(false);
