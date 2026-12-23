@@ -916,7 +916,7 @@ static void settings_draw(void) {
   if (meta.stars_enabled) {
     char rating[8]; gfx_format_uint(rating, meta.stars);
     gfx_text(FONT_SMALL, 180, 170, rating, 0xffff, 0xffff, 256);
-    gfx_sprite(SPR_STAR_UI, 196, 166, 0, 0xffff, 256, BLEND_NORMAL);
+    gfx_sprite(SPR_STAR_UI, 196, 166, 0, rgb(190, 195, 205), 256, BLEND_NORMAL);
   } else {
     gfx_text(FONT_SMALL, 180, 170, T("OFF"), 0xffff, 0xffff, 256);
   }
