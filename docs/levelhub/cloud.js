@@ -962,6 +962,7 @@
 
   $('pendingLevelsSearch').addEventListener('input',renderPendingLevels);
   $('pendingRecordsSearch').addEventListener('input',renderPendingRecords);
+  $('pendingUpdatesSearch').addEventListener('input',renderPendingUpdates);
   $('adminDeleteLevelsSearch').addEventListener('input',renderAllServerLevels);
     $('storageRefresh').onclick = refreshStorageUsage;
   document.addEventListener('click',event=>{const b=event.target.closest('[data-copy-id]');if(b)copyCalclistId(b.dataset.copyId);});
