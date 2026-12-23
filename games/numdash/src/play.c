@@ -200,6 +200,7 @@ static void on_complete(void) {
       s->practice = 100;
     } else {
       stars_new = s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
+      if (stars_new) stars_new_gold = true; /* built-in levels carry official ratings */
       s->normal = 100;
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
