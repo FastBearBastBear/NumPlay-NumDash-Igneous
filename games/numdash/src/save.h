@@ -31,6 +31,8 @@ typedef struct {
   uint8_t custom_gold_stars;          /* earned Gold Stars */
   uint32_t custom_official_mask;      /* official rating present per custom slot */
   uint8_t custom_official_stars[CUSTOM_SLOTS];
+  uint8_t custom_best_count[CUSTOM_SLOTS];
+  uint8_t custom_best_history[CUSTOM_SLOTS][100]; /* normal-mode new-best percentages, in order */
   bool custom_page2_warned;          /* Page 2 storage warning was acknowledged */
   bool custom_page3_warned;          /* Calclist Top 10 page warning was acknowledged */
   bool cherri_unlocked;               /* secret setting unlocked in built-in level select */
