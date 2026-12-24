@@ -1005,7 +1005,7 @@
   }
   async function loadCalclist(type) {
     const {data,error} = await client.from('calclist_entries')
-      .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(id,name,creator_name,requested_stars,official_stars,difficulty_override,status)')
+      .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(id,name,creator_name,description,requested_stars,official_stars,difficulty_override,status)')
       .eq('list_type',type).eq('levels.status','published').order('position',{ascending:true});
     if (error) { $(calclistContainer(type)).innerHTML='<div class="empty">Could not load list: '+esc(error.message)+'</div>'; return; }
     const baseRows=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,description:x.levels.description||'',official_stars:x.levels.official_stars,requested_stars:x.levels.requested_stars,difficulty_override:x.levels.difficulty_override,completions:[]}));
