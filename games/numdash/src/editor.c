@@ -1322,7 +1322,7 @@ void creator_draw(void) {
     int play_y = app.creator_page == 2 ? y + 23 : y + 28;
     int button_h = app.creator_page == 2 ? 14 : 17;
     int button_x = x + (app.creator_page == 2 ? 125 : 127);
-    int button_w = app.creator_page == 2 ? 38 : 35;
+    int button_w = 38;
     ui_text_button(button_x, edit_y, button_w, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
     ui_text_button(button_x, play_y, button_w, button_h, T("PLAY"), play_style,
