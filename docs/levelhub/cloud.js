@@ -891,12 +891,33 @@
   let moderationPendingUpdates = [];
   let moderationAllLevels = [];
   function moderationQuery(id) { return ($(id).value || '').trim().toLocaleLowerCase(); }
+  const ADMIN_LEVELS_PER_PAGE=6;
+  const adminLevelPages=Object.create(null);
+  function renderAdminLevelPage(hostId,rows,renderRow,emptyHtml,pageKey){
+    const host=$(hostId),nav=$(hostId+'Pagination');
+    if(!host)return;
+    const page=adminLevelPages[pageKey]||1;
+    const pageCount=Math.max(1,Math.ceil(rows.length/ADMIN_LEVELS_PER_PAGE));
+    const safePage=Math.min(page,pageCount);
+    adminLevelPages[pageKey]=safePage;
+    host.innerHTML=rows.length?rows.slice((safePage-1)*ADMIN_LEVELS_PER_PAGE,safePage*ADMIN_LEVELS_PER_PAGE).map(renderRow).join(''):emptyHtml;
+    if(!nav)return;
+    if(pageCount<=1){nav.innerHTML='';nav.classList.add('hidden');return;}
+    nav.classList.remove('hidden');
+    nav.innerHTML='<button type="button" class="community-page-arrow" data-admin-page="'+Math.max(1,safePage-1)+'" '+(safePage===1?'disabled':'')+' aria-label="Previous page">‹</button><span class="community-page-number">'+safePage+' / '+pageCount+'</span><button type="button" class="community-page-arrow" data-admin-page="'+Math.min(pageCount,safePage+1)+'" '+(safePage===pageCount?'disabled':'')+' aria-label="Next page">›</button>';
+    nav.querySelectorAll('[data-admin-page]').forEach(b=>b.onclick=()=>{adminLevelPages[pageKey]=Number(b.dataset.adminPage);renderPage();});
+    function renderPage(){
+      const callback=adminLevelPageRenderers[pageKey];
+      if(callback)callback();
+    }
+  }
+  const adminLevelPageRenderers=Object.create(null);
+  function setAdminLevelPageRenderer(key,callback){adminLevelPageRenderers[key]=callback;}
   function renderPendingLevels() {
     const q=moderationQuery('pendingLevelsSearch');
     const rows=moderationPendingLevels.filter(r=>!q||[r.name,r.creator_name,r.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
-    $('pendingLevels').innerHTML=rows.length?rows.map(r=>
-      '<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="purple" data-pending-download="'+r.id+'">DOWNLOAD FOR TESTING</button><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div></article>'
-    ).join(''):'<div class="empty">'+(moderationPendingLevels.length?'NO MATCHING PENDING LEVELS.':'MODERATION QUEUE IS EMPTY.')+'</div>';
+    setAdminLevelPageRenderer('pendingLevels',renderPendingLevels);
+    renderAdminLevelPage('pendingLevels',rows,r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="purple" data-pending-download="'+r.id+'">DOWNLOAD FOR TESTING</button><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div></article>','<div class="empty">'+(moderationPendingLevels.length?'NO MATCHING PENDING LEVELS.':'MODERATION QUEUE IS EMPTY.')+'</div>','pendingLevels');
     $('pendingLevels').querySelectorAll('[data-pending-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingDownload,'upload'));
     $('pendingLevels').querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>rate(b.dataset.rate));
     $('pendingLevels').querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>review(b.dataset.publish,'published'));
@@ -906,9 +927,8 @@
   function renderPendingUpdates() {
     const q = moderationQuery('pendingUpdatesSearch');
     const rows = moderationPendingUpdates.filter(x => !q || [x.level_name,x.creator_name,x.owner_id,x.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
-    $('pendingUpdates').innerHTML = rows.length ? rows.map(x =>
-      '<article class="clouditem"><h3>'+esc(x.level_name || 'Published level')+'</h3><p>BY '+esc(x.creator_name || 'UNKNOWN')+' · UPDATE SUBMITTED '+esc(new Date(x.created_at).toLocaleString())+' · '+Number(x.file_size_bytes)+' BYTES</p><div class="actions"><button class="purple" data-pending-update-download="'+x.id+'">DOWNLOAD FOR TESTING</button><button class="green" data-update-approve="'+x.id+'">APPROVE UPDATE</button><button class="red" data-update-reject="'+x.id+'">REJECT UPDATE</button></div></article>'
-    ).join('') : '<div class="empty">NO PENDING LEVEL UPDATES.</div>';
+    setAdminLevelPageRenderer('pendingUpdates',renderPendingUpdates);
+    renderAdminLevelPage('pendingUpdates',rows,x=>'<article class="clouditem"><h3>'+esc(x.level_name || 'Published level')+'</h3><p>BY '+esc(x.creator_name || 'UNKNOWN')+' · UPDATE SUBMITTED '+esc(new Date(x.created_at).toLocaleString())+' · '+Number(x.file_size_bytes)+' BYTES</p><div class="actions"><button class="purple" data-pending-update-download="'+x.id+'">DOWNLOAD FOR TESTING</button><button class="green" data-update-approve="'+x.id+'">APPROVE UPDATE</button><button class="red" data-update-reject="'+x.id+'">REJECT UPDATE</button></div></article>','<div class="empty">NO PENDING LEVEL UPDATES.</div>','pendingUpdates');
     $('pendingUpdates').querySelectorAll('[data-pending-update-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingUpdateDownload,'update'));
     $('pendingUpdates').querySelectorAll('[data-update-approve]').forEach(b=>b.onclick=()=>reviewLevelUpdate(b.dataset.updateApprove,'approved'));
     $('pendingUpdates').querySelectorAll('[data-update-reject]').forEach(b=>b.onclick=()=>reviewLevelUpdate(b.dataset.updateReject,'rejected'));
@@ -919,17 +939,19 @@
       const level=currentRows.find(r=>r.id===x.level_id);
       return !q||[level?.name,level?.creator_name,x.username,x.percent,x.id].some(v=>String(v??'').toLocaleLowerCase().includes(q));
     });
-    $('pendingRecords').innerHTML=rows.length?rows.map(x=>{
+    setAdminLevelPageRenderer('pendingRecords',renderPendingRecords);
+    renderAdminLevelPage('pendingRecords',rows,x=>{
       const level=currentRows.find(r=>r.id===x.level_id);
       return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(new Date(x.created_at).toLocaleString())+'</p><div class="actions"><button class="green" data-record-approve="'+x.id+'">APPROVE</button><button class="red" data-record-reject="'+x.id+'">REJECT</button></div></article>';
-    }).join(''):'<div class="empty">'+(moderationPendingRecords.length?'NO MATCHING PENDING RECORDS.':'NO PENDING WORLD RECORDS OR COMPLETIONS.')+'</div>';
+    },'<div class="empty">'+(moderationPendingRecords.length?'NO MATCHING PENDING RECORDS.':'NO PENDING WORLD RECORDS OR COMPLETIONS.')+'</div>','pendingRecords');
     $('pendingRecords').querySelectorAll('[data-record-approve]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordApprove,'approved'));
     $('pendingRecords').querySelectorAll('[data-record-reject]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordReject,'rejected'));
   }
   function renderAllServerLevels() {
     const q=moderationQuery('adminDeleteLevelsSearch');
     const rows=moderationAllLevels.filter(r=>!q||[r.name,r.creator_name,r.status,r.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
-    $('adminDeleteLevels').innerHTML=rows.length?rows.map(r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · '+esc(String(r.status || '').toUpperCase())+'</p><button class="red" data-cloud-delete="'+r.id+'">DELETE LEVEL</button></article>').join(''):'<div class="empty">'+(moderationAllLevels.length?'NO MATCHING SERVER LEVELS.':'NO SERVER LEVELS.')+'</div>';
+    setAdminLevelPageRenderer('adminDeleteLevels',renderAllServerLevels);
+    renderAdminLevelPage('adminDeleteLevels',rows,r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · '+esc(String(r.status || '').toUpperCase())+'</p><button class="red" data-cloud-delete="'+r.id+'">DELETE LEVEL</button></article>','<div class="empty">'+(moderationAllLevels.length?'NO MATCHING SERVER LEVELS.':'NO SERVER LEVELS.')+'</div>','adminDeleteLevels');
     $('adminDeleteLevels').querySelectorAll('[data-cloud-delete]').forEach(b=>b.onclick=()=>deleteServerLevel(b.dataset.cloudDelete));
   }
   async function refreshModeration() {
@@ -1202,7 +1224,8 @@
     const host=$('calclistLevelChoices');
     const query=($('calclistSearch').value||'').trim().toLowerCase();
     const rows=calclistPublishedChoices.filter(r=>!query||(r.name+' '+(r.creator_name||'')).toLowerCase().includes(query));
-    host.innerHTML=rows.length?rows.map(r=>'<button type="button" class="clouditem calclist-level-pick'+(r.id===calclistSelectedLevelId?' is-selected':'')+'" data-calclist-select="'+r.id+'" aria-pressed="'+(r.id===calclistSelectedLevelId?'true':'false')+'"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name||'UNKNOWN')+'</p>'+(r.id===calclistSelectedLevelId?'<strong>SELECTED</strong>':'<span class="calclist-meta">CLICK TO SELECT</span>')+'</button>').join(''):'<div class="empty">NO MATCHING PUBLISHED LEVELS.</div>';
+    setAdminLevelPageRenderer('calclistLevelChoices',renderCalclistLevelChoices);
+    renderAdminLevelPage('calclistLevelChoices',rows,r=>'<button type="button" class="clouditem calclist-level-pick'+(r.id===calclistSelectedLevelId?' is-selected':'')+'" data-calclist-select="'+r.id+'" aria-pressed="'+(r.id===calclistSelectedLevelId?'true':'false')+'"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name||'UNKNOWN')+'</p>'+(r.id===calclistSelectedLevelId?'<strong>SELECTED</strong>':'<span class="calclist-meta">CLICK TO SELECT</span>')+'</button>','<div class="empty">NO MATCHING PUBLISHED LEVELS.</div>','calclistLevelChoices');
     host.querySelectorAll('[data-calclist-select]').forEach(b=>b.onclick=()=>{
       calclistSelectedLevelId=b.dataset.calclistSelect;
       const selected=calclistPublishedChoices.find(r=>r.id===calclistSelectedLevelId);
