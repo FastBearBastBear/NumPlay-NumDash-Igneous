@@ -380,6 +380,9 @@
     await refreshNotifications();
     if (session) await refreshModeration();
     else {
+      window.numdashBatchAdmin=false;
+      $('openBatchUpload')?.classList.add('hidden');
+      $('batchUploadScreen')?.classList.add('hidden');
       $('moderationPanel').classList.add('hidden');
       $('ratingDesk').classList.add('hidden');
     }
