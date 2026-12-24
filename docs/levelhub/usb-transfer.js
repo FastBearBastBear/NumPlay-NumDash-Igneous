@@ -190,8 +190,8 @@
   }
   async function installTopTen(levels) {
     if(!calc||!snapshot||busy)throw new Error('Connect your NumWorks calculator first.');
-    if(!Array.isArray(levels)||levels.length!==10)throw new Error('Exactly ten published list levels are required.');
-    busy=true;controls();status('Preparing the ten Calclist levels…');
+    if(!Array.isArray(levels)||levels.length>10)throw new Error('The Top 10 can contain at most ten published levels.');
+    busy=true;controls();status('Preparing '+levels.length+' list level'+(levels.length===1?'':'s')+' and clearing unused Top 10 slots…');
     try{
       snapshot=await calc.files();
       if(!snapshot.files)throw new Error("The calculator's Epsilon file list could not be read safely.");
@@ -204,31 +204,42 @@
            (nds[8]!==1&&nds[8]!==2)||rd32(nds,4)!==ndCrc32(nds.slice(8,192)))
           throw new Error('The calculator Normal Mode progress file is invalid. The Top 10 was not installed.');
       }
+      for(let i=0;i<levels.length;i++){
+        const bytes=levels[i]?.bytes;
+        if(!(bytes instanceof Uint8Array))throw new Error('List place '+(i+1)+' has no level bytes. Nothing was written.');
+        try{decodeNDL(bytes);}catch(error){throw new Error('List place '+(i+1)+' is invalid: '+error.message+' Nothing was written.');}
+      }
       const extra=officialSave(currentExtra?currentExtra[1]:null,currentProgress?currentProgress[1]:null,25,0);
       const tail=16+(26-3)*11;
       const writes=[];
       for(let i=0;i<10;i++){
-        const item=levels[i],bytes=item&&item.bytes;
-        if(!(bytes instanceof Uint8Array))throw new Error('List place '+(i+1)+' has no level bytes. Nothing was written.');
-        try{decodeNDL(bytes);}catch(error){throw new Error('List place '+(i+1)+' is invalid: '+error.message+' Nothing was written.');}
-        const slot=16+i,stat=16+(slot-3)*11;
+        const slot=16+i,stat=16+(slot-3)*11,bit=(1<<slot)>>>0;
         extra.fill(0,stat,stat+11);
-        const stars=Math.max(0,Math.min(255,Number(item.officialStars)||0));
-        let mask=rd32(extra,tail+9),bit=(1<<slot)>>>0;
-        if(stars){mask=(mask|bit)>>>0;extra[tail+13+slot]=stars;}
-        else{mask=(mask&~bit)>>>0;extra[tail+13+slot]=0;}
-        wr32(extra,tail+9,mask);
-        writes.push({name:slotName(slot+1),data:bytes});
+        wr32(extra,tail+9,(rd32(extra,tail+9)&~bit)>>>0);
+        extra[tail+13+slot]=0;
+        if(i<levels.length){
+          const item=levels[i],bytes=item.bytes;
+          const stars=Math.max(0,Math.min(255,Number(item.officialStars)||0));
+          if(stars){wr32(extra,tail+9,(rd32(extra,tail+9)|bit)>>>0);extra[tail+13+slot]=stars;}
+          writes.push({name:slotName(slot+1),data:bytes});
+        }
       }
       wr32(extra,4,ndCrc32(extra.slice(8)));
       writes.push({name:'numdash.ndc',data:extra});
-      const result=S.put(snapshot.list,[{id:'numdash-calclist-top10',write:writes}]);
+      const oldTopTen=[...saved.keys()].filter(name=>/^numdash(?:1[7-9]|2[0-6])\\.ndl$/i.test(name));
+      const result=S.put(snapshot.list,[{
+        id:'numdash-calclist-top10',
+        remove:oldTopTen,
+        forget:name=>/^numdash(?:1[7-9]|2[0-6])\\.ndl$/i.test(name),
+        write:writes
+      }]);
       if(result.failed.length)throw new Error(result.failed[0].why==='room'
-        ?'The calculator does not have enough free storage for all ten levels. No files were changed.'
+        ?'The calculator does not have enough free storage for this list. No files were changed.'
         :'The calculator rejected this Top 10 transfer ('+result.failed[0].why+').');
       await calc.change(snapshot.list,result.after);
       await refresh();
-      status('Downloaded the Top 10 to NumDash Page 3. Your first 16 My Levels slots were left unchanged.');
+      const blank=10-levels.length;
+      status('Downloaded '+levels.length+' level'+(levels.length===1?'':'s')+' to NumDash Page 3'+(blank?'; '+blank+' unused slot'+(blank===1?' is':'s are')+' blank.':' with all ten slots filled.')+' Your first 16 My Levels slots were left unchanged.');
     }finally{busy=false;controls();}
   }
   window.numdashInstallTopTen=installTopTen;
