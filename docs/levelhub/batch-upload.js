@@ -33,7 +33,7 @@
     const b=$('usbConnect');if(!b)return;
     $('usbConnect').click();
     status('batchUsbStatus','Use the calculator connection prompt in the standard USB section. Batch actions become available after the connection is established.');
-    const poll=()=>{const connected=$('usbDisconnect')&&!$('usbDisconnect').disabled;$('batchDisconnect').disabled=!connected;$('batchReadButton').disabled=!connected;$('batchWriteButton').disabled=!connected;if(connected)status('batchUsbStatus','Calculator connected. Select multiple slots or library levels below.');};
+    const poll=()=>{const connected=$('usbDisconnect')&&!$('usbDisconnect').disabled;$('batchDisconnect').disabled=!connected;$('batchReadButton').disabled=!connected;$('batchExportGD').disabled=!connected;$('batchWriteButton').disabled=!connected;if(connected)status('batchUsbStatus','Calculator connected. Select multiple slots or library levels below.');};
     poll();setTimeout(poll,500);setTimeout(poll,1500);
   }
   function selectedReadSlots(){return [...document.querySelectorAll('[data-batch-read-slot]:checked')].map(x=>Number(x.dataset.batchReadSlot));}
@@ -50,6 +50,23 @@
     const items=chosen.map(ch=>{const r=(window.numdashGetLibraryRecords()||[]).find(x=>x.id===ch.dataset.batchLib);return{...r,slot:Number(document.querySelector('[data-batch-dest="'+CSS.escape(ch.dataset.batchLib)+'"]').value)};});
     try{status('batchUsbStatus','Validating and installing '+items.length+' levels…');const ok=await window.numdashBatchWriteLevels(items);if(ok)status('batchUsbStatus','Installed '+items.length+' levels to their selected calculator slots.');}
     catch(e){status('batchUsbStatus','Batch download failed: '+(e.message||String(e)));}
+  }
+  async function exportGD(){
+    if(!admin())return;
+    const chosen=selectedReadSlots();
+    if(!chosen.length||chosen.length>16){status('batchUsbStatus','Select between 1 and 16 calculator slots.');return;}
+    if(typeof window.numdashExportGDLVL!=='function'){status('batchUsbStatus','The Geometry Dash exporter is not ready.');return;}
+    const original=$('usbSlot').value;let completed=0;
+    try{
+      for(const slot of chosen){
+        $('usbSlot').value=String(slot);
+        status('batchUsbStatus','Exporting calculator slot '+slot+' to Geometry Dash…');
+        await window.numdashExportGDLVL();
+        completed++;
+      }
+      status('batchUsbStatus','Exported '+completed+' selected calculator slots as .gdlvl files.');
+    }catch(e){status('batchUsbStatus','GD export stopped after '+completed+' file(s): '+(e.message||String(e)));}
+    finally{$('usbSlot').value=original;}
   }
   async function convertGD(){
     if(!admin())return;
@@ -103,7 +120,7 @@
   }
   $('openBatchUpload').addEventListener('click',open);$('closeBatchUpload').addEventListener('click',close);
   $('batchConnect').addEventListener('click',connect);$('batchDisconnect').addEventListener('click',()=>$('usbDisconnect').click());
-  $('batchReadButton').addEventListener('click',readSlots);$('batchWriteButton').addEventListener('click',writeSlots);
+  $('batchReadButton').addEventListener('click',readSlots);$('batchExportGD').addEventListener('click',exportGD);$('batchWriteButton').addEventListener('click',writeSlots);
   $('batchGDImport').addEventListener('click',convertGD);$('batchPublishButton').addEventListener('click',publish);
   $('calclistHelperLoad').addEventListener('click',loadHelper);$('calclistHelperPublish').addEventListener('click',publishHelper);
   const adminObserver=new MutationObserver(()=>{if(!admin())close();});
