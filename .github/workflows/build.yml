@@ -54,7 +54,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: numdash-generated-assets
-          path: .
+          # upload-artifact preserves paths relative to the common ancestor (games/).
+          # Download into games/ so files land in games/numdash/... rather than repo-root src/.
+          path: games
 
       - uses: ./.github/actions/setup
 
@@ -75,7 +77,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: numdash-generated-assets
-          path: .
+          # upload-artifact preserves paths relative to the common ancestor (games/).
+          # Download into games/ so files land in games/numdash/... rather than repo-root src/.
+          path: games
 
       - name: Test NumDash
         run: make -C games/numdash test
