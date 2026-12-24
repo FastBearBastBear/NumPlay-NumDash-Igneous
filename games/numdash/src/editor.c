@@ -1268,7 +1268,12 @@ void creator_tick(void) {
     if (app.creator_page == 1 && app.sel == 3 && app_hit(K_RIGHT)) { creator_change_page(2); return; }
     if (app.creator_page == 1 && app.sel == 2 && app_hit(K_LEFT)) { creator_change_page(0); return; }
     if (app.creator_page == 2 && app.sel == 2 && app_hit(K_LEFT)) { creator_change_page(1); return; }
-    if (app_hit(K_DOWN)) { app.row = 0; app.sel = 0; }
+    if (app_hit(K_DOWN)) {
+      /* KEYS leads to the first EDIT button; the info button leads to
+         the first EDIT button in the second column. */
+      app.row = app.sel == 1 ? (app.creator_page == 2 ? 5 : 4) : 0;
+      app.sel = 0;
+    }
     else if (app_hit(K_UP)) { app.row = app.creator_page == 2 ? 9 : 7; app.sel = 1; }
     else if (app_hit(K_LEFT | K_RIGHT)) {
       static const uint8_t page0_order[3] = {0, 1, 3};
