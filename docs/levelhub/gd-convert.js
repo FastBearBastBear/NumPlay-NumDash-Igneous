@@ -32,7 +32,7 @@
   }
   function fromB64(s) { return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
   function b64url(bytes) { return b64(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
-  function fromB64url(s) { return fromB64(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)); }
+  function fromB64url(s) { s=s.replace(/-/g,'+').replace(/_/g,'/').replace(/=+$/,''); return fromB64(s+'='.repeat((4-s.length%4)%4)); }
   async function gzip(bytes) {
     if (!window.CompressionStream) throw new Error('This browser does not support GDLVL compression. Use an up-to-date Chrome or Edge browser.');
     const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -110,7 +110,7 @@
     return p;
   }
   async function importGDLVL(file) {
-    const outerText=new TextDecoder().decode(await gunzip(fromB64url((await file.text()).trim())));
+    const outerText=new TextDecoder().decode(await gunzip(fromB64url((await file.text()).replace(/\\s/g,''))));
     const packed=plistString(outerText,'k4');
     if(!packed) throw new Error('This .gdlvl file does not contain a Geometry Dash level payload.');
     const inner=new TextDecoder().decode(await gunzip(fromB64url(packed)));
