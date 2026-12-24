@@ -257,21 +257,37 @@
     if (kind === 'signup' && !result.data.session) status('Account created. Check your email to confirm it, then sign in.');
     else status('Signed in.');
   }
+  const COMMUNITY_LEVELS_PER_PAGE=6;
+  let communityCurrentPage=1;
+  let communityCardMarkup=[];
+  function renderCommunityPagination(pageCount) {
+    const nav=$('communityLevelPagination');
+    if(!nav)return;
+    if(pageCount<=1){nav.innerHTML='';nav.classList.add('hidden');return;}
+    nav.classList.remove('hidden');
+    const dots=Array.from({length:pageCount},(_,i)=>'<button type="button" class="community-page-dot'+(i+1===communityCurrentPage?' active':'')+'" data-community-page="'+(i+1)+'" aria-label="Go to page '+(i+1)+'" aria-current="'+(i+1===communityCurrentPage?'page':'false')+'"></button>').join('');
+    nav.innerHTML='<button type="button" class="community-page-arrow" data-community-page="'+Math.max(1,communityCurrentPage-1)+'" aria-label="Previous page" '+(communityCurrentPage===1?'disabled':'')+'>‹</button><span class="community-page-number">'+communityCurrentPage+' / '+pageCount+'</span><div class="community-page-dots">'+dots+'</div><button type="button" class="community-page-arrow" data-community-page="'+Math.min(pageCount,communityCurrentPage+1)+'" aria-label="Next page" '+(communityCurrentPage===pageCount?'disabled':'')+'>›</button>';
+    nav.querySelectorAll('[data-community-page]').forEach(b=>b.onclick=()=>{
+      const next=Number(b.dataset.communityPage);
+      if(!Number.isInteger(next)||next<1||next>pageCount||next===communityCurrentPage)return;
+      communityCurrentPage=next;filterCommunityLevels();
+      $('communityLevelsHeading')?.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  }
   function filterCommunityLevels() {
     const input=$('communityLevelSearch');
     const query=String(input&&input.value||'').trim().toLocaleLowerCase().replace(/^#/,'');
     const host=$('cloudLevels');
-    const cards=host?Array.from(host.querySelectorAll('[data-level-search]')):[];
-    let visible=0;
-    for(const card of cards){
-      const matches=!query||String(card.dataset.levelSearch||'').includes(query);
-      card.classList.toggle('community-search-hidden',!matches);
-      if(matches)visible++;
-    }
+    const matches=communityCardMarkup.filter(card=>!query||card.search.includes(query));
+    const pageCount=Math.max(1,Math.ceil(matches.length/COMMUNITY_LEVELS_PER_PAGE));
+    if(communityCurrentPage>pageCount)communityCurrentPage=pageCount;
+    const start=(communityCurrentPage-1)*COMMUNITY_LEVELS_PER_PAGE;
+    host.innerHTML=matches.length?matches.slice(start,start+COMMUNITY_LEVELS_PER_PAGE).map(card=>card.html).join(''):'<div class="empty">NO PUBLISHED LEVELS YET.</div>';
     const empty=$('communitySearchEmpty');
-    if(empty)empty.classList.toggle('hidden',!query||visible>0);
+    if(empty)empty.classList.toggle('hidden',!query||matches.length>0);
     const count=$('communitySearchCount');
-    if(count)count.textContent=query?visible+' MATCHING LEVEL'+(visible===1?'':'S'):(currentRows.length+' PUBLISHED LEVEL'+(currentRows.length===1?'':'S'));
+    if(count)count.textContent=query?matches.length+' MATCHING LEVEL'+(matches.length===1?'':'S'):(currentRows.length+' PUBLISHED LEVEL'+(currentRows.length===1?'':'S'));
+    renderCommunityPagination(pageCount);
   }
 
   async function refresh() {
@@ -298,7 +314,7 @@
       : {data:[],error:null};
     const approvedRecords = recordsResult.data || [];
     await loadAllCalclists();
-    cloudHost.innerHTML = currentRows.length ? currentRows.map(r => {
+    communityCardMarkup = currentRows.length ? currentRows.map(r => {
       const rating = r.official_stars
         ? '<span class="gold">★ ' + r.official_stars + '</span> OFFICIAL'
         : r.requested_stars
@@ -346,7 +362,8 @@
         (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') +
         (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button><button class="purple" data-admin-add-record="' + r.id + '">ADMIN ADD RECORD</button>' : '') +
         '</div></article>';
-    }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
+    }).map(html=>({html,search:String((html.match(/data-level-search="([^"]*)"/)||[])[1]||'').toLocaleLowerCase()})) : [];
+    communityCurrentPage=1;
     cloudHost.insertAdjacentHTML('beforeend','<div class="empty hidden" id="communitySearchEmpty">NO PUBLISHED LEVELS MATCH THAT ID OR NAME.</div>');
     filterCommunityLevels();
     cloudHost.setAttribute('aria-busy','false');
