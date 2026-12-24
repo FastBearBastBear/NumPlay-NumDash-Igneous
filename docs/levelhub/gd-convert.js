@@ -118,7 +118,7 @@
     for(let i=0;i+1<t.length;i+=2) { const k=Number(t[i]),v=Number(t[i+1]); if(Number.isFinite(k)&&Number.isFinite(v)) p[k]=v; }
     return p;
   }
-  async function importGDLVL(file) {
+  async function importGDLVL(file, options={}) {
     const outerText=new TextDecoder().decode(await gunzip(fromB64url((await file.text()).replace(/\s/g,''))));
     const packed=plistString(outerText,'k4');
     if(!packed) throw new Error('This .gdlvl file does not contain a Geometry Dash level payload.');
@@ -176,7 +176,9 @@
     if(encoded) { try { description=new TextDecoder().decode(fromB64(encoded)); } catch(_) {} }
     const name=plistString(outerText,'k2')||file.name.replace(/\.gdlvl$/i,'');
     const skipped=Object.entries(unknown).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]+' ('+x[1]+')');
-    await window.numdashAddModerationLevel(bytes,{name:name,creator:'Geometry Dash',description:description||'Imported from a Geometry Dash .gdlvl file.'});
+    const converted={bytes,name,creator:'Geometry Dash',description:description||'Imported from a Geometry Dash .gdlvl file.',sourceName:file.name,requestedStars:0,officialStars:0};
+    if(options.returnOnly)return converted;
+    await window.numdashAddModerationLevel(bytes,{name:name,creator:converted.creator,description:converted.description});
     let msg='Converted '+objects.length+' supported objects from '+file.name+'; closest NumDash background: '+theme+'. Added to My Browser Library.';
     if(ignoredTriggers) msg+=' Ignored '+ignoredTriggers+' Geometry Dash triggers; triggers do not become NumDash objects.';
     if(skipped.length) msg+=' Skipped unsupported GD object IDs: '+skipped.join(', ')+(Object.keys(unknown).length>8?' and more.':'.');
@@ -262,6 +264,7 @@
       (skippedTypes.length?' Skipped NumDash-only object types: '+skippedTypes.join(', ')+(Object.keys(skipped).length>8?' and more.':'.'):'')+
       ' The .gdlvl file was downloaded.');
   }
+  window.numdashConvertGDFile=(file)=>importGDLVL(file,{returnOnly:true});
   $('usbImportGD').addEventListener('click',()=>$('gdLevelFile').click());
   $('gdLevelFile').addEventListener('change',async e=>{
     const file=e.target.files&&e.target.files[0]; if(!file) return;
