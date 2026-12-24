@@ -752,6 +752,50 @@
     return items.length;
   };
 
+  window.numdashBatchGetCalclists = async () => {
+    if (!session) throw new Error('Sign in before managing Calclists.');
+    const gate = await client.rpc('is_levelhub_admin');
+    if (gate.error || gate.data !== true) throw new Error('Moderator access is required.');
+    const result = await client.from('calclist_entries')
+      .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(name,creator_name,official_stars,requested_stars,description)')
+      .order('position',{ascending:true});
+    if (result.error) throw result.error;
+    return result.data || [];
+  };
+  window.numdashBatchManageCalclist = async ({listType,orderedIds=[],removeIds=[]}) => {
+    if (!session) throw new Error('Sign in before managing Calclists.');
+    const gate = await client.rpc('is_levelhub_admin');
+    if (gate.error || gate.data !== true) throw new Error('Moderator access is required.');
+    if (!['calclist','impossible'].includes(listType)) throw new Error('Choose a valid Calclist.');
+    const unique = [...new Set(orderedIds)];
+    if (unique.length !== orderedIds.length || unique.length > 500) throw new Error('Invalid Calclist order.');
+    const remove = [...new Set(removeIds)];
+    if (remove.some(id=>!unique.includes(id))) throw new Error('Removed entries must belong to the selected list.');
+    if (remove.length) {
+      const found = await client.from('calclist_entries').select('level_id,thumbnail_path')
+        .eq('list_type',listType).in('level_id',remove);
+      if (found.error) throw found.error;
+      const deleted = await client.from('calclist_entries').delete().eq('list_type',listType).in('level_id',remove);
+      if (deleted.error) throw deleted.error;
+      const paths=(found.data||[]).map(x=>x.thumbnail_path).filter(Boolean);
+      if(paths.length) await client.storage.from('calclist-thumbnails').remove(paths);
+    }
+    const keep = unique.filter(id=>!remove.includes(id));
+    for(let i=0;i<keep.length;i++){
+      const moved=await client.from('calclist_entries').update({position:10000+i})
+        .eq('list_type',listType).eq('level_id',keep[i]);
+      if(moved.error) throw moved.error;
+    }
+    for(let i=0;i<keep.length;i++){
+      const saved=await client.from('calclist_entries').update({position:i})
+        .eq('list_type',listType).eq('level_id',keep[i]);
+      if(saved.error) throw saved.error;
+    }
+    await loadAllCalclists();
+    await renderCalclistAdmin();
+    return keep.length;
+  };
+
   async function submit() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level first.'); return; }
