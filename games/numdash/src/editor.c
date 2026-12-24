@@ -1415,10 +1415,17 @@ void creator_draw(void) {
   }
   ui_text_button(248, 26, 58, 20, T("KEYS"), app.row < 0 && app.sel == 0 ? BTN_GREEN : BTN_GRAY,
                  app.row < 0 && app.sel == 0 ? 1.12f : 1);
-  gfx_disc(313 * 16, 36 * 16, 8 * 16, rgb(0, 0, 0), 256, BLEND_NORMAL);
-  gfx_disc(313 * 16, 35 * 16, 7 * 16, rgb(135, 215, 255), 256, BLEND_NORMAL);
-  gfx_text_center(FONT_SMALL, 315, 39, "i", rgb(20, 75, 125), rgb(20, 75, 125), 256);
-  if (app.row < 0 && app.sel == 1) gfx_disc(313 * 16, 35 * 16, 9 * 16, rgb(255, 255, 0), 80, BLEND_NORMAL);
+  {
+    float scale = app.row < 0 && app.sel == 1 ? 1.12f : 1.0f;
+    int w = (int)(22 * scale), h = (int)(20 * scale);
+    int x = 298 - w / 2, y = 26 - h / 2;
+    gfx_round_rect(x + 1, y + 2, w, h, 6, 0, 110);
+    gfx_round_rect(x, y, w, h, 6, 0, 256);
+    round_vgrad(x + 2, y + 2, w - 4, h - 4, 4,
+                rgb(130, 215, 255), rgb(35, 135, 205));
+    gfx_blend(x + 5, y + 3, w - 10, 2, 0xffff, 90);
+    gfx_text_center(FONT_SMALL, 298, 31, "i", 0xffff, 0xffff, 256);
+  }
   if (keys_open) keys_draw();
   if (attempts_open) {
     int rows = app.creator_page == 2 ? 5 : 4;
