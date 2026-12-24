@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "level.h"
 
-#define CUSTOM_SLOTS 16
+#define CUSTOM_SLOTS 26
 #define PROGRESS_CUSTOM_SLOTS 3
 #define LEVEL_SLOTS (LEVEL_COUNT + CUSTOM_SLOTS)
 enum { OPT_PERCENT = 1, OPT_BAR = 2, OPT_FPS = 4, OPT_AUTOCHECK = 8, OPT_LOWDETAIL = 16, OPT_NOSHAKE = 32,
@@ -25,13 +25,14 @@ typedef struct {
   uint8_t color1, color2, options, last_level;
   bool editor_scroll_reset, flash_noclip, fast_reset;
   bool more_deco_blocks;            /* show decorative editor block families */
-  uint16_t custom_star_claimed;      /* requested Silver Star claims */
+  uint32_t custom_star_claimed;      /* requested Silver Star claims */
   uint8_t custom_stars;               /* earned Silver Stars */
-  uint16_t custom_gold_claimed;       /* official Gold Star claims */
+  uint32_t custom_gold_claimed;       /* official Gold Star claims */
   uint8_t custom_gold_stars;          /* earned Gold Stars */
-  uint16_t custom_official_mask;      /* official rating present per custom slot */
+  uint32_t custom_official_mask;      /* official rating present per custom slot */
   uint8_t custom_official_stars[CUSTOM_SLOTS];
   bool custom_page2_warned;          /* Page 2 storage warning was acknowledged */
+  bool custom_page3_warned;          /* Calclist Top 10 page warning was acknowledged */
   bool cherri_unlocked;               /* secret setting unlocked in built-in level select */
 } Progress;
 
