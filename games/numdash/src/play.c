@@ -22,6 +22,7 @@ static float death_len;
 static uint16_t jumps_counted;
 static bool wait_for_jump_release;
 static bool noclip_used_this_attempt;
+static uint32_t noclip_deaths_at_attempt_start;
 
 /* level complete */
 typedef struct { float delay, dur, h, alpha, angle; } Ray;
@@ -56,7 +57,7 @@ static bool noclip_disqualified(void) {
     app.noclip_used = true;
     noclip_used_this_attempt = true;
   }
-  return noclip_used_this_attempt;
+  return noclip_used_this_attempt || app.noclip_deaths > noclip_deaths_at_attempt_start;
 }
 
 static void flush_jumps(void) {
@@ -88,6 +89,7 @@ static void begin_attempt(bool first) {
   /* Each attempt is judged independently: noclip at any point from 0%
      through completion invalidates this attempt, even if later disabled. */
   noclip_used_this_attempt = app.noclip;
+  noclip_deaths_at_attempt_start = app.noclip_deaths;
   app.practice_used = app.practice;
   unshake();
   if (!first && app.practice && app.checkpoint_count) {
