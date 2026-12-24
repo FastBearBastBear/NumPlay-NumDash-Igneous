@@ -1335,13 +1335,13 @@ void creator_draw(void) {
     color_t left_col = app.row < 0 && app.sel == 2 ? rgb(255, 255, 0) : 0xffff;
     if (app.row < 0 && app.sel == 2) gfx_disc(22 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
     gfx_sprite_ex(SPR_NAV_ARROW, 22 * 16, 226 * 16, 0,
-                   app.row < 0 && app.sel == 2 ? 248 : 220, XF_FLIPX, left_col, 256, BLEND_NORMAL);
+                   app.row < 0 && app.sel == 2 ? 165 : 147, XF_FLIPX, left_col, 256, BLEND_NORMAL);
   }
   if (app.creator_page == 0 || app.creator_page == 1) {
     color_t right_col = app.row < 0 && app.sel == 3 ? rgb(255, 255, 0) : 0xffff;
     if (app.row < 0 && app.sel == 3) gfx_disc(298 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
     gfx_sprite_ex(SPR_NAV_ARROW, 298 * 16, 226 * 16, 0,
-                   app.row < 0 && app.sel == 3 ? 248 : 220, 0, right_col, 256, BLEND_NORMAL);
+                   app.row < 0 && app.sel == 3 ? 165 : 147, 0, right_col, 256, BLEND_NORMAL);
   }
   ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 && app.sel < 2 ? BTN_GREEN : BTN_GRAY,
                  app.row < 0 && app.sel < 2 ? 1.16f : 1);
