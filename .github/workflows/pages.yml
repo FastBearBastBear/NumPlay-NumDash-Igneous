@@ -1,14 +1,32 @@
 name: Pages
 
-# Builds the site (mason363.github.io/NumPlay: the README and docs, with Jekyll, as GitHub Pages
-# did on its own) and deploys it, with the README's downloads, stars and version badges made from
-# GitHub's numbers (tools/badges.py), and NumPlay Studio (customize/) with the kit Build leaves on
-# the branch "kit". On each push to main, every six hours so the numbers stay fresh, and after each
-# release or new kit (Build starts it).
-
+# Build and deploy the site only when site content changes. Scheduled runs keep
+# repository badges fresh; releases and manual runs remain supported.
 on:
   push:
     branches: [main, add-blue-orb-editor]
+    paths:
+      - "**/*.md"
+      - "*.md"
+      - "docs/**"
+      - "customize/**"
+      - "tools/badges.py"
+      - ".github/workflows/pages.yml"
+      - "**/*.html"
+      - "**/*.css"
+      - "**/*.js"
+      - "**/*.json"
+      - "**/*.yml"
+      - "**/*.yaml"
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.jpeg"
+      - "**/*.gif"
+      - "**/*.svg"
+      - "**/*.webp"
+      - "CNAME"
+      - "_config.yml"
+      - ".nojekyll"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
