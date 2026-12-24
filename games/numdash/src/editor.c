@@ -38,24 +38,31 @@ static bool palette_deco_block(unsigned type) {
   if (type <= OT_TOUCH && !palette_original_blockset_decoration(type)) return false;
   return objdefs[type].special == SP_NONE;
 }
+static void palette_append(unsigned type) {
+  /* Categories can overlap (for example, an invisible object may also have
+     no hitbox). Keep the palette unique and never write past its fixed array. */
+  for (unsigned i = 0; i < palette_count; i++)
+    if (palette_types[i] == type) return;
+  if (palette_count < PALETTE_MAX)
+    palette_types[palette_count++] = (uint16_t)type;
+}
 static void palette_rebuild(void) {
-  unsigned n = 0;
+  palette_count = 0;
   for (unsigned i = 0; i < EDITOR_TYPES; i++) {
     unsigned type = editor_types[i];
     if (palette_original_tail_object(type)) continue;
     if (palette_invisible(type) || palette_fake(type)) continue;
     if (!progress.more_deco_blocks && palette_deco_block(type)) continue;
-    palette_types[n++] = (uint16_t)type;
+    palette_append(type);
   }
   for (unsigned i = 0; i < EDITOR_TYPES; i++)
-    if (palette_invisible(editor_types[i])) palette_types[n++] = editor_types[i];
+    if (palette_invisible(editor_types[i])) palette_append(editor_types[i]);
   for (unsigned i = 0; i < EDITOR_TYPES; i++)
-    if (palette_fake(editor_types[i])) palette_types[n++] = editor_types[i];
+    if (palette_fake(editor_types[i])) palette_append(editor_types[i]);
   /* Keep the original no-hitbox objects and coin as the final group. */
   for (unsigned i = 0; i < EDITOR_TYPES; i++)
     if (palette_original_tail_object(editor_types[i]))
-      palette_types[n++] = editor_types[i];
-  palette_count = n;
+      palette_append(editor_types[i]);
 }
 static int palette_index(unsigned type) {
   for (unsigned i = 0; i < palette_count; i++) if (palette_types[i] == type) return (int)i;
