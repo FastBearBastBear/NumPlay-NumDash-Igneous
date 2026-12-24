@@ -120,10 +120,11 @@
       snapshot=await calc.files();if(!snapshot.files)throw new Error('Could not read the calculator file list.');
       const saved=S.saves(snapshot.files),currentExtra=[...saved].find(([n])=>n.toLowerCase()==='numdash.ndc'),currentProgress=[...saved].find(([n])=>n.toLowerCase()==='numdash.nds');
       if(currentProgress){const nds=currentProgress[1];if(!nds||nds.length<192||new TextDecoder().decode(nds.slice(0,4))!=='NDS1'||(nds[8]!==1&&nds[8]!==2)||rd32(nds,4)!==ndCrc32(nds.slice(8,192)))throw new Error('Calculator progress data is invalid. Nothing was changed.');}
-      const extra=officialSave(currentExtra?currentExtra[1]:null,currentProgress?currentProgress[1]:null,25,0),writes=[];
+      let extra=officialSave(currentExtra?currentExtra[1]:null,currentProgress?currentProgress[1]:null,25,0);const writes=[];
       let resetProgress=currentProgress?currentProgress[1].slice():null;
       for(const item of items){
         const slot=item.slot-1,stars=Math.max(0,Math.min(255,Number(item.officialStars)||0)),bit=(1<<slot)>>>0;
+        if(slot<3)extra=officialSave(extra,null,slot,stars);
         writes.push({name:slotName(item.slot),data:item.bytes});
         if(slot>=3){extra[16+(slot-3)*11]=0;const mask=rd32(extra,16+(26-3)*11+9);wr32(extra,16+(26-3)*11+9,stars?(mask|bit)>>>0:(mask&~bit)>>>0);extra[16+(26-3)*11+13+slot]=stars;}
         if(resetProgress&&slot<3){const stride=resetProgress[8]===1?12:11,off=12+(Number(resetProgress[9])+slot)*stride;if(off>=192)throw new Error('Progress slot '+item.slot+' is not writable.');resetProgress[off]=0;}
