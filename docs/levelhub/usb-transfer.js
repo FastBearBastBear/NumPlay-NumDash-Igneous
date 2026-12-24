@@ -226,11 +226,11 @@
       }
       wr32(extra,4,ndCrc32(extra.slice(8)));
       writes.push({name:'numdash.ndc',data:extra});
-      const oldTopTen=[...saved.keys()].filter(name=>/^numdash(?:1[7-9]|2[0-6])\\.ndl$/i.test(name));
+      const oldTopTen=[...saved.keys()].filter(name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name));
       const result=S.put(snapshot.list,[{
         id:'numdash-calclist-top10',
         remove:oldTopTen,
-        forget:name=>/^numdash(?:1[7-9]|2[0-6])\\.ndl$/i.test(name),
+        forget:name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name),
         write:writes
       }]);
       if(result.failed.length)throw new Error(result.failed[0].why==='room'
