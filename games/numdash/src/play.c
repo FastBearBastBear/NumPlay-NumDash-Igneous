@@ -215,7 +215,9 @@ static void on_complete(void) {
   phase2 = false;
   rings_a = rings_b = fireworks = 0;
   coins_run = coins_new = 0;
-  coins_run = app.g.coins & (uint8_t)((1u << app.L.coin_count) - 1);
+  /* Noclip-invalidated completions never award collected coins. */
+  coins_run = noclip_disqualified_run ? 0 :
+    (app.g.coins & (uint8_t)((1u << app.L.coin_count) - 1));
   stars_new = false;
   stars_new_gold = false;
   if (!app.testing) {
