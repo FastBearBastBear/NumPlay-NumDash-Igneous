@@ -8,6 +8,12 @@
   const OBJ_GD = [0,1,2,3,4,6,7,5,73,40,62,65,66,68,8,39,103,9,15,16,17,18,19,20,21,41,110,54,35,67,140,36,141,84,10,11,12,13,1329,47,111,101,99,91,92,93,94,95,96,69,70,72,75,116,117,118,119,120,121,122,161,162,163,164,165,166,167,169,170,171,191,193,198,199,61,177,178,179,144,145,146,88,89,98,183,184,185,186,187,85,86,87,137,138,139,154,180,181,182,106,107,48,49,129,130,131,50,51,53,132,150,151,152,153,190,157,158,159,113,114,0,503,1011,1292,1291,504,1012,505,1273,1274,467,468,469,470,471,472,473,474,475,662,663,664,1202,1208,1210,665,666,652,687,688,1014,1016,1162,1163,1164,1165,1167,1168,1170,1171,1173,1174,1176,1186,1322,1187,1188,1189,1190,1325,1191,1194,916,917,211,506,507,508,509,510,511,512,578,579,583,584,624,628,980,981,983,986,869,870,871,872,1266,1267,867,880,881,882,883,884,891,893,853,857,859,807,808,809,810,811,812,813,814,815,817,820,823,824,827,830,1079,1080,1081,738,668,669,671,672,421,446,447,667,989,991,720,368,422,768,719,721,990,992,216,218,458,459,205,147,1228,1050,1052,419,420,767,1054,494,149,1002,1003,1004,1005,1019,1020,997,998,999,1000,1058,1059,1055,1056,1057,920,921,923,924,675,676,677,397,398,918,200,201,202,203,660,745,286,287,747,1022,1275,1276,2467,2466,3092,2465,2468,2596,4318,4372,4368,2538,2310,2255,2312,2360,2361,4187,4322,2481,2417,2620,1602,2101,2103,2104,2118,2119,2123,2124,2125,2143,2171,2172,2222,2372,2373,2374,2375,2407,2414,2452,2469,2488,2489,2498,2499,2501,2506,2507,2529,2530,2536,2537,2542,2546,2551,2554,2570,2578,2579,2600,2601,2602,2603,2604,2632,2646,2694,3458,3576,3577,3578,4000,4082,4231,4233,4269,4300,4384,2083,1888,1886,1887,1762,1759,1269,1009,1013,1743,1744,955,661,1903,1910,392,498,1327,2012,1619,1583,2032,3000,2888,1856,1519,1936,2042,2864,2027,1752,460,1753,1600,1601,1603,942,1331,1933,1704,1751,3004,1333,1332,1594,2902,4401,2069,3645,1816,1829,1859,1755,2866,1813,919,1730,1731,217,678,679,680,188,1154,1203,1204,1209,1205,1343,1338,1758,1745,1748,45,46,914,133,222,223,406,414,906,1048,693,873,874,885,1062,1159,1160,1161,1328,976,952,974,975,905,1045,1293,1090,1082,1083,1084,1085,1086,1091,1093,1099,1100,1101,1102,1103,1104,1107,1112,1114,1116,1117,1118,841,843,846,847,848,97,115,499,1764,1765,734];
   const GD_ND = Object.create(null);
   OBJ_GD.forEach((gd, type) => { if (gd > 0 && GD_ND[gd] === undefined) GD_ND[gd] = type; });
+  // Both editors use 30-unit cells. Keep the conversion explicit so
+  // coordinates remain correct if either game's grid spacing ever changes.
+  // Both coordinate systems share the same origin and cell-center offset.
+  const GD_GRID_UNITS = 30, NUMDASH_GRID_UNITS = 30;
+  const gdToNumDashCoord = value => Math.round(value * NUMDASH_GRID_UNITS / GD_GRID_UNITS);
+  const numDashToGDCoord = value => Math.round(value * GD_GRID_UNITS / NUMDASH_GRID_UNITS);
   const SPEEDS = [7,4,2,1,0.3];
   // Geometry Dash gameplay/effect triggers have no NumDash object equivalent.
   const GD_TRIGGER_IDS = new Set([899,1006,1007,1008,1049,1268,1346,1520,1585,1595,1615,1811,1812,1813,1814,1815,1816,1817,1818,1819,1820,1821,1822,1823,1824,1825,1826,1827,1828,1829,1830,1831,1832,1833,1834,1835,1836,1837,1838,1839,1840,1841,1842,1843,1844,1845,1846,1847,1848,1849,1850,1851,1852,1853,1854,1855,1856,1857,1858,1859,1860,1861,1862,1863,1864,1912,1913,1914,1915,2067]);
@@ -132,7 +138,7 @@
       if(GD_TRIGGER_IDS.has(gd)) { ignoredTriggers++; continue; }
       const type=GD_ND[gd];
       if(!type) { unknown[gd]=(unknown[gd]||0)+1; continue; }
-      const x=Math.round(Number(p[2])),y=Math.round(Number(p[3]));
+      const x=gdToNumDashCoord(Number(p[2])),y=gdToNumDashCoord(Number(p[3]));
       if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>65535||y< -600||y>3000) { adjusted++; continue; }
       const rot=Number(p[6])||0,norm=((rot%360)+360)%360,q=Math.round(norm/90)%4;
       if(Math.abs(norm-q*90)>0.01) adjusted++;
@@ -183,17 +189,18 @@
     const objects=[],skipped=Object.create(null); let maxX=0;
     // NumDash editor cells are 30 units tall. Keep every animated BG/G1
     // Color Trigger one full block above the highest placed level object.
-    const triggerY=(parsed.objects.length?parsed.objects.reduce((highest,o)=>Math.max(highest,o.y),-Infinity):0)+30;
+    const triggerY=numDashToGDCoord((parsed.objects.length?parsed.objects.reduce((highest,o)=>Math.max(highest,o.y),-Infinity):0)+NUMDASH_GRID_UNITS);
     for(const o of parsed.objects) {
       const gd=OBJ_GD[o.type]||0;
       if(!gd) { skipped[o.type]=(skipped[o.type]||0)+1; continue; }
-      const parts=['1',gd,'2',o.x,'3',o.y,'155',1];
+      const gdX=numDashToGDCoord(o.x),gdY=numDashToGDCoord(o.y);
+      const parts=['1',gd,'2',gdX,'3',gdY,'155',1];
       if(o.xf&4) parts.push('4',1);
       if(o.xf&8) parts.push('5',1);
       const rotation=(o.xf&3)*90;
       if(rotation) parts.push('6',rotation);
       objects.push(parts.join(','));
-      if(o.x>maxX) maxX=o.x;
+      if(gdX>maxX) maxX=gdX;
     }
     // Establish NumDash's standard starting gravity in every exported GD level.
     // Geometry Dash Gravity Trigger: object 2067, gravity value on property 10.
