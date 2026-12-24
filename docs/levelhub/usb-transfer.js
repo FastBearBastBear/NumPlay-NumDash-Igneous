@@ -90,6 +90,7 @@
   window.numdashReadCalculatorLevel = readCalculatorLevel;
 
   async function batchReadSlots(slots) {
+    if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for multi-select USB transfers.');
     if(!calc||!snapshot||busy)throw new Error('Connect your calculator first.');
     if(!Array.isArray(slots)||!slots.length||slots.length>16)throw new Error('Select between 1 and 16 slots.');
     if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>26))throw new Error('Choose unique calculator slots from 1–26.');
@@ -109,6 +110,7 @@
     } finally {busy=false;controls();}
   }
   async function batchWriteLevels(items) {
+    if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for multi-select USB transfers.');
     if(!calc||!snapshot||busy)throw new Error('Connect your calculator first.');
     if(!Array.isArray(items)||!items.length||items.length>16)throw new Error('Select between 1 and 16 levels.');
     const slots=items.map(x=>Number(x.slot));
