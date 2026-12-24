@@ -193,6 +193,19 @@ hr{border:0;border-top:1px solid #4382a9}
 .community-search-count{font-size:11px;font-weight:900;letter-spacing:.06em;color:#b9e8fb;white-space:nowrap}
 .community-search-hidden{display:none!important}
 
+/* User-selectable menu density. Moderate is the default; Expanded preserves the original sizing. */
+.menu-size-toolbar{max-width:1120px;margin:0 auto 12px;padding:0 22px;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.menu-size-toolbar label{font-size:11px;font-weight:900;letter-spacing:.1em;color:#d5c2a4}
+.menu-size-toolbar select{width:150px;padding:7px 10px;font-size:12px;font-weight:800;letter-spacing:.06em}
+body.menu-size-expanded .section.section-collapsible{max-height:min(78vh,900px);padding:16px}
+body.menu-size-moderate .section.section-collapsible{max-height:min(60vh,700px);padding:13px}
+body.menu-size-moderate .section.section-collapsible>h2{font-size:15px;margin-bottom:10px}
+body.menu-size-compact .section.section-collapsible{max-height:min(42vh,500px);padding:9px}
+body.menu-size-compact .section.section-collapsible>h2{font-size:13px;margin-bottom:7px;letter-spacing:.07em}
+body.menu-size-compact .section-toggle{min-width:29px;min-height:26px;padding:2px 7px;font-size:15px}
+.calclist-columns>.section{max-height:none}
+@media(max-width:600px){.menu-size-toolbar{padding:0 12px}.menu-size-toolbar select{width:140px}}
+
 /* Calclists stay in fixed side rails while the main pages scroll in the center. */
 .calclist-columns{display:contents}
 .calclist-columns>.section{position:fixed;z-index:30;top:112px;bottom:14px;width:clamp(205px,19vw,285px);min-width:0;margin:0!important;overflow-y:auto;overscroll-behavior:contain;padding:13px}
@@ -228,6 +241,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 <body>
 <header><button class="purple" id="openAccountInbox" type="button">INBOX</button><div class="brand"><div class="logo">N</div><div><h1>NUMDASH LEVEL HUB</h1><small>BUILD · PLAY · SHARE</small></div></div><button class="blue" id="importBtn">IMPORT LEVEL</button></header>
 <main>
+<div class="menu-size-toolbar"><label for="menuSizeSelect">MENU SIZE</label><select class="field" id="menuSizeSelect" aria-label="Menu size"><option value="expanded">EXPANDED</option><option value="moderate" selected>MODERATE</option><option value="compact">COMPACT</option></select></div>
 <section class="section" id="onlineAccount" style="margin-bottom:16px"><h2>ONLINE ACCOUNT</h2><div class="cloudbar"><div class="cloudbar" id="authOptions"><input id="authEmail" class="field" type="email" placeholder="Email address"><input id="authPassword" class="field" type="password" placeholder="Password"><button class="blue" id="signIn">SIGN IN</button><button class="green" id="signUp">CREATE ACCOUNT</button><button class="gray" id="googleSignIn">SIGN IN WITH GOOGLE</button></div><button class="gray hidden" id="signOut">SIGN OUT</button></div><p class="status" id="accountStatus">Connecting to the online service…</p><div class="cloudbar"><button class="purple" id="submitCloud" disabled>SUBMIT SELECTED LEVEL</button><button class="gray" id="refreshCloud" disabled>REFRESH COMMUNITY</button></div><div class="clouditem hidden" id="publishForm" style="margin-top:12px"><h3>REVIEW PUBLISH DETAILS</h3><p>These names are shown publicly on the community level page. Your signed-in account remains the private uploader/owner.</p><label for="publishName">LEVEL NAME</label><input class="field" id="publishName" maxlength="80" style="width:100%" placeholder="Level name"><label for="publishCreator">DISPLAYED CREATOR NAME</label><input class="field" id="publishCreator" maxlength="32" style="width:100%" placeholder="Creator name"><label for="publishDescription">LEVEL DESCRIPTION</label><textarea class="field" id="publishDescription" rows="4" style="width:100%;resize:vertical" placeholder="Describe your level for players browsing the community."></textarea><div class="actions"><button class="green" id="confirmPublish">SUBMIT FOR MODERATION</button><button class="gray" id="cancelPublish">CANCEL</button></div><p class="status" id="publishStatus"></p></div></section>
 
 <section class="section hidden inbox-screen" id="accountInbox" role="dialog" aria-modal="true" aria-labelledby="inboxHeading"><div class="cloudbar" style="justify-content:space-between;align-items:center"><h2 id="inboxHeading" style="margin:0">ACCOUNT INBOX <span id="notificationUnread" class="silver"></span></h2><div class="cloudbar"><button class="gray" id="markAllNotificationsRead">MARK ALL READ</button><button class="red" id="closeAccountInbox" type="button">CLOSE</button></div></div><p class="status">Account mail from the Level Hub. Notifications stay here until you mark them as read.</p><div class="clouditem" style="margin-bottom:12px"><h3>USERNAME NOTIFICATION FILTERS</h3><p>Mute username-based notifications for this account only. This does not affect other accounts using the same username, and it never changes level ownership or permissions.</p><div class="cloudbar"><input class="field" id="muteUsernameInput" maxlength="32" placeholder="Username to mute"><button class="gray" id="muteUsernameAdd">MUTE USERNAME</button></div><div id="mutedUsernameRows" class="cloudgrid" style="margin-top:8px"><div class="empty">LOADING FILTERS…</div></div></div><div id="notificationRows" class="cloudgrid"><div class="empty">LOADING INBOX…</div></div></section>
@@ -371,11 +385,29 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
     }
   },6000);
 })();
-</script><script src="cloud.js?v=public-level-search-20261223-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
+</script><script src="cloud.js?v=public-level-search-20261223-2" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
 
 
 
 <script>
+/* Persist the selected menu density. New visitors start in Moderate mode. */
+(()=>{
+  const select=document.getElementById('menuSizeSelect');
+  if(!select)return;
+  const valid=['expanded','moderate','compact'];
+  let saved='moderate';
+  try{const value=localStorage.getItem('numdash-levelhub-menu-size');if(valid.includes(value))saved=value;}catch{}
+  function apply(value){
+    if(!valid.includes(value))value='moderate';
+    document.body.classList.remove('menu-size-expanded','menu-size-moderate','menu-size-compact');
+    document.body.classList.add('menu-size-'+value);
+    select.value=value;
+    try{localStorage.setItem('numdash-levelhub-menu-size',value);}catch{}
+  }
+  apply(saved);
+  select.addEventListener('change',()=>apply(select.value));
+})();
+
 /* Add open/collapse arrows to every section, including sections whose
    heading is refreshed dynamically (such as the selected-level details). */
 (()=>{
