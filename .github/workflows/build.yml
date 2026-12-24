@@ -75,7 +75,5 @@ jobs:
           name: numdash-generated-assets
           path: .
 
-      - uses: ./.github/actions/setup
-
       - name: Test NumDash
         run: make -C games/numdash test
