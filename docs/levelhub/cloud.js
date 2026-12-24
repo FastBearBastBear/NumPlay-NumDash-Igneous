@@ -765,6 +765,28 @@
     if (result.error) throw result.error;
     return result.data || [];
   };
+  window.numdashBatchUpdateCalclistThumbnail = async ({listType,levelId,file}) => {
+    if (!session) throw new Error('Sign in before changing Calclist thumbnails.');
+    const gate = await client.rpc('is_levelhub_admin');
+    if (gate.error || gate.data !== true) throw new Error('Moderator access is required.');
+    if (!['calclist','impossible'].includes(listType) || !levelId || !(file instanceof File)) throw new Error('Choose a list entry and an image.');
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type) || file.size > 5*1024*1024) throw new Error('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');
+    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'}[file.type];
+    const current=await client.from('calclist_entries').select('thumbnail_path')
+      .eq('list_type',listType).eq('level_id',levelId).single();
+    if(current.error) throw current.error;
+    const nextPath=listType+'/'+levelId+'-'+crypto.randomUUID()+'.'+ext;
+    const uploaded=await client.storage.from('calclist-thumbnails').upload(nextPath,file,{contentType:file.type,upsert:false});
+    if(uploaded.error) throw uploaded.error;
+    const saved=await client.from('calclist_entries').update({thumbnail_path:nextPath})
+      .eq('list_type',listType).eq('level_id',levelId);
+    if(saved.error){await client.storage.from('calclist-thumbnails').remove([nextPath]);throw saved.error;}
+    if(current.data?.thumbnail_path) await client.storage.from('calclist-thumbnails').remove([current.data.thumbnail_path]);
+    await loadAllCalclists();
+    await renderCalclistAdmin();
+    return true;
+  };
+
   window.numdashBatchManageCalclist = async ({listType,orderedIds=[],removeIds=[]}) => {
     if (!session) throw new Error('Sign in before managing Calclists.');
     const gate = await client.rpc('is_levelhub_admin');
