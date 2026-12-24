@@ -183,7 +183,7 @@
     const objects=[],skipped=Object.create(null); let maxX=0;
     // NumDash editor cells are 30 units tall. Keep every animated BG/G1
     // Color Trigger one full block above the highest placed level object.
-    const triggerY=parsed.objects.reduce((highest,o)=>Math.max(highest,o.y),-Infinity)+30;
+    const triggerY=(parsed.objects.length?parsed.objects.reduce((highest,o)=>Math.max(highest,o.y),-Infinity):0)+30;
     for(const o of parsed.objects) {
       const gd=OBJ_GD[o.type]||0;
       if(!gd) { skipped[o.type]=(skipped[o.type]||0)+1; continue; }
