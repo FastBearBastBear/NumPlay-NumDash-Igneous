@@ -282,8 +282,8 @@
     // with a short loader collapses content above the viewport and causes jumps.
     if(!cloudHost.children.length) cloudHost.innerHTML='<div class="empty">LOADING COMMUNITY LEVELS…</div>';
     const result = await client.from('levels')
-      .select('id,owner_id,name,creator_name,description,file_format,requested_stars,official_stars,difficulty_override,storage_path,version,created_at')
-      .eq('status', 'published').order('created_at', {ascending:false}).limit(100);
+      .select('id,level_number,owner_id,name,creator_name,description,file_format,requested_stars,official_stars,difficulty_override,storage_path,version,created_at')
+      .eq('status', 'published').order('level_number', {ascending:false}).limit(1000);
     if (result.error) {
       if(!currentRows.length) cloudHost.innerHTML='<div class="empty">Could not load levels: '+esc(result.error.message)+'</div>';
       cloudHost.setAttribute('aria-busy','false');
@@ -341,7 +341,7 @@
       const recordForm = session
         ? '<div class="record-form"><input class="field" data-record-username="' + r.id + '" maxlength="32" placeholder="Preferred username"><button class="green" data-record-submit="' + r.id + '">SUBMIT CALCULATOR RESULT</button></div>'
         : '<p class="record-meta">Sign in to submit a World Record or completion from your calculator.</p>';
-      return '<article class="clouditem" data-admin-level="' + r.id + '" style="cursor:pointer">' + difficulty + '<h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p>' +
+      return '<article class="clouditem" data-admin-level="' + r.id + '" data-level-search="' + esc(String(r.level_number || '') + ' ' + String(r.name || '')).toLocaleLowerCase() + '" style="cursor:pointer">' + difficulty + '<p class="community-level-number">LEVEL ID: ' + Number(r.level_number || 0) + '</p><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p>' +
         recordDisplay + recordForm + '<div class="actions">' + downloadButton +
         (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') +
         (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button><button class="purple" data-admin-add-record="' + r.id + '">ADMIN ADD RECORD</button>' : '') +
