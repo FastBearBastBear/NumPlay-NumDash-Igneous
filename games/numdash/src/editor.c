@@ -616,10 +616,16 @@ void editor_tick(void) {
   if (app.fading_out) return;
   if (save_confirm_open) { save_confirm_tick(); return; }
   if (keys_tick()) return;
-  if (settings_open) { if (!view_only) settings_tick(); else settings_open = false; return; }
+  if (settings_open) {
+    if (view_only) {
+      if (app_hit(K_BACK | K_PROPS | K_EXE)) settings_open = false;
+    } else settings_tick();
+    return;
+  }
   uint32_t h = app.hit;
   if (view_only) {
     if (h & K_BACK) { app.testing = false; app_go(SCR_CREATOR); return; }
+    if (h & K_PROPS) { settings_open = true; settings_sel = 0; return; }
     if (h & K_EXE) {
       app.testing = true; app.level = LEVEL_COUNT + app.slot; app.practice = false; app_go(SCR_PLAY); return;
     }
@@ -1091,6 +1097,31 @@ static void panel(void) {
 static void settings_draw(void) {
   ui_dim(110);
   ui_window_brown(32, 12, 256, 216);
+  if (view_only) {
+    uint8_t bg[3], g1[3];
+    unsigned theme = meta.theme < THEME_COUNT ? meta.theme : 0;
+    theme_colors(theme < THEME_STATIC_COUNT ? theme : 0, bg, g1);
+    if (theme >= THEME_STATIC_COUNT) {
+      Level preview; memset(&preview, 0, sizeof(preview)); theme_animation(&preview, theme);
+      memcpy(bg, preview.colors[CH_BG], 3);
+    }
+    ui_title(FONT_BIG, 160, 36, T("BACKGROUND COLOR"));
+    gfx_round_rect(70, 66, 220, 72, 8, rgb(70, 60, 50), 256);
+    gfx_round_rect(75, 71, 210, 62, 5, rgb(bg[0], bg[1], bg[2]), 256);
+    gfx_text_center(FONT_SMALL, 180, 163, theme_label(theme), 0xffff, 0xffff, 256);
+    char rgb_text[24];
+    gfx_format_uint(rgb_text, bg[0]);
+    unsigned len = strlen(rgb_text); rgb_text[len++] = ',';
+    rgb_text[len++] = ' ';
+    char part[8]; gfx_format_uint(part, bg[1]); strcpy(rgb_text + len, part);
+    len = strlen(rgb_text); rgb_text[len++] = ',';
+    rgb_text[len++] = ' ';
+    gfx_format_uint(part, bg[2]); strcpy(rgb_text + len, part);
+    gfx_text_center(FONT_SMALL, 180, 185, "RGB", 0xffff, 0xffff, 256);
+    gfx_text_center(FONT_SMALL, 180, 198, rgb_text, 0xffff, 0xffff, 256);
+    gfx_text_center(FONT_SMALL, 160, 216, T("BACK: CLOSE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
+    return;
+  }
   ui_title(FONT_BIG, 160, 36, T("LEVEL SETTINGS"));
   uint8_t bg[3], g1[3];
   unsigned theme = meta.theme < THEME_COUNT ? meta.theme : 0;
@@ -1162,9 +1193,9 @@ void editor_draw(void) {
   }
   if (app.dirty) gfx_text(FONT_SMALL, 6, y1, T("UNSAVED"), rgb(255, 220, 120), rgb(255, 180, 60), 230);
   gfx_text_right(FONT_SMALL, 314, y0, T("EXE: PLAYTEST"), 0xffff, 0xffff, 200);
-  if (view_only) gfx_text_right(FONT_SMALL, 314, y1, T("VIEW ONLY"), rgb(255, 220, 120), rgb(255, 180, 60), 200);
+  if (view_only) gfx_text_right(FONT_SMALL, 314, y1, T("LN: BACKGROUND"), rgb(255, 220, 120), rgb(255, 180, 60), 200);
   else gfx_text_right(FONT_SMALL, 314, y1, T("LN: SETTINGS"), 0xffff, 0xffff, 200);
-  if (settings_open && !view_only) settings_draw();
+  if (settings_open) settings_draw();
   if (keys_open) keys_draw();
   if (save_confirm_open) save_confirm_draw();
 }
