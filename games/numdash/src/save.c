@@ -559,7 +559,17 @@ bool save_load_all(Progress *p, CustomMeta metas[CUSTOM_SLOTS]) {
     return ok;
   }
   len = file_read("numdash.ndd", NULL, 0);
-  if (len < 0) return true;   /* first run */
+  if (len < 0) {
+    /* USB may install custom levels before the game has created numdash.nds.
+       Still load their files and NDC progress on this first-run path. */
+    if ((len = file_read("numdash.ndc", d, CUSTOM_EXTRA_BYTES)) >= 0)
+      custom_extra_decode(p, d, (size_t)len < CUSTOM_EXTRA_BYTES ? (size_t)len : CUSTOM_EXTRA_BYTES);
+    for (int slot = 0; slot < CUSTOM_SLOTS; slot++) {
+      CustomMeta m;
+      if (save_read_custom(slot, level_objs, CUSTOM_MAX, &m)) metas[slot] = m;
+    }
+    return true;
+  }
   unsigned counts[CUSTOM_SLOTS], cap;
   LObj *objs = level_big_scratch(&cap);
   /* The old save goes to the end of the objects' room: they fill it from its start, slower than it is read. */
