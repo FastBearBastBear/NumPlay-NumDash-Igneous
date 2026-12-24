@@ -1064,7 +1064,7 @@
       await window.numdashInstallTopTen(levels);
     }catch(error){
       alert('Top 10 download failed: '+(error?.message||String(error)));
-    }finally{buttons.forEach(b=>b.disabled=false);}
+    }finally{if(window.numdashUpdateTransferControls)window.numdashUpdateTransferControls();else buttons.forEach(b=>b.disabled=false);}
   }
   async function loadAllCalclists() {
     if (!client) return;
