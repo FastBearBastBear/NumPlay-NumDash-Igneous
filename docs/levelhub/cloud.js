@@ -62,15 +62,17 @@
     if (!level) {
       $('ratingLevels').innerHTML = '<div class="empty">CHOOSE A PUBLISHED LEVEL TO MANAGE ITS RATING.</div>';
       $('adminRecordLevels').innerHTML = '<div class="empty">CHOOSE A PUBLISHED LEVEL TO MANAGE ITS WORLD RECORDS AND COMPLETIONS.</div>';
+      $('adminRecordLevelsPagination')?.classList.add('hidden');
       return;
     }
     $('ratingLevels').innerHTML = '<article class="clouditem">' + (window.numdashDifficultyHtml ? window.numdashDifficultyHtml(level.official_stars || level.requested_stars, level.official_stars ? 'gold' : 'silver', level.difficulty_override) : '') + '<h3>' + esc(level.name) + '</h3><p>REQUESTED: ' + (level.requested_stars || 'N/A') + ' · OFFICIAL: ' + (level.official_stars ? '<span class="gold">★ ' + level.official_stars + '</span>' : 'NOT RATED') + '</p><div class="actions"><button class="goldbtn" data-rate="' + level.id + '">SET RATING</button><button class="purple" data-difficulty="' + level.id + '">SET DIFFICULTY</button></div></article>';
     const records = adminDeskApproved.filter(x => x.level_id === id);
-    $('adminRecordLevels').innerHTML = records.length ? records.map(x => {
+    setAdminLevelPageRenderer('adminRecordLevels',renderSelectedAdminLevel);
+    renderAdminLevelPage('adminRecordLevels',records,x=>{
       const completions = records.filter(y => Number(y.percent) === 100).sort((a,b) => (Number(a.display_order)||999999)-(Number(b.display_order)||999999) || String(a.created_at).localeCompare(String(b.created_at)));
       const role = Number(x.percent) === 100 ? completionRole(completions.findIndex(y => y.id === x.id) + 1) : 'WORLD RECORD';
       return '<article class="clouditem"><p>' + esc(x.username) + ' · ' + Number(x.percent) + '% · ' + esc(role) + '</p><button class="red" data-record-remove="' + x.id + '">REMOVE RECORD</button></article>';
-    }).join('') : '<div class="empty">NO APPROVED WORLD RECORDS OR COMPLETIONS FOR THIS LEVEL.</div>';
+    },'<div class="empty">NO APPROVED WORLD RECORDS OR COMPLETIONS FOR THIS LEVEL.</div>','adminRecordLevels');
     document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
     document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
     document.querySelectorAll('[data-record-remove]').forEach(b => b.onclick = () => removeLevelRecord(b.dataset.recordRemove));
