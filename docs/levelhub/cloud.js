@@ -257,6 +257,23 @@
     if (kind === 'signup' && !result.data.session) status('Account created. Check your email to confirm it, then sign in.');
     else status('Signed in.');
   }
+  function filterCommunityLevels() {
+    const input=$('communityLevelSearch');
+    const query=String(input&&input.value||'').trim().toLocaleLowerCase().replace(/^#/,'');
+    const host=$('cloudLevels');
+    const cards=host?Array.from(host.querySelectorAll('[data-level-search]')):[];
+    let visible=0;
+    for(const card of cards){
+      const matches=!query||String(card.dataset.levelSearch||'').includes(query);
+      card.classList.toggle('community-search-hidden',!matches);
+      if(matches)visible++;
+    }
+    const empty=$('communitySearchEmpty');
+    if(empty)empty.classList.toggle('hidden',!query||visible>0);
+    const count=$('communitySearchCount');
+    if(count)count.textContent=query?visible+' MATCHING LEVEL'+(visible===1?'':'S'):(currentRows.length+' PUBLISHED LEVEL'+(currentRows.length===1?'':'S'));
+  }
+
   async function refresh() {
     if (!client) return;
     const cloudHost=$('cloudLevels');
@@ -330,6 +347,8 @@
         (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button><button class="purple" data-admin-add-record="' + r.id + '">ADMIN ADD RECORD</button>' : '') +
         '</div></article>';
     }).join('') : '<div class="empty">NO PUBLISHED LEVELS YET.</div>';
+    cloudHost.insertAdjacentHTML('beforeend','<div class="empty hidden" id="communitySearchEmpty">NO PUBLISHED LEVELS MATCH THAT ID OR NAME.</div>');
+    filterCommunityLevels();
     cloudHost.setAttribute('aria-busy','false');
     window.numdashIsLevelHubAdmin = isAdmin;
     document.querySelectorAll('[data-admin-level]').forEach(card => card.onclick = event => {
@@ -1088,6 +1107,7 @@
     await loadAllCalclists();await renderCalclistAdmin();
   }
 
+  $('communityLevelSearch').addEventListener('input',filterCommunityLevels);
   $('pendingLevelsSearch').addEventListener('input',renderPendingLevels);
   $('pendingRecordsSearch').addEventListener('input',renderPendingRecords);
   $('pendingUpdatesSearch').addEventListener('input',renderPendingUpdates);
