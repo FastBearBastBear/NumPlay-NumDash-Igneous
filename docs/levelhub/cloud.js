@@ -355,11 +355,13 @@
       const recordForm = session
         ? '<div class="record-form"><input class="field" data-record-username="' + r.id + '" maxlength="32" placeholder="Preferred username"><button class="green" data-record-submit="' + r.id + '">SUBMIT CALCULATOR RESULT</button></div>'
         : '<p class="record-meta">Sign in to submit a World Record or completion from your calculator.</p>';
-      return '<article class="clouditem" data-admin-level="' + r.id + '" data-level-search="' + esc(String(r.level_number || '') + ' ' + String(r.name || '')).toLocaleLowerCase() + '" style="cursor:pointer">' + difficulty + '<p class="community-level-number">LEVEL ID: ' + Number(r.level_number || 0) + '</p><h3>' + esc(r.name) + '</h3><p>BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p>' + rating + '</p><p>' + esc(r.description || 'No description.') + '</p>' +
+      return '<article class="clouditem community-level-card" data-admin-level="' + r.id + '" data-level-search="' + esc(String(r.level_number || '') + ' ' + String(r.name || '')).toLocaleLowerCase() + '" style="cursor:pointer">' +
+        '<div class="community-card-difficulty">' + difficulty + '</div><div class="community-card-info">' +
+        '<p class="community-level-number">LEVEL ID: ' + Number(r.level_number || 0) + '</p><h3>' + esc(r.name) + '</h3><p class="community-card-by">BY ' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(r.file_format) + '</p><p class="community-card-rating">' + rating + '</p><p class="community-card-description">' + esc(r.description || 'No description.') + '</p>' +
         recordDisplay + recordForm + '<div class="actions">' + downloadButton +
         (canDelete ? '<button class="red" data-cloud-delete="' + r.id + '">DELETE FROM SERVER</button>' : '') +
         (isAdmin ? '<button class="goldbtn" data-difficulty="' + r.id + '">SET DIFFICULTY</button><button class="purple" data-admin-add-record="' + r.id + '">ADMIN ADD RECORD</button>' : '') +
-        '</div></article>';
+        '</div></div></article>';
     }).map(html=>({html,search:String((html.match(/data-level-search="([^"]*)"/)||[])[1]||'').toLocaleLowerCase()})) : [];
     communityCurrentPage=1;
     cloudHost.insertAdjacentHTML('beforeend','<div class="empty hidden" id="communitySearchEmpty">NO PUBLISHED LEVELS MATCH THAT ID OR NAME.</div>');
