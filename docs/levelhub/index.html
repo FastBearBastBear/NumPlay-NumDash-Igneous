@@ -180,12 +180,10 @@ hr{border:0;border-top:1px solid #4382a9}
 .section-toggle:focus-visible{outline:2px solid #fff06a;outline-offset:3px}
 .section.section-collapsed > :not(h2){display:none!important}
 
-/* Long menus and panels become independently scrollable instead of growing off-screen. */
-.section.section-collapsible{max-height:min(78vh,900px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
-.section.section-collapsible>h2{position:sticky;top:-13px;z-index:5;padding-top:7px;background:linear-gradient(180deg,#0f3f67 0%,#0b3559 100%)}
-.section.section-collapsible::-webkit-scrollbar{width:10px}
-.section.section-collapsible::-webkit-scrollbar-track{background:#03172a;border-radius:8px}
-.section.section-collapsible::-webkit-scrollbar-thumb{background:#368fc0;border:2px solid #03172a;border-radius:8px}
+/* Ordinary sections participate in one continuous document scrollbar.
+   Only the fixed Calclist side rails retain their own scroll areas below. */
+.section.section-collapsible{max-height:none;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+.section.section-collapsible>h2{position:relative;top:auto;z-index:1;padding-top:7px;background:transparent}
 .calclist-columns>.section{max-height:none}
 .community-level-number{margin:0 0 3px!important;color:#fff06a!important;font-size:11px;font-weight:1000;letter-spacing:.09em}
 .community-search-bar{margin:0 0 12px;align-items:center}
@@ -197,10 +195,10 @@ hr{border:0;border-top:1px solid #4382a9}
 .menu-size-toolbar{max-width:1120px;margin:0 auto 12px;padding:0 22px;display:flex;align-items:center;justify-content:flex-end;gap:10px}
 .menu-size-toolbar label{font-size:11px;font-weight:900;letter-spacing:.1em;color:#d5c2a4}
 .menu-size-toolbar select{width:150px;padding:7px 10px;font-size:12px;font-weight:800;letter-spacing:.06em}
-body.menu-size-expanded .section.section-collapsible{max-height:min(78vh,900px);padding:16px}
-body.menu-size-moderate .section.section-collapsible{max-height:min(60vh,700px);padding:13px}
+body.menu-size-expanded .section.section-collapsible{max-height:none;padding:16px}
+body.menu-size-moderate .section.section-collapsible{max-height:none;padding:13px}
 body.menu-size-moderate .section.section-collapsible>h2{font-size:15px;margin-bottom:10px}
-body.menu-size-compact .section.section-collapsible{max-height:min(42vh,500px);padding:9px}
+body.menu-size-compact .section.section-collapsible{max-height:none;padding:9px}
 body.menu-size-compact .section.section-collapsible>h2{font-size:13px;margin-bottom:7px;letter-spacing:.07em}
 body.menu-size-compact .section-toggle{min-width:29px;min-height:26px;padding:2px 7px;font-size:15px}
 .calclist-columns>.section{max-height:none}
