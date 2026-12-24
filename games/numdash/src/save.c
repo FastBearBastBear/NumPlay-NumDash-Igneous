@@ -50,12 +50,12 @@ void progress_defaults(Progress *p) {
 /* numdash.nds remains compatible with the original three custom slots. The
    other 23 custom slots and extended rating/claim state live in numdash.ndc. */
 /* NDC6 adds ten Top 10 slots and widens the per-slot rating/claim masks. */
-#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 40)
+#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 40 + CUSTOM_SLOTS * 101)
 #define CUSTOM_EXTRA_V5_BYTES (16 + (16 - PROGRESS_CUSTOM_SLOTS) * 11 + 24)
 static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
   memset(out, 0, CUSTOM_EXTRA_BYTES);
-  memcpy(out, "NDC6", 4);
-  out[8] = 6;
+  memcpy(out, "NDC7", 4);
+  out[8] = 7;
   wr32(out + 12, p->practice_attempts);
   uint8_t *q = out + 16;
   for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
@@ -70,11 +70,19 @@ static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTE
   memcpy(q + 13, p->custom_official_stars, CUSTOM_SLOTS);
   q[39] = (p->custom_page2_warned ? 1 : 0) | (p->more_deco_blocks ? 2 : 0) |
           (p->cherri_unlocked ? 4 : 0) | (p->custom_page3_warned ? 8 : 0);
+  uint8_t *history = q + 40;
+  for (int i = 0; i < CUSTOM_SLOTS; i++, history += 101) {
+    unsigned n = p->custom_best_count[i] > 100 ? 100 : p->custom_best_count[i];
+    history[0] = (uint8_t)n;
+    memcpy(history + 1, p->custom_best_history[i], n);
+  }
   wr32(out + 4, nd_crc32(out + 8, CUSTOM_EXTRA_BYTES - 8));
 }
 static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   const size_t v1_size = 40, v2_size = 67, v3_size = 71, v4_size = 82;
-  const size_t v5_size = CUSTOM_EXTRA_V5_BYTES, v6_size = CUSTOM_EXTRA_BYTES;
+  const size_t v5_size = CUSTOM_EXTRA_V5_BYTES;
+  const size_t v6_size = 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 40;
+  const size_t v7_size = CUSTOM_EXTRA_BYTES;
   bool v1 = len >= v1_size && !memcmp(in, "NDC1", 4) && in[8] == 1 && rd32(in + 4) == nd_crc32(in + 8, v1_size - 8);
   bool v2 = len >= v2_size && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, v2_size - 8);
   bool v3 = len >= v3_size && !memcmp(in, "NDC3", 4) && in[8] == 3 && rd32(in + 4) == nd_crc32(in + 8, v3_size - 8);
@@ -82,7 +90,7 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   bool v5 = len >= v5_size && !memcmp(in, "NDC5", 4) && in[8] == 5 && rd32(in + 4) == nd_crc32(in + 8, v5_size - 8);
   bool v6 = len >= v6_size && !memcmp(in, "NDC6", 4) && in[8] == 6 && rd32(in + 4) == nd_crc32(in + 8, v6_size - 8);
   if (!v1 && !v2 && !v3 && !v4 && !v5 && !v6) return false;
-  bool has_practice = v3 || v4 || v5 || v6;
+  bool has_practice = v3 || v4 || v5 || v6 || v7;
   int old_slots = v1 ? 5 : (v2 || v3 || v4) ? 8 : v5 ? 16 : CUSTOM_SLOTS;
   const uint8_t *q = in + (has_practice ? 16 : 12);
   for (int i = PROGRESS_CUSTOM_SLOTS; i < old_slots; i++, q += 11)
@@ -116,7 +124,7 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
     p->more_deco_blocks = (q[23] & 2) != 0;
     p->cherri_unlocked = (q[23] & 4) != 0;
   }
-  if (v6) {
+  if (v6 || v7) {
     q = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
     p->custom_star_claimed = rd32(q);
     p->custom_gold_claimed = rd32(q + 4);
@@ -129,6 +137,19 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
     p->more_deco_blocks = (q[39] & 2) != 0;
     p->cherri_unlocked = (q[39] & 4) != 0;
     p->custom_page3_warned = (q[39] & 8) != 0;
+  }
+  if (v7) {
+    const uint8_t *history = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 40;
+    for (int i = 0; i < CUSTOM_SLOTS; i++, history += 101) {
+      unsigned n = history[0];
+      if (n > 100) return false;
+      for (unsigned j = 0; j < n; j++) {
+        if (!history[j + 1] || history[j + 1] > 100 ||
+            (j && history[j + 1] <= history[j])) return false;
+      }
+      p->custom_best_count[i] = (uint8_t)n;
+      memcpy(p->custom_best_history[i], history + 1, n);
+    }
   }
   return true;
 }
