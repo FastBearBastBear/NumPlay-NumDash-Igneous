@@ -1030,7 +1030,7 @@
       .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(id,name,creator_name,description,requested_stars,official_stars,difficulty_override,status,storage_path,file_format)')
       .eq('list_type',type).eq('levels.status','published').order('position',{ascending:true});
     if (error) { $(calclistContainer(type)).innerHTML='<div class="empty">Could not load list: '+esc(error.message)+'</div>'; return; }
-    const baseRows=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,description:x.levels.description||'',official_stars:x.levels.official_stars,requested_stars:x.levels.requested_stars,difficulty_override:x.levels.difficulty_override,completions:[],records:[]}));
+    const baseRows=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,description:x.levels.description||'',storage_path:x.levels.storage_path,file_format:x.levels.file_format,official_stars:x.levels.official_stars,requested_stars:x.levels.requested_stars,difficulty_override:x.levels.difficulty_override,completions:[],records:[]}));
     const ids=baseRows.map(x=>x.level_id);
     if(ids.length){
       let query=client.from('level_records').select('level_id,username,percent,display_order,created_at').in('level_id',ids).eq('status','approved').order('created_at',{ascending:true});
