@@ -294,6 +294,7 @@ static bool save_level(void) {
 unsigned editor_object_count(void) { return count; }
 
 static bool keys_open; /* the key guide (see below) */
+static bool attempts_open;
 static bool keys_tick(void);
 
 void editor_flush(void) {
@@ -1222,6 +1223,10 @@ static void creator_change_page(int page) {
 }
 
 void creator_tick(void) {
+  if (attempts_open) {
+    if (app_hit(K_BACK) || app_hit(K_EXE)) attempts_open = false;
+    return;
+  }
   if (page_warning_open) {
     if (app_hit(K_LEFT)) page_warning_sel = 0;
     if (app_hit(K_RIGHT)) page_warning_sel = 1;
@@ -1257,9 +1262,18 @@ void creator_tick(void) {
       else if (app.creator_page == 2) app.sel = 2;
       else app.sel = app.sel == 2 ? 3 : 2;
     }
+    if (app_hit(K_LEFT | K_RIGHT)) {
+      static const uint8_t header_order[4] = {0, 1, 2, 3};
+      int pos = 0;
+      while (pos < 4 && header_order[pos] != app.sel) pos++;
+      app.sel = header_order[(pos + (app_hit(K_RIGHT) ? 1 : 3)) % 4];
+      if (app.sel == 2 && app.creator_page == 0) app.sel = 3;
+      if (app.sel == 3 && app.creator_page == 2) app.sel = 2;
+    }
     if (app_accept()) {
       if (app.sel == 2) creator_change_page(app.creator_page - 1);
       else if (app.sel == 3) creator_change_page(app.creator_page + 1);
+      else if (app.sel == 1) attempts_open = true;
       else keys_open = true;
     }
     return;
@@ -1388,9 +1402,35 @@ void creator_draw(void) {
     gfx_sprite_ex(SPR_NAV_ARROW, 298 * 16, 226 * 16, 0,
                    app.row < 0 && app.sel == 3 ? 165 : 147, 0, right_col, 256, BLEND_NORMAL);
   }
-  ui_text_button(262, 26, 70, 20, T("KEYS"), app.row < 0 && app.sel < 2 ? BTN_GREEN : BTN_GRAY,
-                 app.row < 0 && app.sel < 2 ? 1.16f : 1);
+  ui_text_button(248, 26, 58, 20, T("KEYS"), app.row < 0 && app.sel == 0 ? BTN_GREEN : BTN_GRAY,
+                 app.row < 0 && app.sel == 0 ? 1.12f : 1);
+  gfx_disc(315 * 16, 36 * 16, 8 * 16, rgb(0, 0, 0), 256, BLEND_NORMAL);
+  gfx_disc(315 * 16, 35 * 16, 7 * 16, rgb(135, 215, 255), 256, BLEND_NORMAL);
+  gfx_text_center(FONT_SMALL, 315, 39, "i", rgb(20, 75, 125), rgb(20, 75, 125), 256);
+  if (app.row < 0 && app.sel == 1) gfx_disc(315 * 16, 35 * 16, 9 * 16, rgb(255, 255, 0), 80, BLEND_NORMAL);
   if (keys_open) keys_draw();
+  if (attempts_open) {
+    int rows = app.creator_page == 2 ? 5 : 4;
+    int entries = rows * 2;
+    ui_dim(180);
+    ui_window_blue(12, 17, 296, 206);
+    ui_title(FONT_BIG, 160, 34, T("LEVEL ATTEMPTS"));
+    for (int i = 0; i < entries; i++) {
+      int slot = app.creator_page == 2 ? 16 + i : app.creator_page * 8 + i;
+      int col = i / rows, row = i % rows;
+      int x = 20 + col * 140;
+      int y = app.creator_page == 2 ? 47 + row * 31 : 49 + row * 39;
+      int h = app.creator_page == 2 ? 27 : 35;
+      gfx_round_rect(x, y, 132, h, 4, rgb(35, 70, 105), 256);
+      gfx_round_rect(x + 1, y + 1, 130, h - 2, 3, rgb(65, 115, 155), 256);
+      gfx_text(FONT_SMALL, x + 6, y + (app.creator_page == 2 ? 9 : 12), slot_names[slot], 0xffff, 0xffff, 256);
+      char attempts_text[16];
+      gfx_format_uint(attempts_text, progress.lv[LEVEL_COUNT + slot].attempts);
+      gfx_text_right(FONT_SMALL, x + 126, y + (app.creator_page == 2 ? 9 : 12), attempts_text,
+                     rgb(190, 235, 255), rgb(190, 235, 255), 256);
+    }
+    gfx_text_center(FONT_SMALL, 160, 211, T("EXE / BACK: CLOSE"), rgb(225, 240, 255), rgb(225, 240, 255), 230);
+  }
   if (page_warning_open) {
     ui_dim(180);
     ui_window_blue(20, 61, 280, 118);
