@@ -206,8 +206,8 @@
       const writes=[];
       for(let i=0;i<10;i++){
         const item=levels[i],bytes=item&&item.bytes;
-        if(!(bytes instanceof Uint8Array)||bytes.length<19||new TextDecoder().decode(bytes.slice(0,4))!=='NDL4')
-          throw new Error('List place '+(i+1)+' is not a supported NumDash level file. Nothing was written.');
+        if(!(bytes instanceof Uint8Array))throw new Error('List place '+(i+1)+' has no level bytes. Nothing was written.');
+        try{decodeNDL(bytes);}catch(error){throw new Error('List place '+(i+1)+' is invalid: '+error.message+' Nothing was written.');}
         const slot=16+i,stat=16+(slot-3)*11;
         extra.fill(0,stat,stat+11);
         const stars=Math.max(0,Math.min(255,Number(item.officialStars)||0));
@@ -229,6 +229,7 @@
     }finally{busy=false;controls();}
   }
   window.numdashInstallTopTen=installTopTen;
+  window.numdashUpdateTransferControls=controls;
 
   async function downloadToCalculator() {
     if (!calc || !snapshot || busy) return;
@@ -302,7 +303,7 @@
     } catch (e) { status('Download failed: ' + e.message); }
     finally { busy = false; controls(); }
   }
-  $('usbSlot').innerHTML = Array.from({length:16}, (_,i) =>
+  $('usbSlot').innerHTML = Array.from({length:26}, (_,i) =>
     '<option value="' + (i+1) + '">SLOT ' + (i+1) + '</option>').join('');
   $('usbConnect').addEventListener('click', connect);
   $('usbDisconnect').addEventListener('click', disconnect);
