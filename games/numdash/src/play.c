@@ -159,6 +159,21 @@ static void leave_level(void) {
   app_go(app.testing ? SCR_EDITOR : app.level < LEVEL_COUNT ? SCR_SELECT : SCR_CREATOR);
 }
 
+static void record_custom_best(unsigned percent) {
+  if (app.level < LEVEL_COUNT || percent < 1 || percent > 100) return;
+  unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
+  if (slot >= CUSTOM_SLOTS) return;
+  uint8_t *n = &progress.custom_best_count[slot];
+  uint8_t *history = progress.custom_best_history[slot];
+  /* Preserve the pre-feature best as the first entry when history is new. */
+  if (!*n && progress.lv[app.level].normal) {
+    history[0] = progress.lv[app.level].normal;
+    *n = 1;
+  }
+  if (*n && history[*n - 1] >= percent) return;
+  if (*n < 100) history[(*n)++] = (uint8_t)percent;
+}
+
 static void on_death(void) {
   int pct = (int)game_progress(&app.g);
   bool noclip_disqualified_run = noclip_disqualified();
@@ -169,6 +184,7 @@ static void on_death(void) {
     if (!noclip_disqualified_run && app.practice) {
       if (pct > s->practice) s->practice = (uint8_t)pct;
     } else if (!noclip_disqualified_run && pct > s->normal) {
+      record_custom_best((unsigned)pct);
       s->normal = (uint8_t)pct;
       char buf[48];
       int m = (int)strlen(T("NEW BEST!\n"));
@@ -227,7 +243,10 @@ static void on_complete(void) {
     } else {
       stars_new = !noclip_disqualified_run && !app.practice_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
       if (stars_new) stars_new_gold = true; /* built-in levels carry official ratings */
-      if (!noclip_disqualified_run) s->normal = 100;
+      if (!noclip_disqualified_run && s->normal < 100) {
+        record_custom_best(100);
+        s->normal = 100;
+      }
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
       if (!noclip_disqualified_run && !app.practice_used && app.level >= LEVEL_COUNT) {
