@@ -721,7 +721,7 @@
         const up=await client.storage.from('levels').upload(path,bytes,{contentType:'application/octet-stream',upsert:false});
         if(up.error) throw new Error((item.sourceName||name)+': '+up.error.message);
         uploaded.push(path);
-        const ins=await client.from('levels').insert({owner_id:session.user.id,name,creator_name:creator,description,storage_path:path,file_format:format,file_size_bytes:bytes.length,requested_stars:stars}).select('id').single();
+        const ins=await client.from('levels').insert({owner_id:session.user.id,name,creator_name:creator,description,storage_path:path,file_format:format,file_size_bytes:bytes.length,requested_stars:stars,official_stars:item.officialStars?Math.max(1,Math.min(255,Math.round(Number(item.officialStars)||0))):null}).select('id').single();
         if(ins.error) throw new Error((item.sourceName||name)+': '+ins.error.message);
         if(item.listType==='calclist'||item.listType==='impossible'){
           const thumb=item.thumbnailFile;
