@@ -26,9 +26,9 @@ static void wr32(uint8_t *p, uint32_t v) { wr16(p, v & 0xffff); wr16(p + 2, v >>
 
 bool progress_set_official_rating(Progress *p, unsigned slot, unsigned stars) {
   if (!p || slot >= CUSTOM_SLOTS || stars > 255) return false;
-  uint16_t bit = (uint16_t)(1u << slot);
+  uint32_t bit = (uint32_t)(1u << slot);
   if (!stars) {
-    p->custom_official_mask &= (uint16_t)~bit;
+    p->custom_official_mask &= ~bit;
     p->custom_official_stars[slot] = 0;
   } else {
     p->custom_official_mask |= bit;
