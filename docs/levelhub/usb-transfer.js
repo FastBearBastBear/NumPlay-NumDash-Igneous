@@ -14,6 +14,7 @@
     $('usbUpload').disabled = !connected;
     $('usbDownload').disabled = !connected || !window.numdashSelectedRecord;
     if ($('usbExportGD')) $('usbExportGD').disabled = !connected;
+    document.querySelectorAll('[data-download-calclist-top10]').forEach(b=>b.disabled=!connected||busy);
     $('usbDisconnect').disabled = busy || !calc;
   }
   async function refresh() {
@@ -144,45 +145,88 @@
   const wr16 = (a, p, v) => { a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; };
   const wr32 = (a, p, v) => { a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; a[p + 2] = (v >>> 16) & 255; a[p + 3] = (v >>> 24) & 255; };
   function officialSave(existing, progress, slot, stars) {
-    const size = 16 + (16 - 3) * 11 + 24, tail = 16 + (16 - 3) * 11;
-    let out = new Uint8Array(size);
-    if (existing) {
-      const magic = new TextDecoder().decode(existing.slice(0, 4));
-      const versions = {NDC1:{version:1,size:40,offset:12,slots:5,practice:false},NDC2:{version:2,size:67,offset:12,slots:8,practice:false},NDC3:{version:3,size:71,offset:16,slots:8,practice:true},NDC4:{version:4,size:82,offset:16,slots:8,practice:true},NDC5:{version:5,size:size,offset:16,slots:16,practice:true}};
-      const v = versions[magic];
-      if (!v || existing.length < v.size || existing[8] !== v.version || rd32(existing,4) !== ndCrc32(existing.slice(8,v.size)))
+    const size=16+(26-3)*11+40, tail=16+(26-3)*11, oldV5Tail=16+(16-3)*11;
+    let out=new Uint8Array(size);
+    if(existing){
+      const magic=new TextDecoder().decode(existing.slice(0,4));
+      const versions={
+        NDC1:{version:1,size:40,offset:12,slots:5,practice:false},
+        NDC2:{version:2,size:67,offset:12,slots:8,practice:false},
+        NDC3:{version:3,size:71,offset:16,slots:8,practice:true},
+        NDC4:{version:4,size:82,offset:16,slots:8,practice:true},
+        NDC5:{version:5,size:183,offset:16,slots:16,practice:true},
+        NDC6:{version:6,size:size,offset:16,slots:26,practice:true}
+      };
+      const v=versions[magic];
+      if(!v||existing.length<v.size||existing[8]!==v.version||rd32(existing,4)!==ndCrc32(existing.slice(8,v.size)))
         throw new Error('The calculator’s numdash.ndc progress file is not a recognized, valid version. No save data was changed.');
-      if (magic === 'NDC5') out.set(existing.slice(0,size));
-      else {
-        out.set(new TextEncoder().encode('NDC5'),0); out[8]=5;
-        if (v.practice) wr32(out,12,rd32(existing,12));
-        let src=v.offset, dst=16;
-        for (let i=3;i<v.slots;i++,src+=11,dst+=11) out.set(existing.slice(src,src+11),dst);
-        if (magic === 'NDC4') {
+      if(magic==='NDC6')out.set(existing.slice(0,size));
+      else{
+        out.set(new TextEncoder().encode('NDC6'),0);out[8]=6;
+        if(v.practice)wr32(out,12,rd32(existing,12));
+        let src=v.offset,dst=16;
+        for(let i=3;i<v.slots;i++,src+=11,dst+=11)out.set(existing.slice(src,src+11),dst);
+        if(magic==='NDC4'){
           const old=existing.slice(71,82);
-          const q=tail;
-          wr16(out,q+2,old[0]); out[q+4]=old[1]; wr16(out,q+5,old[2]);
-          out.set(old.slice(3,11),q+7);
+          wr32(out,tail+4,old[0]);out[tail+8]=old[1];wr32(out,tail+9,old[2]);
+          out.set(old.slice(3,11),tail+13);
+        }else if(magic==='NDC5'){
+          const old=existing.slice(oldV5Tail,oldV5Tail+24);
+          wr32(out,tail,rd16(old,0));wr32(out,tail+4,rd16(old,2));out[tail+8]=old[4];
+          wr32(out,tail+9,rd16(old,5));out.set(old.slice(7,23),tail+13);out[tail+39]=old[23];
         }
       }
-    } else {
-      out.set(new TextEncoder().encode('NDC5'),0); out[8]=5;
+    }else{
+      out.set(new TextEncoder().encode('NDC6'),0);out[8]=6;
     }
-    // Older NDC formats (and a first-time NDC file) keep the Silver claim
-    // bitmap in numdash.nds. Carry its low eight bits into the NDC5 extension
-    // before the game reads NDC5, or the upgrade would clear those claims.
-    if ((!existing || !['NDC5'].includes(new TextDecoder().decode(existing.slice(0,4)))) &&
-        progress && progress.length >= 192 &&
-        new TextDecoder().decode(progress.slice(0,4)) === 'NDS1' &&
-        rd32(progress,4) === ndCrc32(progress.slice(8,192))) {
-      wr16(out,tail,progress[189]);
-    }
-    const mask=rd16(out,tail+5), bit=1<<slot;
-    if (stars > 0) { wr16(out,tail+5,mask|bit); out[tail+7+slot]=stars; }
-    else { wr16(out,tail+5,mask&~bit); out[tail+7+slot]=0; }
+    if((!existing||!['NDC5','NDC6'].includes(new TextDecoder().decode(existing.slice(0,4))))&&
+       progress&&progress.length>=192&&new TextDecoder().decode(progress.slice(0,4))==='NDS1'&&
+       rd32(progress,4)===ndCrc32(progress.slice(8,192)))wr32(out,tail,progress[189]);
+    const mask=rd32(out,tail+9),bit=(1<<slot)>>>0;
+    if(stars>0){wr32(out,tail+9,(mask|bit)>>>0);out[tail+13+slot]=Math.max(0,Math.min(255,Number(stars)||0));}
+    else{wr32(out,tail+9,(mask&~bit)>>>0);out[tail+13+slot]=0;}
     wr32(out,4,ndCrc32(out.slice(8)));
     return out;
   }
+  async function installTopTen(levels) {
+    if(!calc||!snapshot||busy)throw new Error('Connect your NumWorks calculator first.');
+    if(!Array.isArray(levels)||levels.length!==10)throw new Error('Exactly ten published list levels are required.');
+    busy=true;controls();status('Preparing the ten Calclist levels…');
+    try{
+      snapshot=await calc.files();
+      if(!snapshot.files)throw new Error("The calculator's Epsilon file list could not be read safely.");
+      const saved=S.saves(snapshot.files);
+      const currentExtra=[...saved].find(([n])=>n.toLowerCase()==='numdash.ndc');
+      const currentProgress=[...saved].find(([n])=>n.toLowerCase()==='numdash.nds');
+      const extra=officialSave(currentExtra?currentExtra[1]:null,currentProgress?currentProgress[1]:null,25,0);
+      const tail=16+(26-3)*11;
+      const writes=[];
+      for(let i=0;i<10;i++){
+        const item=levels[i],bytes=item&&item.bytes;
+        if(!(bytes instanceof Uint8Array)||bytes.length<19||new TextDecoder().decode(bytes.slice(0,4))!=='NDL4')
+          throw new Error('List place '+(i+1)+' is not a supported NumDash level file. Nothing was written.');
+        const slot=16+i,stat=16+(slot-3)*11;
+        extra.fill(0,stat,stat+11);
+        const stars=Math.max(0,Math.min(255,Number(item.officialStars)||0));
+        let mask=rd32(extra,tail+9),bit=(1<<slot)>>>0;
+        if(stars){mask=(mask|bit)>>>0;extra[tail+13+slot]=stars;}
+        else{mask=(mask&~bit)>>>0;extra[tail+13+slot]=0;}
+        wr32(extra,tail+9,mask);
+        writes.push({name:slotName(slot+1),data:bytes});
+      }
+      wr32(extra,4,ndCrc32(extra.slice(8)));
+      writes.push({name:'numdash.ndc',data:extra});
+      const result=S.put(snapshot.list,[{id:'numdash-calclist-top10',write:writes}]);
+      if(result.failed.length)throw new Error(result.failed[0].why==='room'
+        ?'The calculator does not have enough free storage for all ten levels. No files were changed.'
+        :'The calculator rejected this Top 10 transfer ('+result.failed[0].why+').');
+      await calc.change(snapshot.list,result.after);
+      await refresh();
+      status('Downloaded the Top 10 to NumDash Page 3. Your first 16 My Levels slots were left unchanged.');
+    }finally{busy=false;controls();}
+  }
+  window.numdashInstallTopTen=installTopTen;
+
   async function downloadToCalculator() {
     if (!calc || !snapshot || busy) return;
     const record = window.numdashSelectedRecord;
