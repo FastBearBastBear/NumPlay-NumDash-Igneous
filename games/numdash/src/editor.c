@@ -1392,7 +1392,7 @@ void creator_draw(void) {
   gfx_text_center(FONT_SMALL, 160, 229, T("ARROWS: MOVE    OK: SELECT"), 0xffff, 0xffff, 256);
   if (app.creator_page == 1 || app.creator_page == 2) {
     color_t left_col = app.row < 0 && app.sel == 2 ? rgb(255, 255, 0) : 0xffff;
-    if (app.row < 0 && app.sel == 2) gfx_disc(22 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
+    if (app.row < 0 && app.sel == 2) gfx_disc(22 * 16, 225 * 16, 7 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
     gfx_sprite_ex(SPR_NAV_ARROW, 22 * 16, 226 * 16, 0,
                    app.row < 0 && app.sel == 2 ? 165 : 147, XF_FLIPX, left_col, 256, BLEND_NORMAL);
   }
@@ -1404,10 +1404,10 @@ void creator_draw(void) {
   }
   ui_text_button(248, 26, 58, 20, T("KEYS"), app.row < 0 && app.sel == 0 ? BTN_GREEN : BTN_GRAY,
                  app.row < 0 && app.sel == 0 ? 1.12f : 1);
-  gfx_disc(315 * 16, 36 * 16, 8 * 16, rgb(0, 0, 0), 256, BLEND_NORMAL);
-  gfx_disc(315 * 16, 35 * 16, 7 * 16, rgb(135, 215, 255), 256, BLEND_NORMAL);
+  gfx_disc(313 * 16, 36 * 16, 8 * 16, rgb(0, 0, 0), 256, BLEND_NORMAL);
+  gfx_disc(313 * 16, 35 * 16, 7 * 16, rgb(135, 215, 255), 256, BLEND_NORMAL);
   gfx_text_center(FONT_SMALL, 315, 39, "i", rgb(20, 75, 125), rgb(20, 75, 125), 256);
-  if (app.row < 0 && app.sel == 1) gfx_disc(315 * 16, 35 * 16, 9 * 16, rgb(255, 255, 0), 80, BLEND_NORMAL);
+  if (app.row < 0 && app.sel == 1) gfx_disc(313 * 16, 35 * 16, 9 * 16, rgb(255, 255, 0), 80, BLEND_NORMAL);
   if (keys_open) keys_draw();
   if (attempts_open) {
     int rows = app.creator_page == 2 ? 5 : 4;
