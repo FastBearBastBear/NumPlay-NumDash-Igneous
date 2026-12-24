@@ -1027,7 +1027,7 @@
   }
   async function loadCalclist(type) {
     const {data,error} = await client.from('calclist_entries')
-      .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(id,name,creator_name,description,requested_stars,official_stars,difficulty_override,status)')
+      .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(id,name,creator_name,description,requested_stars,official_stars,difficulty_override,status,storage_path,file_format)')
       .eq('list_type',type).eq('levels.status','published').order('position',{ascending:true});
     if (error) { $(calclistContainer(type)).innerHTML='<div class="empty">Could not load list: '+esc(error.message)+'</div>'; return; }
     const baseRows=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,description:x.levels.description||'',official_stars:x.levels.official_stars,requested_stars:x.levels.requested_stars,difficulty_override:x.levels.difficulty_override,completions:[],records:[]}));
@@ -1044,6 +1044,27 @@
     }
     calclistRows[type]=baseRows;
     renderCalclist(type);calclistIdDisplay(type);
+  }
+  async function downloadCalclistTopTen(type) {
+    const rows=[...calclistRows[type]].sort((a,b)=>a.position-b.position).slice(0,10);
+    if(rows.length!==10){alert('The '+calclistTitle(type)+' currently has '+rows.length+' levels. Ten published levels are required to fill NumDash Page 3.');return;}
+    if(typeof window.numdashInstallTopTen!=='function'){alert('The calculator transfer module is not ready. Refresh the Level Hub and try again.');return;}
+    if(!confirm('WARNING: Downloading this Top 10 will replace all ten levels on NumDash Page 3. Your first 16 My Levels slots will remain untouched. Continue?'))return;
+    const buttons=[...document.querySelectorAll('[data-download-calclist-top10]')];
+    buttons.forEach(b=>b.disabled=true);
+    try{
+      const levels=await Promise.all(rows.map(async(row,index)=>{
+        if(!row.storage_path)throw new Error('List place '+(index+1)+' has no published level file.');
+        const signed=await client.storage.from('levels').createSignedUrl(row.storage_path,60);
+        if(signed.error||!signed.data?.signedUrl)throw new Error('Could not prepare list place '+(index+1)+': '+(signed.error?.message||'signed download unavailable'));
+        const response=await fetch(signed.data.signedUrl);
+        if(!response.ok)throw new Error('Could not download list place '+(index+1)+' ('+response.status+').');
+        return {bytes:new Uint8Array(await response.arrayBuffer()),officialStars:Number(row.official_stars)||0};
+      }));
+      await window.numdashInstallTopTen(levels);
+    }catch(error){
+      alert('Top 10 download failed: '+(error?.message||String(error)));
+    }finally{buttons.forEach(b=>b.disabled=false);}
   }
   async function loadAllCalclists() {
     if (!client) return;
@@ -1153,6 +1174,7 @@
   $('adminDeleteLevelsSearch').addEventListener('input',renderAllServerLevels);
     $('storageRefresh').onclick = refreshStorageUsage;
   document.addEventListener('click',event=>{const b=event.target.closest('[data-copy-id]');if(b)copyCalclistId(b.dataset.copyId);});
+  document.querySelectorAll('[data-download-calclist-top10]').forEach(b=>b.addEventListener('click',()=>downloadCalclistTopTen(b.dataset.downloadCalclistTop10)));
   $('calclistSort').onclick=()=>{calclistDescending.calclist=!calclistDescending.calclist;renderCalclist('calclist');};
   $('impossibleSort').onclick=()=>{calclistDescending.impossible=!calclistDescending.impossible;renderCalclist('impossible');};
   $('calclistAdd').onclick=addCalclist;
