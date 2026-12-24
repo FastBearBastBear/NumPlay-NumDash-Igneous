@@ -10,7 +10,7 @@
     if(!admin()){alert('Administrator access is required for Batch Upload.');return;}
     $('batchUploadScreen').classList.remove('hidden');
     $('batchUploadScreen').scrollIntoView({behavior:'smooth',block:'start'});
-    renderSlots();renderLibrary();renderPublishRows();
+    renderSlots();renderLibrary();renderPublishRows();syncConnection();
   }
   function close(){$('batchUploadScreen').classList.add('hidden');}
   function renderSlots(){
@@ -36,6 +36,7 @@
     const poll=()=>{const connected=$('usbDisconnect')&&!$('usbDisconnect').disabled;$('batchDisconnect').disabled=!connected;$('batchReadButton').disabled=!connected;$('batchExportGD').disabled=!connected;$('batchWriteButton').disabled=!connected;if(connected)status('batchUsbStatus','Calculator connected. Select multiple slots or library levels below.');};
     poll();setTimeout(poll,500);setTimeout(poll,1500);
   }
+  function syncConnection(){const connected=!!($('usbDisconnect')&&!$('usbDisconnect').disabled);$('batchDisconnect').disabled=!connected;$('batchReadButton').disabled=!connected;$('batchExportGD').disabled=!connected;$('batchWriteButton').disabled=!connected;}
   function selectedReadSlots(){return [...document.querySelectorAll('[data-batch-read-slot]:checked')].map(x=>Number(x.dataset.batchReadSlot));}
   async function readSlots(){
     if(!admin())return;
@@ -119,11 +120,11 @@
     }catch(e){status('calclistHelperStatus','Helper batch failed: '+(e.message||String(e)));}
   }
   $('openBatchUpload').addEventListener('click',open);$('closeBatchUpload').addEventListener('click',close);
-  $('batchConnect').addEventListener('click',connect);$('batchDisconnect').addEventListener('click',()=>$('usbDisconnect').click());
+  $('batchConnect').addEventListener('click',connect);$('batchDisconnect').addEventListener('click',()=>{$('usbDisconnect').click();setTimeout(syncConnection,400);});
   $('batchReadButton').addEventListener('click',readSlots);$('batchExportGD').addEventListener('click',exportGD);$('batchWriteButton').addEventListener('click',writeSlots);
   $('batchGDImport').addEventListener('click',convertGD);$('batchPublishButton').addEventListener('click',publish);
   $('calclistHelperLoad').addEventListener('click',loadHelper);$('calclistHelperPublish').addEventListener('click',publishHelper);
   const adminObserver=new MutationObserver(()=>{if(!admin())close();});
   const moderation=$('moderationPanel');if(moderation)adminObserver.observe(moderation,{attributes:true,attributeFilter:['class']});
-  document.addEventListener('click',e=>{if(e.target.closest('#usbConnect'))setTimeout(()=>{const connected=$('usbDisconnect')&&!$('usbDisconnect').disabled;$('batchDisconnect').disabled=!connected;$('batchReadButton').disabled=!connected;$('batchWriteButton').disabled=!connected;},700);});
+  document.addEventListener('click',e=>{if(e.target.closest('#usbConnect'))setTimeout(syncConnection,700);});
 })();
