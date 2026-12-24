@@ -1294,8 +1294,9 @@ void creator_tick(void) {
   int column = app.row / rows;
   int vertical = (app.row % rows) * 2 + app.sel;
   if (app_hit(K_UP) && vertical == 0) {
+    bool from_first_edit = app.row == 0 && app.sel == 0;
     app.row = -1;
-    app.sel = app.creator_page == 0 ? 3 : 2;
+    app.sel = from_first_edit ? 0 : (app.creator_page == 0 ? 3 : 2);
     return;
   }
   if (app_hit(K_UP)) vertical--;
@@ -1422,7 +1423,8 @@ void creator_draw(void) {
     gfx_round_rect(x + 1, y + 2, w, h, 6, 0, 110);
     gfx_round_rect(x, y, w, h, 6, 0, 256);
     gfx_vgrad(x + 2, y + 2, w - 4, h - 4,
-              rgb(130, 215, 255), rgb(35, 135, 205));
+              app.row < 0 && app.sel == 1 ? rgb(145, 245, 125) : rgb(130, 215, 255),
+              app.row < 0 && app.sel == 1 ? rgb(35, 165, 65) : rgb(35, 135, 205));
     gfx_blend(x + 5, y + 3, w - 10, 2, 0xffff, 90);
     gfx_text_center(FONT_SMALL, 298, 31, "i", 0xffff, 0xffff, 256);
   }
