@@ -350,6 +350,15 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 
 
 /* Calclists are dedicated screens, opened from the header beside INBOX. */
+/* Override the former fixed side-rail rules at every breakpoint. */
+#calclistPublic.calclist-screen,#impossiblePublic.calclist-screen{
+  position:fixed!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;left:0!important;
+  width:100%!important;height:100dvh!important;max-height:none!important;min-width:0!important;
+}
+.hub-screen-nav{position:fixed;top:14px;left:14px;z-index:100}
+#openAccountInbox{position:static;top:auto;left:auto}
+@media(max-width:760px){.hub-screen-nav{top:10px;left:10px}}
+
 .hub-screen-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .hub-screen-nav button{box-shadow:0 4px 0 #031323,0 0 12px #001a2b}
 .calclist-columns{display:contents!important}
