@@ -198,6 +198,12 @@
       const saved=S.saves(snapshot.files);
       const currentExtra=[...saved].find(([n])=>n.toLowerCase()==='numdash.ndc');
       const currentProgress=[...saved].find(([n])=>n.toLowerCase()==='numdash.nds');
+      if(currentProgress){
+        const nds=currentProgress[1];
+        if(!nds||nds.length<192||new TextDecoder().decode(nds.slice(0,4))!=='NDS1'||
+           (nds[8]!==1&&nds[8]!==2)||rd32(nds,4)!==ndCrc32(nds.slice(8,192)))
+          throw new Error('The calculator Normal Mode progress file is invalid. The Top 10 was not installed.');
+      }
       const extra=officialSave(currentExtra?currentExtra[1]:null,currentProgress?currentProgress[1]:null,25,0);
       const tail=16+(26-3)*11;
       const writes=[];
