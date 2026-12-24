@@ -296,6 +296,7 @@ unsigned editor_object_count(void) { return count; }
 static bool keys_open; /* the key guide (see below) */
 static bool attempts_open;
 static unsigned attempts_page;
+static int creator_top_return_row;
 static bool keys_tick(void);
 
 void editor_flush(void) {
@@ -1269,9 +1270,8 @@ void creator_tick(void) {
     if (app.creator_page == 1 && app.sel == 2 && app_hit(K_LEFT)) { creator_change_page(0); return; }
     if (app.creator_page == 2 && app.sel == 2 && app_hit(K_LEFT)) { creator_change_page(1); return; }
     if (app_hit(K_DOWN)) {
-      /* KEYS leads to the first EDIT button; the info button leads to
-         the first EDIT button in the second column. */
-      app.row = app.sel == 1 ? (app.creator_page == 2 ? 5 : 4) : 0;
+      /* Return to the EDIT button that led up to this top control. */
+      app.row = creator_top_return_row;
       app.sel = 0;
     }
     else if (app_hit(K_UP)) { app.row = app.creator_page == 2 ? 9 : 7; app.sel = 1; }
@@ -1299,9 +1299,11 @@ void creator_tick(void) {
   int column = app.row / rows;
   int vertical = (app.row % rows) * 2 + app.sel;
   if (app_hit(K_UP) && vertical == 0) {
-    bool from_first_edit = app.row == 0 && app.sel == 0;
+    /* The top-left EDIT button leads to KEYS; the top-right EDIT button
+       leads to the info/attempts control. Remember the exact return row. */
+    creator_top_return_row = app.row;
     app.row = -1;
-    app.sel = from_first_edit ? 0 : (app.creator_page == 0 ? 3 : 2);
+    app.sel = column == 0 ? 0 : 1;
     return;
   }
   if (app_hit(K_UP)) vertical--;
