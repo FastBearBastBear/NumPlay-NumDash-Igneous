@@ -134,7 +134,11 @@
     const theme=nearestTheme(bg),records=inner.slice(at+marker.length).split(';');
     const startValue=(key,fallback)=>{const m=inner.match(new RegExp('(?:^|[,|])'+key+',(-?\\d+(?:\\.\\d+)?)'));return m?Number(m[1]):fallback;};
     const mode=Math.max(0,Math.min(7,Math.round(startValue('kA2',0))));
-    const mini=startValue('kA3',0)?1:0, speed=Math.max(0,Math.min(4,Math.round(startValue('kA4',1))));
+    const mini=startValue('kA3',0)?1:0;
+    // Geometry Dash kA4: 0=Normal, 1=Slow, 2=Fast, 3=Faster, 4=Fastest.
+    // NumDash stores: 0=Slow, 1=Normal, 2=Fast, 3=Faster, 4=Fastest.
+    const gdSpeed=Math.max(0,Math.min(4,Math.round(startValue('kA4',0))));
+    const speed=([1,0,2,3,4])[gdSpeed];
     const dual=startValue('kA8',0)?1:0, flippedGravity=startValue('kA11',0)?1:0;
     const startFlags=(mode&7)|(mini<<3)|(dual<<4)|(speed<<5);
     const objects=[],unknown=Object.create(null); let adjusted=0,ignoredTriggers=0;
@@ -184,7 +188,9 @@
     if(!window.numdashReadCalculatorLevel) throw new Error('USB transfer is not ready. Refresh the page and reconnect your calculator.');
     const read=await window.numdashReadCalculatorLevel();
     const parsed=decodeNDLObjects(read.bytes),theme=parsed.theme,flags=parsed.flags||0;
-    const startMode=flags&7,startMini=(flags>>3)&1,startDual=(flags>>4)&1,startSpeed=Math.min(4,(flags>>5)&7);
+    const startMode=flags&7,startMini=(flags>>3)&1,startDual=(flags>>4)&1,startNDSpeed=Math.min(4,(flags>>5)&7);
+    // Convert NumDash's stored speed enum back to Geometry Dash's kA4 enum.
+    const startSpeed=([1,0,2,3,4])[startNDSpeed];
     const colors=COLORS[Math.min(98,theme)]||COLORS[0],seq=themeSequence(theme);
     const channels=[
       channelEntry(seq?COLORS[seq.steps[0]].slice(0,3):colors.slice(0,3),1000),
