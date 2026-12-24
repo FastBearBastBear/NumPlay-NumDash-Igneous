@@ -1421,11 +1421,30 @@ void creator_draw(void) {
       int h = app.creator_page == 2 ? 27 : 35;
       gfx_round_rect(x, y, 132, h, 4, rgb(35, 70, 105), 256);
       gfx_round_rect(x + 1, y + 1, 130, h - 2, 3, rgb(65, 115, 155), 256);
-      gfx_text(FONT_SMALL, x + 6, y + (app.creator_page == 2 ? 9 : 12), slot_names[slot], 0xffff, 0xffff, 256);
+      int name_y = y + (app.creator_page == 2 ? 7 : 10);
+      int progress_y = y + (app.creator_page == 2 ? 19 : 26);
+      gfx_text(FONT_SMALL, x + 6, name_y, slot_names[slot], 0xffff, 0xffff, 256);
       char attempts_text[16];
       gfx_format_uint(attempts_text, progress.lv[LEVEL_COUNT + slot].attempts);
-      gfx_text_right(FONT_SMALL, x + 126, y + (app.creator_page == 2 ? 9 : 12), attempts_text,
+      gfx_text_right(FONT_SMALL, x + 126, name_y, attempts_text,
                      rgb(190, 235, 255), rgb(190, 235, 255), 256);
+      char history_text[256];
+      unsigned n = progress.custom_best_count[slot];
+      unsigned used = 0;
+      if (!n && progress.lv[LEVEL_COUNT + slot].normal) {
+        used = (unsigned)gfx_format_uint(history_text, progress.lv[LEVEL_COUNT + slot].normal);
+        history_text[used++] = '%';
+      } else {
+        for (unsigned j = 0; j < n && used + 6 < sizeof(history_text); j++) {
+          if (j) { history_text[used++] = ','; history_text[used++] = ' '; }
+          used += (unsigned)gfx_format_uint(history_text + used, progress.custom_best_history[slot][j]);
+          history_text[used++] = '%';
+        }
+      }
+      history_text[used] = 0;
+      if (!used) strcpy(history_text, T("NO BEST YET"));
+      gfx_text(FONT_SMALL, x + 6, progress_y, history_text,
+               rgb(205, 235, 255), rgb(205, 235, 255), 256);
     }
     gfx_text_center(FONT_SMALL, 160, 211, T("EXE / BACK: CLOSE"), rgb(225, 240, 255), rgb(225, 240, 255), 230);
   }
