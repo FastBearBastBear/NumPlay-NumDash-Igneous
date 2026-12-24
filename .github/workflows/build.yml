@@ -38,6 +38,8 @@ jobs:
             games/numdash/src/assets.c
             games/numdash/src/assets.h
             games/numdash/src/assets_lv.c
+            games/numdash/src/objdefs.c
+            games/numdash/src/objdefs.h
             games/numdash/src/assets_lv.h
             games/numdash/src/leveldata.c
             games/numdash/src/pack.c
