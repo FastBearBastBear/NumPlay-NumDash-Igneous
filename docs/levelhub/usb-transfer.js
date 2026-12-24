@@ -89,6 +89,56 @@
   }
   window.numdashReadCalculatorLevel = readCalculatorLevel;
 
+  async function batchReadSlots(slots) {
+    if(!calc||!snapshot||busy)throw new Error('Connect your calculator first.');
+    if(!Array.isArray(slots)||!slots.length||slots.length>16)throw new Error('Select between 1 and 16 slots.');
+    if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>26))throw new Error('Choose unique calculator slots from 1–26.');
+    busy=true;controls();
+    try {
+      snapshot=await calc.files();if(!snapshot.files)throw new Error('Could not read the calculator file list.');
+      const saved=S.saves(snapshot.files),items=[];
+      for(const slot of slots){
+        const entry=[...saved].find(([name])=>name.toLowerCase()===slotName(slot).toLowerCase());
+        if(!entry||!entry[1]?.length)throw new Error('Calculator slot '+slot+' is empty. No levels were imported.');
+        const bytes=entry[1].slice(),meta=decodeNDL(bytes);
+        items.push({slot,bytes,meta});
+      }
+      for(const item of items)await addRecord(item.bytes,{},'NumDash Slot '+item.slot);
+      status('Uploaded '+items.length+' calculator slots into My Browser Library.');
+      return items.length;
+    } finally {busy=false;controls();}
+  }
+  async function batchWriteLevels(items) {
+    if(!calc||!snapshot||busy)throw new Error('Connect your calculator first.');
+    if(!Array.isArray(items)||!items.length||items.length>16)throw new Error('Select between 1 and 16 levels.');
+    const slots=items.map(x=>Number(x.slot));
+    if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>26))throw new Error('Each level needs a unique destination slot from 1–26.');
+    for(const item of items){if(!(item.bytes instanceof Uint8Array))throw new Error('Missing level bytes for destination slot '+item.slot+'.');decodeNDL(item.bytes);}
+    if(!confirm('Install '+items.length+' levels into calculator slots '+slots.join(', ')+ '? Existing levels in those slots will be replaced and their progress reset.'))return false;
+    busy=true;controls();
+    try{
+      snapshot=await calc.files();if(!snapshot.files)throw new Error('Could not read the calculator file list.');
+      const saved=S.saves(snapshot.files),currentExtra=[...saved].find(([n])=>n.toLowerCase()==='numdash.ndc'),currentProgress=[...saved].find(([n])=>n.toLowerCase()==='numdash.nds');
+      if(currentProgress){const nds=currentProgress[1];if(!nds||nds.length<192||new TextDecoder().decode(nds.slice(0,4))!=='NDS1'||(nds[8]!==1&&nds[8]!==2)||rd32(nds,4)!==ndCrc32(nds.slice(8,192)))throw new Error('Calculator progress data is invalid. Nothing was changed.');}
+      const extra=officialSave(currentExtra?currentExtra[1]:null,currentProgress?currentProgress[1]:null,25,0),writes=[];
+      let resetProgress=currentProgress?currentProgress[1].slice():null;
+      for(const item of items){
+        const slot=item.slot-1,stars=Math.max(0,Math.min(255,Number(item.officialStars)||0)),bit=(1<<slot)>>>0;
+        writes.push({name:slotName(item.slot),data:item.bytes});
+        if(slot>=3){extra[16+(slot-3)*11]=0;const mask=rd32(extra,16+(26-3)*11+9);wr32(extra,16+(26-3)*11+9,stars?(mask|bit)>>>0:(mask&~bit)>>>0);extra[16+(26-3)*11+13+slot]=stars;}
+        if(resetProgress&&slot<3){const stride=resetProgress[8]===1?12:11,off=12+(Number(resetProgress[9])+slot)*stride;if(off>=192)throw new Error('Progress slot '+item.slot+' is not writable.');resetProgress[off]=0;}
+      }
+      wr32(extra,4,ndCrc32(extra.slice(8)));writes.push({name:'numdash.ndc',data:extra});
+      if(resetProgress){wr32(resetProgress,4,ndCrc32(resetProgress.slice(8,192)));writes.push({name:'numdash.nds',data:resetProgress});}
+      const result=S.put(snapshot.list,[{id:'numdash-batch-level-transfer',write:writes}]);
+      if(result.failed.length)throw new Error(result.failed[0].why==='room'?'Not enough free calculator storage for this batch.':'The calculator rejected the batch transfer ('+result.failed[0].why+').');
+      await calc.change(snapshot.list,result.after);await refresh();status('Installed '+items.length+' levels in one calculator transfer.');return true;
+    }finally{busy=false;controls();}
+  }
+  window.numdashBatchReadSlots=batchReadSlots;
+  window.numdashBatchWriteLevels=batchWriteLevels;
+
+
   async function readCalculatorProgress() {
     if (!calc || !snapshot || busy) throw new Error('Connect your NumWorks calculator first.');
     busy = true; controls();
