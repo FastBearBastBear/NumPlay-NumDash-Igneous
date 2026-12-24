@@ -49,11 +49,12 @@ void progress_defaults(Progress *p) {
 
 /* numdash.nds remains compatible with the original three custom slots. The
    two added slots' statistics live in a separate fixed-size numdash.ndc record. */
-#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 24)
+#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 40)
+#define CUSTOM_EXTRA_V5_BYTES (16 + (16 - PROGRESS_CUSTOM_SLOTS) * 11 + 24)
 static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
   memset(out, 0, CUSTOM_EXTRA_BYTES);
-  memcpy(out, "NDC5", 4);
-  out[8] = 5;
+  memcpy(out, "NDC6", 4);
+  out[8] = 6;
   wr32(out + 12, p->practice_attempts);
   uint8_t *q = out + 16;
   for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
@@ -61,25 +62,27 @@ static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTE
     q[0] = v->normal; q[1] = v->practice; q[2] = v->coins;
     wr32(q + 3, v->attempts); wr32(q + 7, v->jumps);
   }
-  wr16(q, p->custom_star_claimed);
-  wr16(q + 2, p->custom_gold_claimed);
-  q[4] = p->custom_gold_stars;
-  wr16(q + 5, p->custom_official_mask);
-  memcpy(q + 7, p->custom_official_stars, CUSTOM_SLOTS);
-  q[23] = (p->custom_page2_warned ? 1 : 0) | (p->more_deco_blocks ? 2 : 0) | (p->cherri_unlocked ? 4 : 0);
+  wr32(q, p->custom_star_claimed);
+  wr32(q + 4, p->custom_gold_claimed);
+  q[8] = p->custom_gold_stars;
+  wr32(q + 9, p->custom_official_mask);
+  memcpy(q + 13, p->custom_official_stars, CUSTOM_SLOTS);
+  q[39] = (p->custom_page2_warned ? 1 : 0) | (p->more_deco_blocks ? 2 : 0) |
+          (p->cherri_unlocked ? 4 : 0) | (p->custom_page3_warned ? 8 : 0);
   wr32(out + 4, nd_crc32(out + 8, CUSTOM_EXTRA_BYTES - 8));
 }
 static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
   const size_t v1_size = 40, v2_size = 67, v3_size = 71, v4_size = 82;
-  size_t v5_size = CUSTOM_EXTRA_BYTES;
+  const size_t v5_size = CUSTOM_EXTRA_V5_BYTES, v6_size = CUSTOM_EXTRA_BYTES;
   bool v1 = len >= v1_size && !memcmp(in, "NDC1", 4) && in[8] == 1 && rd32(in + 4) == nd_crc32(in + 8, v1_size - 8);
   bool v2 = len >= v2_size && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, v2_size - 8);
   bool v3 = len >= v3_size && !memcmp(in, "NDC3", 4) && in[8] == 3 && rd32(in + 4) == nd_crc32(in + 8, v3_size - 8);
   bool v4 = len >= v4_size && !memcmp(in, "NDC4", 4) && in[8] == 4 && rd32(in + 4) == nd_crc32(in + 8, v4_size - 8);
   bool v5 = len >= v5_size && !memcmp(in, "NDC5", 4) && in[8] == 5 && rd32(in + 4) == nd_crc32(in + 8, v5_size - 8);
-  if (!v1 && !v2 && !v3 && !v4 && !v5) return false;
-  bool has_practice = v3 || v4 || v5;
-  int old_slots = v1 ? 5 : (v2 || v3 || v4) ? 8 : CUSTOM_SLOTS;
+  bool v6 = len >= v6_size && !memcmp(in, "NDC6", 4) && in[8] == 6 && rd32(in + 4) == nd_crc32(in + 8, v6_size - 8);
+  if (!v1 && !v2 && !v3 && !v4 && !v5 && !v6) return false;
+  bool has_practice = v3 || v4 || v5 || v6;
+  int old_slots = v1 ? 5 : (v2 || v3 || v4) ? 8 : v5 ? 16 : CUSTOM_SLOTS;
   const uint8_t *q = in + (has_practice ? 16 : 12);
   for (int i = PROGRESS_CUSTOM_SLOTS; i < old_slots; i++, q += 11)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
@@ -100,17 +103,31 @@ static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
       if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
   }
   if (v5) {
-    q = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
+    q = in + 16 + (16 - PROGRESS_CUSTOM_SLOTS) * 11;
     p->custom_star_claimed = rd16(q);
     p->custom_gold_claimed = rd16(q + 2);
     p->custom_gold_stars = q[4];
-    p->custom_official_mask = (uint16_t)rd16(q + 5);
-    memcpy(p->custom_official_stars, q + 7, CUSTOM_SLOTS);
-    for (int i = 0; i < CUSTOM_SLOTS; i++)
+    p->custom_official_mask = rd16(q + 5);
+    memcpy(p->custom_official_stars, q + 7, 16);
+    for (int i = 0; i < 16; i++)
       if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
     p->custom_page2_warned = (q[23] & 1) != 0;
     p->more_deco_blocks = (q[23] & 2) != 0;
     p->cherri_unlocked = (q[23] & 4) != 0;
+  }
+  if (v6) {
+    q = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
+    p->custom_star_claimed = rd32(q);
+    p->custom_gold_claimed = rd32(q + 4);
+    p->custom_gold_stars = q[8];
+    p->custom_official_mask = rd32(q + 9);
+    memcpy(p->custom_official_stars, q + 13, CUSTOM_SLOTS);
+    for (int i = 0; i < CUSTOM_SLOTS; i++)
+      if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
+    p->custom_page2_warned = (q[39] & 1) != 0;
+    p->more_deco_blocks = (q[39] & 2) != 0;
+    p->cherri_unlocked = (q[39] & 4) != 0;
+    p->custom_page3_warned = (q[39] & 8) != 0;
   }
   return true;
 }
@@ -489,7 +506,7 @@ static void file_drop(const char *name) { /* (if nothing follows it: nothing mov
 #endif
 
 static const char *slot_name(int slot) {
-  static const char *names[CUSTOM_SLOTS] = {"numdash1.ndl", "numdash2.ndl", "numdash3.ndl", "numdash4.ndl", "numdash5.ndl", "numdash6.ndl", "numdash7.ndl", "numdash8.ndl", "numdash9.ndl", "numdash10.ndl", "numdash11.ndl", "numdash12.ndl", "numdash13.ndl", "numdash14.ndl", "numdash15.ndl", "numdash16.ndl"};
+  static const char *names[CUSTOM_SLOTS] = {"numdash1.ndl", "numdash2.ndl", "numdash3.ndl", "numdash4.ndl", "numdash5.ndl", "numdash6.ndl", "numdash7.ndl", "numdash8.ndl", "numdash9.ndl", "numdash10.ndl", "numdash11.ndl", "numdash12.ndl", "numdash13.ndl", "numdash14.ndl", "numdash15.ndl", "numdash16.ndl", "numdash17.ndl", "numdash18.ndl", "numdash19.ndl", "numdash20.ndl", "numdash21.ndl", "numdash22.ndl", "numdash23.ndl", "numdash24.ndl", "numdash25.ndl", "numdash26.ndl"};
   return names[slot];
 }
 
