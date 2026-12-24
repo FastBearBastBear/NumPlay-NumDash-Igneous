@@ -62,6 +62,7 @@ void gfx_sprite(int spr, int x, int y, int xform, color_t tint, unsigned alpha25
 /* Rotated/scaled sprite, bilinear. Angle in degrees clockwise, positions in
  * 1/16 px, scale in 1/256. */
 void gfx_sprite_ex(int spr, int x16, int y16, int angle_deg16, int scale256, int flips, color_t tint, unsigned alpha256, int mode);
+void gfx_sprite_ex_y(int spr, int x16, int y16, int angle_deg16, int scale256, int yscale256, int flips, color_t tint, unsigned alpha256, int mode);
 int gfx_sprite_w(int spr, int xform);
 /* Rows [y0, y1) that gfx_sprite and gfx_sprite_ex can draw on (before
    clipping), so callers can skip strips they would not touch. */
