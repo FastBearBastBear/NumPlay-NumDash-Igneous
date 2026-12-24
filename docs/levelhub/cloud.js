@@ -282,9 +282,7 @@
     const pageCount=Math.max(1,Math.ceil(matches.length/COMMUNITY_LEVELS_PER_PAGE));
     if(communityCurrentPage>pageCount)communityCurrentPage=pageCount;
     const start=(communityCurrentPage-1)*COMMUNITY_LEVELS_PER_PAGE;
-    host.innerHTML=matches.length?matches.slice(start,start+COMMUNITY_LEVELS_PER_PAGE).map(card=>card.html).join(''):'<div class="empty">NO PUBLISHED LEVELS YET.</div>';
-    const empty=$('communitySearchEmpty');
-    if(empty)empty.classList.toggle('hidden',!query||matches.length>0);
+    host.innerHTML=matches.length?matches.slice(start,start+COMMUNITY_LEVELS_PER_PAGE).map(card=>card.html).join(''):'<div class="empty">'+(query?'NO PUBLISHED LEVELS MATCH THAT ID OR NAME.':'NO PUBLISHED LEVELS YET.')+'</div>';
     const count=$('communitySearchCount');
     if(count)count.textContent=query?matches.length+' MATCHING LEVEL'+(matches.length===1?'':'S'):(currentRows.length+' PUBLISHED LEVEL'+(currentRows.length===1?'':'S'));
     renderCommunityPagination(pageCount);
