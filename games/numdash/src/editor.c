@@ -1258,17 +1258,15 @@ void creator_tick(void) {
     if (app_hit(K_DOWN)) { app.row = 0; app.sel = 0; }
     else if (app_hit(K_UP)) { app.row = app.creator_page == 2 ? 9 : 7; app.sel = 1; }
     else if (app_hit(K_LEFT | K_RIGHT)) {
-      if (app.creator_page == 0) app.sel = 3;
-      else if (app.creator_page == 2) app.sel = 2;
-      else app.sel = app.sel == 2 ? 3 : 2;
-    }
-    if (app_hit(K_LEFT | K_RIGHT)) {
-      static const uint8_t header_order[4] = {0, 1, 2, 3};
-      int pos = 0;
-      while (pos < 4 && header_order[pos] != app.sel) pos++;
-      app.sel = header_order[(pos + (app_hit(K_RIGHT) ? 1 : 3)) % 4];
-      if (app.sel == 2 && app.creator_page == 0) app.sel = 3;
-      if (app.sel == 3 && app.creator_page == 2) app.sel = 2;
+      static const uint8_t page0_order[3] = {0, 1, 3};
+      static const uint8_t page1_order[4] = {0, 1, 2, 3};
+      static const uint8_t page2_order[3] = {0, 1, 2};
+      const uint8_t *order = app.creator_page == 0 ? page0_order :
+                             app.creator_page == 2 ? page2_order : page1_order;
+      int n = app.creator_page == 1 ? 4 : 3, pos = 0;
+      while (pos < n && order[pos] != app.sel) pos++;
+      if (pos == n) pos = 0;
+      app.sel = order[(pos + (app_hit(K_RIGHT) ? 1 : n - 1)) % n];
     }
     if (app_accept()) {
       if (app.sel == 2) creator_change_page(app.creator_page - 1);
