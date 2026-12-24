@@ -1421,8 +1421,8 @@ void creator_draw(void) {
     int x = 298 - w / 2, y = 26 - h / 2;
     gfx_round_rect(x + 1, y + 2, w, h, 6, 0, 110);
     gfx_round_rect(x, y, w, h, 6, 0, 256);
-    round_vgrad(x + 2, y + 2, w - 4, h - 4, 4,
-                rgb(130, 215, 255), rgb(35, 135, 205));
+    gfx_vgrad(x + 2, y + 2, w - 4, h - 4,
+              rgb(130, 215, 255), rgb(35, 135, 205));
     gfx_blend(x + 5, y + 3, w - 10, 2, 0xffff, 90);
     gfx_text_center(FONT_SMALL, 298, 31, "i", 0xffff, 0xffff, 256);
   }
