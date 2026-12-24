@@ -583,7 +583,7 @@ static void settings_tick(void) {
       count = 0;
       undo_len = redo_len = 0;
       clear_armed = reset_armed = 0;
-      progress.custom_star_claimed &= (uint16_t)~(1u << app.slot);
+      progress.custom_star_claimed &= ~((uint32_t)1u << app.slot);
       app_save_progress();
       if (reset) {
         /* Reset restores every level setting to its new-level default. */
