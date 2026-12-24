@@ -1047,9 +1047,10 @@
   }
   async function downloadCalclistTopTen(type) {
     const rows=[...calclistRows[type]].sort((a,b)=>a.position-b.position).slice(0,10);
-    if(rows.length!==10){alert('The '+calclistTitle(type)+' currently has '+rows.length+' levels. Ten published levels are required to fill NumDash Page 3.');return;}
     if(typeof window.numdashInstallTopTen!=='function'){alert('The calculator transfer module is not ready. Refresh the Level Hub and try again.');return;}
-    if(!confirm('WARNING: Downloading this Top 10 will replace all ten levels on NumDash Page 3. Your first 16 My Levels slots will remain untouched. Continue?'))return;
+    const empty=10-rows.length;
+    const detail=empty?' The remaining '+empty+' slot'+(empty===1?' will':'s will')+' be left blank.':'';
+    if(!confirm('WARNING: Downloading this list will replace all ten levels on NumDash Page 3. '+rows.length+' level'+(rows.length===1?'':'s')+' will be installed; any remaining slots will be blank.'+detail+' Your first 16 My Levels slots will remain untouched. Continue?'))return;
     const buttons=[...document.querySelectorAll('[data-download-calclist-top10]')];
     buttons.forEach(b=>b.disabled=true);
     try{
