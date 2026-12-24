@@ -765,7 +765,7 @@ void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale
       else if (mode == MODE_BALL || mode == MODE_UFO)
         cherri_scale *= 1.15f;
       else if (mode == MODE_SHIP)
-        cherri_scale *= 1.30f * 1.05f;
+        cherri_scale *= 1.20f;
       else if (mode == MODE_CUBE)
         cherri_scale *= 0.96f;
       else if (mode == MODE_WAVE)
