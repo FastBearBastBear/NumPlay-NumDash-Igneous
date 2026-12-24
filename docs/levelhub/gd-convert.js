@@ -164,8 +164,8 @@
   function channelEntry(rgb,id) {
     return '1_'+rgb[0]+'_2_'+rgb[1]+'_3_'+rgb[2]+'_11_255_12_255_13_255_4_-1_6_'+id+'_7_1_15_1_18_0_8_1';
   }
-  function makeColorTrigger(x,rgb,channel,fade) {
-    return '1,899,2,'+x+',3,0,7,'+rgb[0]+',8,'+rgb[1]+',9,'+rgb[2]+',10,'+fade+',21,'+channel+',155,1';
+  function makeColorTrigger(x,y,rgb,channel,fade) {
+    return '1,899,2,'+x+',3,'+y+',7,'+rgb[0]+',8,'+rgb[1]+',9,'+rgb[2]+',10,'+fade+',21,'+channel+',155,1';
   }
   async function exportGDLVL() {
     if(!window.numdashReadCalculatorLevel) throw new Error('USB transfer is not ready. Refresh the page and reconnect your calculator.');
@@ -181,6 +181,9 @@
       channelEntry([255,255,255],1004),channelEntry([255,255,255],1010)
     ];
     const objects=[],skipped=Object.create(null); let maxX=0;
+    // NumDash editor cells are 30 units tall. Keep every animated BG/G1
+    // Color Trigger one full block above the highest placed level object.
+    const triggerY=parsed.objects.reduce((highest,o)=>Math.max(highest,o.y),-Infinity)+30;
     for(const o of parsed.objects) {
       const gd=OBJ_GD[o.type]||0;
       if(!gd) { skipped[o.type]=(skipped[o.type]||0)+1; continue; }
@@ -203,8 +206,8 @@
         throw new Error('This level is too long to fit all of its chart-timed color cycles within Geometry Dash’s 5,000-object conversion limit.');
       for(let cycle=0;cycle<cycles;cycle++) for(let i=0;i<seq.steps.length;i++) {
         const target=COLORS[seq.steps[(i+1)%seq.steps.length]],time=(cycle*seq.steps.length+i+1)*seq.duration,x=Math.round(time*100);
-        objects.push(makeColorTrigger(x,target.slice(0,3),1000,seq.duration));
-        objects.push(makeColorTrigger(x,target.slice(3,6),1001,seq.duration));
+        objects.push(makeColorTrigger(x,triggerY,target.slice(0,3),1000,seq.duration));
+        objects.push(makeColorTrigger(x,triggerY,target.slice(3,6),1001,seq.duration));
         triggerCount+=2; if(x>maxX) maxX=x;
       }
       animationNote=' Added '+triggerCount+' BG/G1 Color Triggers across '+cycles+' chart-timed cycles (nominal placement: 100 GD units per second).';
