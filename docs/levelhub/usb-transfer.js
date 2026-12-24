@@ -16,6 +16,13 @@
     if ($('usbExportGD')) $('usbExportGD').disabled = !connected;
     document.querySelectorAll('[data-download-calclist-top10]').forEach(b=>b.disabled=!connected||busy);
     $('usbDisconnect').disabled = busy || !calc;
+    document.querySelectorAll('[data-usb-connect]').forEach(b=>b.disabled=busy||!!calc);
+    document.querySelectorAll('[data-usb-disconnect]').forEach(b=>b.disabled=busy||!calc);
+    document.querySelectorAll('[data-usb-status]').forEach(el=>{
+      el.textContent=busy?'Calculator connection is busy…':connected
+        ? 'Connected: '+(calc.model||'NumWorks')+(calc.software?' · Epsilon '+calc.software:'')+'. You can download this list to NumDash.'
+        : 'Not connected. Connect your NumWorks calculator to download the Top 10.';
+    });
     if ($('batchConnect')) $('batchConnect').disabled = busy || !!calc;
     if ($('batchDisconnect')) $('batchDisconnect').disabled = busy || !calc;
     if ($('batchReadButton')) $('batchReadButton').disabled = !connected;
@@ -381,6 +388,8 @@
     '<option value="' + (i+1) + '">SLOT ' + (i+1) + '</option>').join('');
   $('usbConnect').addEventListener('click', connect);
   $('usbDisconnect').addEventListener('click', disconnect);
+  document.querySelectorAll('[data-usb-connect]').forEach(b=>b.addEventListener('click',connect));
+  document.querySelectorAll('[data-usb-disconnect]').forEach(b=>b.addEventListener('click',disconnect));
   $('usbUpload').addEventListener('click', uploadFromCalculator);
   $('usbDownload').addEventListener('click', downloadToCalculator);
   if (navigator.usb && navigator.usb.addEventListener) {
