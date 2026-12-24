@@ -1318,8 +1318,8 @@ void creator_draw(void) {
     bool rated = slot >= 16 || (progress.custom_official_mask & (1u << slot)) != 0;
     int edit_style = app.creator_page == 2 ? BTN_YELLOW : (app.creator_page ? BTN_RED : BTN_GREEN);
     int play_style = app.creator_page == 2 ? BTN_CHERRI : (app.creator_page ? BTN_PURPLE : BTN_CYAN);
-    int edit_y = app.creator_page == 2 ? y + 2 : y + 8;
-    int play_y = app.creator_page == 2 ? y + 17 : y + 27;
+    int edit_y = app.creator_page == 2 ? y + 9 : y + 8;
+    int play_y = app.creator_page == 2 ? y + 24 : y + 27;
     int button_h = app.creator_page == 2 ? 14 : 17;
     ui_text_button(x + 112, edit_y, app.creator_page == 2 ? 34 : 27, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
