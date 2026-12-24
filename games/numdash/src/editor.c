@@ -1274,15 +1274,15 @@ void creator_draw(void) {
   gfx_vgrad(10, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   gfx_vgrad(306, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   ui_top_bar(34, false);
-  ui_title(FONT_BIG, 160, 30, app.creator_page == 2 ? T("CALCLIST TOP 10") : T("MY LEVELS"));
+  ui_title(FONT_BIG, 160, 30, app.creator_page == 2 ? T("TOP 10") : T("MY LEVELS"));
   int rows = app.creator_page == 2 ? 5 : 4;
   int entries = app.creator_page == 2 ? 10 : 8;
   for (int i = 0; i < entries; i++) {
     int slot = app.creator_page == 2 ? 16 + i : app.creator_page * 8 + i;
     int col = i / rows, row = i % rows;
     int x = col ? 162 : 10;
-    int y = app.creator_page == 2 ? 44 + row * 32 : 44 + row * 42;
-    int card_h = app.creator_page == 2 ? 30 : 40;
+    int y = app.creator_page == 2 ? 44 + row * 34 : 44 + row * 42;
+    int card_h = app.creator_page == 2 ? 32 : 40;
     color_t c = row & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
     gfx_fill(x, y, 148, card_h, c);
     gfx_fill(x, y + card_h - 1, 148, 1, rgb(120, 60, 30));
@@ -1318,12 +1318,12 @@ void creator_draw(void) {
     bool rated = slot >= 16 || (progress.custom_official_mask & (1u << slot)) != 0;
     int edit_style = app.creator_page == 2 ? BTN_YELLOW : (app.creator_page ? BTN_RED : BTN_GREEN);
     int play_style = app.creator_page == 2 ? BTN_CHERRI : (app.creator_page ? BTN_PURPLE : BTN_CYAN);
-    int edit_y = app.creator_page == 2 ? y + 7 : y + 8;
-    int play_y = app.creator_page == 2 ? y + 22 : y + 27;
-    int button_h = app.creator_page == 2 ? 12 : 17;
-    ui_text_button(x + 123, edit_y, 27, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
+    int edit_y = app.creator_page == 2 ? y + 2 : y + 8;
+    int play_y = app.creator_page == 2 ? y + 17 : y + 27;
+    int button_h = app.creator_page == 2 ? 14 : 17;
+    ui_text_button(x + 112, edit_y, app.creator_page == 2 ? 34 : 27, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(x + 123, play_y, 27, button_h, T("PLAY"), play_style,
+    ui_text_button(x + 112, play_y, app.creator_page == 2 ? 34 : 27, button_h, T("PLAY"), play_style,
                    selected && app.sel == 1 ? 1.12f : 1);
   }
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
