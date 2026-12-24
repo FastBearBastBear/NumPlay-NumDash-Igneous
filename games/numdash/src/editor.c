@@ -295,6 +295,7 @@ unsigned editor_object_count(void) { return count; }
 
 static bool keys_open; /* the key guide (see below) */
 static bool attempts_open;
+static unsigned attempts_page;
 static bool keys_tick(void);
 
 void editor_flush(void) {
@@ -1225,6 +1226,18 @@ static void creator_change_page(int page) {
 void creator_tick(void) {
   if (attempts_open) {
     if (app_hit(K_BACK) || app_hit(K_EXE)) attempts_open = false;
+    else if (app_hit(K_LEFT) && attempts_page) attempts_page--;
+    else if (app_hit(K_RIGHT)) {
+      unsigned max_page = 0;
+      int n = app.creator_page == 2 ? 10 : 8;
+      for (int i = 0; i < n; i++) {
+        int slot = app.creator_page == 2 ? 16 + i : app.creator_page * 8 + i;
+        unsigned count = progress.custom_best_count[slot];
+        if (!count && progress.lv[LEVEL_COUNT + slot].normal) count = 1;
+        if (count > 4 && (count - 1) / 4 > max_page) max_page = (count - 1) / 4;
+      }
+      if (attempts_page < max_page) attempts_page++;
+    }
     return;
   }
   if (page_warning_open) {
@@ -1271,7 +1284,7 @@ void creator_tick(void) {
     if (app_accept()) {
       if (app.sel == 2) creator_change_page(app.creator_page - 1);
       else if (app.sel == 3) creator_change_page(app.creator_page + 1);
-      else if (app.sel == 1) attempts_open = true;
+      else if (app.sel == 1) { attempts_open = true; attempts_page = 0; }
       else keys_open = true;
     }
     return;
@@ -1410,6 +1423,13 @@ void creator_draw(void) {
   if (attempts_open) {
     int rows = app.creator_page == 2 ? 5 : 4;
     int entries = rows * 2;
+    unsigned max_page = 0;
+    for (int i = 0; i < entries; i++) {
+      int slot = app.creator_page == 2 ? 16 + i : app.creator_page * 8 + i;
+      unsigned n = progress.custom_best_count[slot];
+      if (!n && progress.lv[LEVEL_COUNT + slot].normal) n = 1;
+      if (n > 4 && (n - 1) / 4 > max_page) max_page = (n - 1) / 4;
+    }
     ui_dim(180);
     ui_window_blue(12, 17, 296, 206);
     ui_title(FONT_BIG, 160, 34, T("LEVEL ATTEMPTS"));
@@ -1428,25 +1448,36 @@ void creator_draw(void) {
       gfx_format_uint(attempts_text, progress.lv[LEVEL_COUNT + slot].attempts);
       gfx_text_right(FONT_SMALL, x + 126, name_y, attempts_text,
                      rgb(190, 235, 255), rgb(190, 235, 255), 256);
-      char history_text[256];
+      char history_text[48];
       unsigned n = progress.custom_best_count[slot];
       unsigned used = 0;
+      unsigned offset = attempts_page * 4;
+      for (unsigned j = offset; j < n && j < offset + 4; j++) {
+        if (used) { history_text[used++] = ','; history_text[used++] = ' '; }
+        used += (unsigned)gfx_format_uint(history_text + used, progress.custom_best_history[slot][j]);
+        history_text[used++] = '%';
+      }
       if (!n && progress.lv[LEVEL_COUNT + slot].normal) {
         used = (unsigned)gfx_format_uint(history_text, progress.lv[LEVEL_COUNT + slot].normal);
         history_text[used++] = '%';
-      } else {
-        for (unsigned j = 0; j < n && used + 6 < sizeof(history_text); j++) {
-          if (j) { history_text[used++] = ','; history_text[used++] = ' '; }
-          used += (unsigned)gfx_format_uint(history_text + used, progress.custom_best_history[slot][j]);
-          history_text[used++] = '%';
-        }
       }
       history_text[used] = 0;
       if (!used) strcpy(history_text, T("NO BEST YET"));
       gfx_text(FONT_SMALL, x + 6, progress_y, history_text,
                rgb(205, 235, 255), rgb(205, 235, 255), 256);
     }
-    gfx_text_center(FONT_SMALL, 160, 211, T("EXE / BACK: CLOSE"), rgb(225, 240, 255), rgb(225, 240, 255), 230);
+    if (max_page) {
+      char page_text[16];
+      gfx_format_uint(page_text, attempts_page + 1);
+      unsigned n = strlen(page_text);
+      page_text[n++] = '/';
+      gfx_format_uint(page_text + n, max_page + 1);
+      gfx_text_center(FONT_SMALL, 160, 211, page_text, rgb(225, 240, 255), rgb(225, 240, 255), 230);
+      gfx_text_center(FONT_SMALL, 160, 222, T("LEFT / RIGHT: HISTORY    EXE / BACK: CLOSE"),
+                      rgb(225, 240, 255), rgb(225, 240, 255), 230);
+    } else {
+      gfx_text_center(FONT_SMALL, 160, 217, T("EXE / BACK: CLOSE"), rgb(225, 240, 255), rgb(225, 240, 255), 230);
+    }
   }
   if (page_warning_open) {
     ui_dim(180);
