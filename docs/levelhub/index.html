@@ -510,7 +510,7 @@ window.numdashAddCloudLevel=(bytes,meta)=>addRecord(bytes,{...meta,cloudOfficial
 window.numdashAddModerationLevel=(bytes,meta)=>addRecord(bytes,meta,meta.name||'Pending Level');
 window.numdashGetCloudVersion=id=>{const r=records.find(x=>x.cloudLevelId===id);return r?(Number(r.cloudVersion)||1):null;};
 load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===selected)||null:null;
-</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=top10-transfer-v5-20261224-1"></script><script src="gd-convert.js?v=black-slab-fix-20261224-1"></script>
+</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=partial-top10-20261224-1"></script><script src="gd-convert.js?v=black-slab-fix-20261224-1"></script>
 <script>
 (()=> {
   const status=document.getElementById('accountStatus');
@@ -529,7 +529,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
     }
   },6000);
 })();
-</script><script src="cloud.js?v=top10-download-state-20261224-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
+</script><script src="cloud.js?v=partial-top10-download-20261224-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
 
 
 
