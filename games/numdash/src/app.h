@@ -51,7 +51,7 @@ typedef struct {
 
   /* menus */
   int select_page;
-  int creator_page;             /* custom level page: 0 = slots 1-8, 1 = slots 9-16 */
+  int creator_page;             /* 0 = personal 1-8, 1 = personal 9-16, 2 = Calclist 1-10 */
   float select_scroll;        /* animated page position */
   float menu_bg_x, menu_ground_x;
   int menu_color;
