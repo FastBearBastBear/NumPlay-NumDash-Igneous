@@ -449,6 +449,43 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
   #cloudLevels .community-card-difficulty .difficulty-wrap img{width:40px;height:40px}
 }
 
+
+/* Denser published-level cards: show more levels without making controls unusable. */
+#cloudLevels{gap:6px!important}
+#cloudLevels>.community-level-card{
+  grid-template-columns:40px minmax(0,1fr)!important;
+  gap:6px!important;
+  padding:6px!important;
+  border-width:1px!important;
+}
+#cloudLevels .community-card-difficulty .difficulty-wrap{width:38px!important;gap:1px!important}
+#cloudLevels .community-card-difficulty .difficulty-wrap img{width:36px!important;height:36px!important}
+#cloudLevels .community-card-difficulty .difficulty-label{font-size:7px!important;line-height:1.05}
+#cloudLevels .community-card-info{gap:2px!important}
+#cloudLevels .community-card-info h3{font-size:12px!important;line-height:1.1!important}
+#cloudLevels .community-level-number{font-size:8px!important;line-height:1!important}
+#cloudLevels .community-card-info>p{font-size:9px!important;line-height:1.12!important}
+#cloudLevels .community-card-info .community-card-description{
+  font-size:9px!important;line-height:1.15!important;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+}
+#cloudLevels .community-card-info .record-box{margin-top:2px!important;padding:3px 5px!important;font-size:9px!important;line-height:1.1}
+#cloudLevels .community-card-info .record-list{font-size:9px!important;line-height:1.1;margin:2px 0 0!important}
+#cloudLevels .community-card-info .record-list li{padding:1px 0!important}
+#cloudLevels .community-card-info .record-meta{font-size:9px!important;line-height:1.1}
+#cloudLevels .community-card-info .record-form{gap:4px!important;margin-top:3px!important}
+#cloudLevels .community-card-info .record-form .field{min-height:27px!important;padding:4px 6px!important;font-size:9px!important}
+#cloudLevels .community-card-info .actions{gap:4px!important;margin-top:3px!important}
+#cloudLevels .community-card-info .actions button{
+  min-height:26px!important;padding:4px 7px!important;font-size:8px!important;
+  border-width:1px!important;letter-spacing:.04em!important;
+}
+@media(max-width:760px){
+  #cloudLevels{grid-template-columns:1fr!important;gap:6px!important}
+  #cloudLevels>.community-level-card{grid-template-columns:38px minmax(0,1fr)!important;padding:6px!important}
+  #cloudLevels .community-card-difficulty .difficulty-wrap img{width:35px!important;height:35px!important}
+}
+
 </style>
 </head>
 <body>
