@@ -382,6 +382,35 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 
 
 #batchUploadScreen{display:none!important;position:fixed!important;inset:0!important;z-index:2001!important;width:100%!important;height:100dvh!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;margin:0!important;padding:20px max(16px,calc((100vw - 1100px)/2))!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,#0e416d,#061629)!important;box-shadow:none!important}#batchUploadScreen.is-open{display:block!important}#batchUploadScreen:before{display:none!important}#batchUploadScreen .screen-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:2;padding:8px 0;background:#0b3558}#batchUploadScreen .screen-heading h2{margin:0!important}#batchUploadScreen .clouditem{margin:12px 0}#batchCalclistManager{margin-top:10px}.batch-slot-grid,.batch-rows,.batch-library-list,.batch-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}.batch-row{padding:10px;background:#082947;border:1px solid #579bc2;border-radius:7px;min-width:0}.batch-row label{display:block;font-size:11px;font-weight:900;color:#c2e5f6;margin:6px 0 3px}.batch-row input,.batch-row textarea,.batch-row select{width:100%;min-width:0}.batch-row .field{font-size:12px}.batch-file-name{overflow-wrap:anywhere;color:#fff06a;font-size:11px;font-weight:900}.batch-check{display:flex;align-items:center;gap:8px;margin:5px 0}.batch-check input{width:auto}.batch-results .clouditem{margin:0}@media(max-width:760px){.batch-slot-grid,.batch-rows,.batch-library-list,.batch-results{grid-template-columns:1fr}}
+
+/* Community level cards use the same compact treatment as Calclist entries,
+   without a rank/place column. */
+#levels{gap:7px}
+#levels>.level{
+  grid-template-columns:48px minmax(0,1fr);
+  gap:7px;
+  min-height:0;
+  padding:7px;
+  margin:0;
+  align-items:center;
+  border-radius:7px;
+}
+#levels>.level>.difficulty-wrap{width:44px;gap:2px}
+#levels>.level>.difficulty-wrap img{width:42px;height:42px}
+#levels>.level>.difficulty-wrap .difficulty-label{font-size:8px}
+#levels>.level>.thumb{width:42px;height:42px}
+#levels>.level h3{font-size:13px;line-height:1.2;margin:0 0 2px}
+#levels>.level .by{font-size:10px;line-height:1.2}
+#levels>.level .level-description{font-size:10px;line-height:1.25;margin-top:3px;-webkit-line-clamp:2}
+#levels>.level .stars{font-size:11px;line-height:1.2;margin-top:4px}
+#levels>.level .badge{font-size:8px;padding:1px 5px}
+@media(max-width:760px){
+  #levels{gap:7px}
+  #levels>.level{grid-template-columns:46px minmax(0,1fr);gap:7px;padding:7px}
+  #levels>.level>.difficulty-wrap{width:42px}
+  #levels>.level>.difficulty-wrap img,#levels>.level>.thumb{width:40px;height:40px}
+}
+
 </style>
 </head>
 <body>
