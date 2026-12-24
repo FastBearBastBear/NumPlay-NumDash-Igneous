@@ -266,6 +266,8 @@ bool editor_load_slot(int slot, Level *L) {
 }
 
 static bool save_level(void) {
+  /* View-only slots must never be rewritten, even through an automatic flush. */
+  if (view_only) { app.dirty = false; return true; }
   bool changed = app.dirty;
   meta.count = (uint16_t)count;
   fill_level(&edit_level, app.slot, &meta, count);
@@ -295,10 +297,14 @@ static bool keys_open; /* the key guide (see below) */
 static bool keys_tick(void);
 
 void editor_flush(void) {
-  if (app.dirty) save_level();
+  if (!view_only && app.dirty) save_level();
 }
 
 void editor_open(int slot) {
+  /* Establish read-only state before loading or exposing any save path. */
+  view_only = slot >= 16 ||
+              (slot >= 0 && slot < 16 &&
+               (progress.custom_official_mask & (1u << slot)) != 0);
   /* A previous slot's failed save must not leave the next editor session red. */
   storage_full = false;
   if (!app.testing) {
@@ -321,8 +327,6 @@ void editor_open(int slot) {
   keys_open = !(progress.options & OPT_KEYS_SEEN); /* the first time: which key does what */
   fx_reset();
   fill_level(&edit_level, slot, &meta, count);
-  view_only = slot >= 16 ||
-              (progress.custom_official_mask & (1u << slot)) != 0;
   if (view_only) { app.dirty = false; keys_open = false; settings_open = false; }
 }
 
@@ -380,6 +384,7 @@ static unsigned insert_obj(LObj o) {
 }
 
 static void edited(void) {
+  if (view_only) return;
   app.dirty = true;
   fill_level(&edit_level, app.slot, &meta, count);
 }
