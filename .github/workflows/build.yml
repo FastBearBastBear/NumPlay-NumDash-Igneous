@@ -16,14 +16,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  generate-assets:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
 
-      - name: Regenerate NumDash levels and object assets
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install asset-generation dependencies
+        run: pip install numpy pillow zopfli
+
+      - name: Generate NumDash levels and object assets
         run: make -C games/numdash assets levels
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: numdash-generated-assets
+          path: |
+            games/numdash/src/assets.c
+            games/numdash/src/assets.h
+            games/numdash/src/assets_lv.c
+            games/numdash/src/assets_lv.h
+            games/numdash/src/leveldata.c
+            games/numdash/src/pack.c
+            games/numdash/levels/manifest.json
+          if-no-files-found: error
+
+  build:
+    needs: generate-assets
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: numdash-generated-assets
+          path: .
+
+      - uses: ./.github/actions/setup
 
       - name: Build NumDash only
         run: make -C games/numdash build
@@ -35,13 +66,16 @@ jobs:
           if-no-files-found: error
 
   test:
+    needs: generate-assets
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v4
+        with:
+          name: numdash-generated-assets
+          path: .
 
-      - name: Regenerate NumDash levels and object assets
-        run: make -C games/numdash assets levels
+      - uses: ./.github/actions/setup
 
       - name: Test NumDash
         run: make -C games/numdash test
