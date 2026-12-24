@@ -348,10 +348,27 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 .community-page-dot{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:var(--muted,#858b98);opacity:.55;cursor:pointer}
 .community-page-dot.active{width:11px;height:11px;background:var(--accent,#8b65ff);opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#8b65ff) 22%,transparent)}
 
+
+/* Calclists are dedicated screens, opened from the header beside INBOX. */
+.hub-screen-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.hub-screen-nav button{box-shadow:0 4px 0 #031323,0 0 12px #001a2b}
+.calclist-columns{display:contents!important}
+.calclist-screen{display:none!important;position:fixed!important;inset:0!important;z-index:1990!important;width:100%!important;height:100dvh!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;margin:0!important;padding:24px max(18px,calc((100vw - 1100px)/2))!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,#0e416d,#061629)!important;box-shadow:none!important}
+.calclist-screen.is-open{display:block!important}
+.calclist-screen:before{display:none!important}
+.calclist-screen .screen-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.calclist-screen .screen-heading h2{margin:0!important;position:static!important}
+.calclist-screen .list-sort{margin-bottom:12px}
+@media(max-width:760px){
+  .hub-screen-nav{gap:5px;flex-wrap:wrap}
+  .hub-screen-nav button{padding:7px 9px;font-size:10px;min-height:36px}
+  .calclist-screen{padding:14px!important}
+}
+
 </style>
 </head>
 <body>
-<header><button class="purple" id="openAccountInbox" type="button">INBOX</button><div class="brand"><div class="logo">N</div><div><h1>NUMDASH LEVEL HUB</h1><small>BUILD · PLAY · SHARE</small></div></div><button class="blue" id="importBtn">IMPORT LEVEL</button></header>
+<header><div class="hub-screen-nav"><button class="purple" id="openAccountInbox" type="button">INBOX</button><button class="purple" id="openCalclistScreen" type="button">THE CALCLIST</button><button class="purple" id="openImpossibleScreen" type="button">IMPOSSIBLE CALCLIST</button></div><div class="brand"><div class="logo">N</div><div><h1>NUMDASH LEVEL HUB</h1><small>BUILD · PLAY · SHARE</small></div></div><button class="blue" id="importBtn">IMPORT LEVEL</button></header>
 <main>
 <div class="menu-size-toolbar"><label for="menuSizeSelect">MENU SIZE</label><select class="field" id="menuSizeSelect" aria-label="Menu size"><option value="expanded">EXPANDED</option><option value="moderate" selected>MODERATE</option><option value="compact">COMPACT</option></select></div>
 <section class="section" id="onlineAccount" style="margin-bottom:16px"><h2>ONLINE ACCOUNT</h2><div class="cloudbar"><div class="cloudbar" id="authOptions"><input id="authEmail" class="field" type="email" placeholder="Email address"><input id="authPassword" class="field" type="password" placeholder="Password"><button class="blue" id="signIn">SIGN IN</button><button class="green" id="signUp">CREATE ACCOUNT</button><button class="gray" id="googleSignIn">SIGN IN WITH GOOGLE</button></div><button class="gray hidden" id="signOut">SIGN OUT</button></div><p class="status" id="accountStatus">Connecting to the online service…</p><div class="cloudbar"><button class="purple" id="submitCloud" disabled>SUBMIT SELECTED LEVEL</button><button class="gray" id="refreshCloud" disabled>REFRESH COMMUNITY</button></div><div class="clouditem hidden" id="publishForm" style="margin-top:12px"><h3>REVIEW PUBLISH DETAILS</h3><p>These names are shown publicly on the community level page. Your signed-in account remains the private uploader/owner.</p><label for="publishName">LEVEL NAME</label><input class="field" id="publishName" maxlength="80" style="width:100%" placeholder="Level name"><label for="publishCreator">DISPLAYED CREATOR NAME</label><input class="field" id="publishCreator" maxlength="32" style="width:100%" placeholder="Creator name"><label for="publishDescription">LEVEL DESCRIPTION</label><textarea class="field" id="publishDescription" rows="4" style="width:100%;resize:vertical" placeholder="Describe your level for players browsing the community."></textarea><div class="actions"><button class="green" id="confirmPublish">SUBMIT FOR MODERATION</button><button class="gray" id="cancelPublish">CANCEL</button></div><p class="status" id="publishStatus"></p></div></section>
@@ -383,7 +400,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 
 
 
-<div class="calclist-columns"><section class="section" style="margin-bottom:16px" id="calclistPublic"><h2>THE CALCLIST</h2><div class="calclist-meta" id="calclistListIdDisplay">GD LIST ID: NOT SET</div><div class="list-sort"><button class="sort-arrow" id="calclistSort" aria-label="Toggle Calclist sort order">↓ HIGHEST TO LOWEST</button></div><div id="calclistEntries"><div class="empty">LOADING THE CALCLIST…</div></div></section><section class="section" style="margin-bottom:16px" id="impossiblePublic"><h2>THE IMPOSSIBLE CALCLIST</h2><div class="calclist-meta" id="impossibleListIdDisplay">GD LIST ID: NOT SET</div><div class="list-sort"><button class="sort-arrow" id="impossibleSort" aria-label="Toggle Impossible Calclist sort order">↓ HIGHEST TO LOWEST</button></div><div id="impossibleEntries"><div class="empty">LOADING THE IMPOSSIBLE CALCLIST…</div></div></section></div>
+<div class="calclist-columns"><section class="section calclist-screen" role="dialog" aria-modal="true" aria-labelledby="calclistScreenHeading" style="margin-bottom:16px" id="calclistPublic"><div class="cloudbar screen-heading"><h2 id="calclistScreenHeading">THE CALCLIST</h2><button class="red" type="button" data-close-hub-screen>CLOSE</button></div><div class="calclist-meta" id="calclistListIdDisplay">GD LIST ID: NOT SET</div><div class="list-sort"><button class="sort-arrow" id="calclistSort" aria-label="Toggle Calclist sort order">↓ HIGHEST TO LOWEST</button></div><div id="calclistEntries"><div class="empty">LOADING THE CALCLIST…</div></div></section><section class="section calclist-screen" role="dialog" aria-modal="true" aria-labelledby="impossibleScreenHeading" style="margin-bottom:16px" id="impossiblePublic"><div class="cloudbar screen-heading"><h2 id="impossibleScreenHeading">THE IMPOSSIBLE CALCLIST</h2><button class="red" type="button" data-close-hub-screen>CLOSE</button></div><div class="calclist-meta" id="impossibleListIdDisplay">GD LIST ID: NOT SET</div><div class="list-sort"><button class="sort-arrow" id="impossibleSort" aria-label="Toggle Impossible Calclist sort order">↓ HIGHEST TO LOWEST</button></div><div id="impossibleEntries"><div class="empty">LOADING THE IMPOSSIBLE CALCLIST…</div></div></section></div>
 
 
 
@@ -497,7 +514,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
     }
   },6000);
 })();
-</script><script src="cloud.js?v=community-pages-20261224-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
+</script><script src="cloud.js?v=calclist-screens-20261224-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
 
 
 
@@ -542,7 +559,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
 (()=>{
   function installSectionToggles(){
     document.querySelectorAll('section.section').forEach(section=>{
-      if(section.id==='onlineAccount'||section.id==='accountInbox')return;
+      if(section.id==='onlineAccount'||section.id==='accountInbox'||section.id==='calclistPublic'||section.id==='impossiblePublic')return;
       section.classList.add('section-collapsible');
       const heading=section.querySelector(':scope > h2');
       if(!heading)return;
@@ -581,6 +598,30 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
 })();
 </script>
 <script>
+/* Calclists open as full-screen views from the header navigation. */
+(()=>{
+  const screens=[['openCalclistScreen','calclistPublic'],['openImpossibleScreen','impossiblePublic']];
+  const panels=screens.map(([,id])=>document.getElementById(id)).filter(Boolean);
+  const closeAll=()=>{
+    panels.forEach(panel=>panel.classList.remove('is-open'));
+    document.body.style.overflow='';
+  };
+  screens.forEach(([buttonId,panelId])=>{
+    const button=document.getElementById(buttonId),panel=document.getElementById(panelId);
+    if(!button||!panel)return;
+    panel.classList.remove('is-open');
+    button.addEventListener('click',()=>{
+      closeAll();
+      panel.classList.add('is-open');
+      document.body.style.overflow='hidden';
+      panel.querySelector('[data-close-hub-screen]')?.focus();
+    });
+  });
+  document.querySelectorAll('.calclist-screen [data-close-hub-screen]').forEach(button=>button.addEventListener('click',closeAll));
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&panels.some(panel=>panel.classList.contains('is-open')))closeAll();
+  });
+})();
 (()=>{const open=document.getElementById('openAccountInbox'),close=document.getElementById('closeAccountInbox'),panel=document.getElementById('accountInbox');if(!open||!close||!panel)return;const setOpen=value=>{panel.classList.toggle('is-open',value);panel.classList.toggle('hidden',!value);document.body.style.overflow=value?'hidden':'';if(value)close.focus();else open.focus()};panel.classList.remove('is-open');panel.classList.add('hidden');document.body.style.overflow='';open.addEventListener('click',()=>setOpen(true));close.addEventListener('click',()=>setOpen(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open'))setOpen(false)});})();
 </script>
 </body></html>
