@@ -180,6 +180,18 @@ hr{border:0;border-top:1px solid #4382a9}
 .section-toggle:focus-visible{outline:2px solid #fff06a;outline-offset:3px}
 .section.section-collapsed > :not(h2){display:none!important}
 
+/* Long menus and panels become independently scrollable instead of growing off-screen. */
+.section.section-collapsible{max-height:min(78vh,900px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.section.section-collapsible>h2{position:sticky;top:-13px;z-index:5;padding-top:7px;background:linear-gradient(180deg,#0f3f67 0%,#0b3559 100%)}
+.section.section-collapsible::-webkit-scrollbar{width:10px}
+.section.section-collapsible::-webkit-scrollbar-track{background:#03172a;border-radius:8px}
+.section.section-collapsible::-webkit-scrollbar-thumb{background:#368fc0;border:2px solid #03172a;border-radius:8px}
+.calclist-columns>.section{max-height:none}
+.community-search-bar{margin:0 0 12px;align-items:center}
+.community-search-bar .field{flex:1;min-width:180px}
+.community-search-count{font-size:11px;font-weight:900;letter-spacing:.06em;color:#b9e8fb;white-space:nowrap}
+.community-search-hidden{display:none!important}
+
 /* Calclists stay in fixed side rails while the main pages scroll in the center. */
 .calclist-columns{display:contents}
 .calclist-columns>.section{position:fixed;z-index:30;top:112px;bottom:14px;width:clamp(205px,19vw,285px);min-width:0;margin:0!important;overflow-y:auto;overscroll-behavior:contain;padding:13px}
@@ -219,7 +231,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 
 <section class="section hidden inbox-screen" id="accountInbox" role="dialog" aria-modal="true" aria-labelledby="inboxHeading"><div class="cloudbar" style="justify-content:space-between;align-items:center"><h2 id="inboxHeading" style="margin:0">ACCOUNT INBOX <span id="notificationUnread" class="silver"></span></h2><div class="cloudbar"><button class="gray" id="markAllNotificationsRead">MARK ALL READ</button><button class="red" id="closeAccountInbox" type="button">CLOSE</button></div></div><p class="status">Account mail from the Level Hub. Notifications stay here until you mark them as read.</p><div class="clouditem" style="margin-bottom:12px"><h3>USERNAME NOTIFICATION FILTERS</h3><p>Mute username-based notifications for this account only. This does not affect other accounts using the same username, and it never changes level ownership or permissions.</p><div class="cloudbar"><input class="field" id="muteUsernameInput" maxlength="32" placeholder="Username to mute"><button class="gray" id="muteUsernameAdd">MUTE USERNAME</button></div><div id="mutedUsernameRows" class="cloudgrid" style="margin-top:8px"><div class="empty">LOADING FILTERS…</div></div></div><div id="notificationRows" class="cloudgrid"><div class="empty">LOADING INBOX…</div></div></section>
 
-<section class="section" style="margin-bottom:16px"><h2>PUBLISHED COMMUNITY LEVELS</h2><div id="cloudLevels" class="cloudgrid"><div class="empty">Configure Supabase to browse shared levels.</div></div></section>
+<section class="section" style="margin-bottom:16px"><h2>PUBLISHED COMMUNITY LEVELS</h2><div class="cloudbar community-search-bar"><input class="field" id="communityLevelSearch" type="search" autocomplete="off" placeholder="SEARCH BY LEVEL ID OR NAME" aria-label="Search published levels by level ID or name"><span class="community-search-count" id="communitySearchCount" aria-live="polite">LOADING LEVELS…</span></div><div id="cloudLevels" class="cloudgrid"><div class="empty">Configure Supabase to browse shared levels.</div></div></section>
 
 <section class="section" id="calculatorTransfer" style="margin-bottom:16px"><h2>NUMWORKS USB TRANSFER</h2><p>Connect your NumWorks calculator to move a custom level between a game slot and this browser library. The GD → NUMDASH button imports a Geometry Dash .gdlvl file into the browser library; NUMDASH → GD exports the selected calculator slot as a .gdlvl file. To submit a World Record or completion, sign in, select the slot containing the exact published level, enter your preferred username on that level card, and choose SUBMIT CALCULATOR RESULT. To submit a new version of one of your own published levels, open MY SERVER SUBMISSIONS and choose Update Level File on that level after connecting your calculator and selecting the revised level's slot.</p><p class="notice">Only the calculator’s saved Normal Mode best percentage is submitted; Practice Mode progress is not used. Player submissions await administrator approval. Administrator submissions are approved immediately.</p><div class="cloudbar"><button class="blue" id="usbConnect">CONNECT CALCULATOR</button><select class="field" id="usbSlot" aria-label="Calculator custom level slot"></select><button class="green" id="usbUpload" disabled>UPLOAD FROM CALCULATOR</button><button class="purple" id="usbDownload" disabled>DOWNLOAD TO CALCULATOR</button><button class="blue" id="usbImportGD" type="button">GD → NUMDASH</button><button class="goldbtn" id="usbExportGD" type="button" disabled>NUMDASH → GD</button><input class="hidden" id="gdLevelFile" type="file" accept=".gdlvl"><button class="gray" id="usbDisconnect" disabled>DISCONNECT</button></div><p class="status" id="usbStatus">Not connected. Use Chrome or Edge on a computer, with NumDash open on the calculator.</p><p class="notice">USB transfer replaces the selected slot's level and updates only that slot's official rating from published community data. Other slots, progress totals, and earned-star claims are preserved.</p></section>
 
