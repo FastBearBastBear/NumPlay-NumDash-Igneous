@@ -9,6 +9,8 @@
   const GD_ND = Object.create(null);
   OBJ_GD.forEach((gd, type) => { if (gd > 0 && GD_ND[gd] === undefined) GD_ND[gd] = type; });
   const SPEEDS = [7,4,2,1,0.3];
+  // Geometry Dash gameplay/effect triggers have no NumDash object equivalent.
+  const GD_TRIGGER_IDS = new Set([899,1006,1007,1008,1049,1268,1346,1520,1585,1595,1615,1811,1812,1813,1814,1815,1816,1817,1818,1819,1820,1821,1822,1823,1824,1825,1826,1827,1828,1829,1830,1831,1832,1833,1834,1835,1836,1837,1838,1839,1840,1841,1842,1843,1844,1845,1846,1847,1848,1849,1850,1851,1852,1853,1854,1855,1856,1857,1858,1859,1860,1861,1862,1863,1864,1912,1913,1914,1915]);
   const SPECIAL = [
     [11,0,11,3],[11,2,11,32],[0,3],[2,32],
     [3,9,16,2,17,0,6,1],[69,75,82,68,83,66,72,67],
@@ -123,10 +125,12 @@
       if(m&&Number(m[4])===1000) { bg=[Number(m[1]),Number(m[2]),Number(m[3])]; break; }
     }
     const theme=nearestTheme(bg),records=inner.slice(at+marker.length).split(';');
-    const objects=[],unknown=Object.create(null); let adjusted=0;
+    const objects=[],unknown=Object.create(null); let adjusted=0,ignoredTriggers=0;
     for(const record of records) {
       if(!record.startsWith('1,')) continue;
-      const p=parseProps(record),gd=Number(p[1]),type=GD_ND[gd];
+      const p=parseProps(record),gd=Number(p[1]);
+      if(GD_TRIGGER_IDS.has(gd)) { ignoredTriggers++; continue; }
+      const type=GD_ND[gd];
       if(!type) { unknown[gd]=(unknown[gd]||0)+1; continue; }
       const x=Math.round(Number(p[2])),y=Math.round(Number(p[3]));
       if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>65535||y< -600||y>3000) { adjusted++; continue; }
@@ -145,6 +149,7 @@
     const skipped=Object.entries(unknown).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]+' ('+x[1]+')');
     await window.numdashAddModerationLevel(bytes,{name:name,creator:'Geometry Dash',description:description||'Imported from a Geometry Dash .gdlvl file.'});
     let msg='Converted '+objects.length+' supported objects from '+file.name+'; closest NumDash background: '+theme+'. Added to My Browser Library.';
+    if(ignoredTriggers) msg+=' Ignored '+ignoredTriggers+' Geometry Dash triggers; triggers do not become NumDash objects.';
     if(skipped.length) msg+=' Skipped unsupported GD object IDs: '+skipped.join(', ')+(Object.keys(unknown).length>8?' and more.':'.');
     if(adjusted) msg+=' '+adjusted+' objects had coordinates outside NumDash limits or rotations rounded to 90° steps.';
     msg+=' Select the converted level and use DOWNLOAD TO CALCULATOR to install it.';
