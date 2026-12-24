@@ -315,8 +315,7 @@ void editor_open(int slot) {
   fx_reset();
   fill_level(&edit_level, slot, &meta, count);
   view_only = slot >= 16 ||
-              (progress.custom_official_mask & (1u << slot)) != 0 ||
-              meta.stars_enabled;
+              (progress.custom_official_mask & (1u << slot)) != 0;
   if (view_only) { app.dirty = false; keys_open = false; settings_open = false; }
 }
 
@@ -1316,7 +1315,7 @@ void creator_draw(void) {
       gfx_text(FONT_SMALL, x + 63, y + (app.creator_page == 2 ? 25 : 31), buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
-    bool rated = slot >= 16 || (progress.custom_official_mask & (1u << slot)) != 0 || m->stars_enabled;
+    bool rated = slot >= 16 || (progress.custom_official_mask & (1u << slot)) != 0;
     int edit_style = app.creator_page == 2 ? BTN_YELLOW : (app.creator_page ? BTN_RED : BTN_GREEN);
     int play_style = app.creator_page == 2 ? BTN_CHERRI : (app.creator_page ? BTN_PURPLE : BTN_CYAN);
     int edit_y = app.creator_page == 2 ? y + 7 : y + 8;
