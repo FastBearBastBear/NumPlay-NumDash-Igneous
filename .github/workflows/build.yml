@@ -3,7 +3,7 @@ name: Build NumDash
 # This fork is a NumDash-only build. Do not build the other NumPlay games.
 on:
   push:
-    branches: [main, add-blue-orb-editor]
+    branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
