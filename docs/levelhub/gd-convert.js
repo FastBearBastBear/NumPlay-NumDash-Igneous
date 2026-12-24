@@ -10,7 +10,7 @@
   OBJ_GD.forEach((gd, type) => { if (gd > 0 && GD_ND[gd] === undefined) GD_ND[gd] = type; });
   const SPEEDS = [7,4,2,1,0.3];
   // Geometry Dash gameplay/effect triggers have no NumDash object equivalent.
-  const GD_TRIGGER_IDS = new Set([899,1006,1007,1008,1049,1268,1346,1520,1585,1595,1615,1811,1812,1813,1814,1815,1816,1817,1818,1819,1820,1821,1822,1823,1824,1825,1826,1827,1828,1829,1830,1831,1832,1833,1834,1835,1836,1837,1838,1839,1840,1841,1842,1843,1844,1845,1846,1847,1848,1849,1850,1851,1852,1853,1854,1855,1856,1857,1858,1859,1860,1861,1862,1863,1864,1912,1913,1914,1915]);
+  const GD_TRIGGER_IDS = new Set([899,1006,1007,1008,1049,1268,1346,1520,1585,1595,1615,1811,1812,1813,1814,1815,1816,1817,1818,1819,1820,1821,1822,1823,1824,1825,1826,1827,1828,1829,1830,1831,1832,1833,1834,1835,1836,1837,1838,1839,1840,1841,1842,1843,1844,1845,1846,1847,1848,1849,1850,1851,1852,1853,1854,1855,1856,1857,1858,1859,1860,1861,1862,1863,1864,1912,1913,1914,1915,2067]);
   const SPECIAL = [
     [11,0,11,3],[11,2,11,32],[0,3],[2,32],
     [3,9,16,2,17,0,6,1],[69,75,82,68,83,66,72,67],
@@ -192,6 +192,9 @@
       objects.push(parts.join(','));
       if(o.x>maxX) maxX=o.x;
     }
+    // Establish NumDash's standard starting gravity in every exported GD level.
+    // Geometry Dash Gravity Trigger: object 2067, gravity value on property 10.
+    objects.push('1,2067,2,0,3,0,10,0.99,11,0,155,1');
     let triggerCount=0,animationNote='';
     if(seq&&seq.steps&&seq.steps.length>1) {
       const loop=seq.steps.length*seq.duration;
