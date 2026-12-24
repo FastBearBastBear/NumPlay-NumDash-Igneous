@@ -264,7 +264,7 @@
       (skippedTypes.length?' Skipped NumDash-only object types: '+skippedTypes.join(', ')+(Object.keys(skipped).length>8?' and more.':'.'):'')+
       ' The .gdlvl file was downloaded.');
   }
-  window.numdashConvertGDFile=(file)=>importGDLVL(file,{returnOnly:true});
+  window.numdashConvertGDFile=(file)=>{if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for batch Geometry Dash imports.');return importGDLVL(file,{returnOnly:true});};
   $('usbImportGD').addEventListener('click',()=>$('gdLevelFile').click());
   $('gdLevelFile').addEventListener('change',async e=>{
     const file=e.target.files&&e.target.files[0]; if(!file) return;
@@ -272,7 +272,7 @@
     catch(err) { status('GD → NumDash conversion failed: '+(err.message||String(err))); }
     finally { e.target.value=''; }
   });
-  window.numdashExportGDLVL=exportGDLVL;
+  window.numdashExportGDLVL=()=>{if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for batch Geometry Dash exports.');return exportGDLVL();};
   $('usbExportGD').addEventListener('click',async()=>{
     try { status('Reading calculator slot and building Geometry Dash level…'); await exportGDLVL(); }
     catch(err) { status('NumDash → GD conversion failed: '+(err.message||String(err))); }
