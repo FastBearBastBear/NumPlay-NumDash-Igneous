@@ -178,7 +178,21 @@
   }
   function renderManager(){
     const type=$('batchManagerType').value,rows=managerRows.filter(x=>x.list_type===type).sort((a,b)=>Number(a.position)-Number(b.position));
-    $('batchCalclistManager').innerHTML=rows.length?rows.map((r,i)=>'<article class="batch-row"><label class="batch-check"><input type="checkbox" data-manager-remove="'+esc(r.level_id)+'"><strong>'+(i+1)+'. '+esc(r.levels?.name||'Unknown level')+'</strong></label><p class="batch-file-name">BY '+esc(r.levels?.creator_name||'UNKNOWN')+' · '+Number(r.levels?.official_stars||r.levels?.requested_stars||0)+' STARS</p><label>NEW LIST POSITION</label><input class="field" type="number" min="1" max="'+rows.length+'" data-manager-position="'+esc(r.level_id)+'" value="'+(i+1)+'"></article>').join(''):'<div class="empty">NO ENTRIES IN THIS LIST YET.</div>';
+    $('batchCalclistManager').innerHTML=rows.length?rows.map((r,i)=>'<article class="batch-row"><label class="batch-check"><input type="checkbox" data-manager-remove="'+esc(r.level_id)+'"><strong>'+(i+1)+'. '+esc(r.levels?.name||'Unknown level')+'</strong></label><p class="batch-file-name">BY '+esc(r.levels?.creator_name||'UNKNOWN')+' · '+Number(r.levels?.official_stars||r.levels?.requested_stars||0)+' STARS</p><label>NEW LIST POSITION</label><input class="field" type="number" min="1" max="'+rows.length+'" data-manager-position="'+esc(r.level_id)+'" value="'+(i+1)+'"><label>REPLACE LEVEL THUMBNAIL</label><input class="field" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-manager-thumbnail="'+esc(r.level_id)+'"><p class="status">Choose a JPG, PNG, WEBP, or GIF image (maximum 5 MB), then save it.</p><button class="blue" type="button" data-manager-save-thumbnail="'+esc(r.level_id)+'">SAVE THUMBNAIL</button></article>').join(''):'<div class="empty">NO ENTRIES IN THIS LIST YET.</div>';
+    $('batchCalclistManager').querySelectorAll('[data-manager-save-thumbnail]').forEach(button=>button.addEventListener('click',async()=>{
+      if(!requireAdmin())return;
+      const id=button.dataset.managerSaveThumbnail;
+      const file=document.querySelector('[data-manager-thumbnail="'+CSS.escape(id)+'"]')?.files?.[0];
+      if(!file){say('batchManagerStatus','Choose an image for that level first.');return;}
+      button.disabled=true;
+      try{
+        say('batchManagerStatus','Uploading replacement thumbnail…');
+        await window.numdashBatchUpdateCalclistThumbnail({listType:type,levelId:id,file});
+        say('batchManagerStatus','Thumbnail updated successfully.');
+        await refreshManager();
+      }catch(e){say('batchManagerStatus','Could not update thumbnail: '+(e.message||String(e)));}
+      finally{button.disabled=false;}
+    }));
   }
   async function saveManager(){
     if(!requireAdmin())return;
