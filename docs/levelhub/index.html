@@ -411,6 +411,44 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
   #levels>.level>.difficulty-wrap img,#levels>.level>.thumb{width:40px;height:40px}
 }
 
+
+/* Published levels: compact Calclist-inspired cards, deliberately without rank. */
+#cloudLevels{gap:8px}
+#cloudLevels>.community-level-card{
+  display:grid!important;
+  grid-template-columns:48px minmax(0,1fr)!important;
+  align-items:start!important;
+  gap:8px!important;
+  min-width:0;
+  margin:0!important;
+  padding:8px!important;
+  border:2px solid #6ec9f2!important;
+  border-radius:8px!important;
+  background:linear-gradient(145deg,#124d78,#082b4b 62%,#061d35)!important;
+  box-shadow:0 3px 0 #020f1e,inset 0 2px 0 #ffffff1c!important;
+}
+#cloudLevels .community-card-difficulty{grid-column:1;grid-row:1;min-width:0}
+#cloudLevels .community-card-difficulty .difficulty-wrap{width:46px;gap:2px}
+#cloudLevels .community-card-difficulty .difficulty-wrap img{width:44px;height:44px}
+#cloudLevels .community-card-difficulty .difficulty-label{font-size:8px}
+#cloudLevels .community-card-info{grid-column:2;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#cloudLevels .community-card-info h3{font-size:14px!important;line-height:1.15;margin:0!important;overflow-wrap:anywhere}
+#cloudLevels .community-level-number{font-size:9px!important;line-height:1.1;margin:0!important}
+#cloudLevels .community-card-info>p{font-size:10px;line-height:1.2;margin:0!important}
+#cloudLevels .community-card-info .community-card-description{font-size:10px;line-height:1.25;color:#c2e1f1}
+#cloudLevels .community-card-info .record-box{margin-top:4px;padding:6px;font-size:10px}
+#cloudLevels .community-card-info .record-list{font-size:10px;margin-top:3px}
+#cloudLevels .community-card-info .record-form{gap:5px;margin-top:5px}
+#cloudLevels .community-card-info .record-form .field{min-height:32px;padding:6px 8px;font-size:11px}
+#cloudLevels .community-card-info .actions{gap:5px;margin-top:5px}
+#cloudLevels .community-card-info .actions button{min-height:30px;padding:6px 9px;font-size:9px}
+@media(max-width:760px){
+  #cloudLevels{grid-template-columns:1fr!important;gap:7px}
+  #cloudLevels>.community-level-card{grid-template-columns:44px minmax(0,1fr)!important;gap:7px!important;padding:7px!important}
+  #cloudLevels .community-card-difficulty .difficulty-wrap{width:42px}
+  #cloudLevels .community-card-difficulty .difficulty-wrap img{width:40px;height:40px}
+}
+
 </style>
 </head>
 <body>
@@ -563,7 +601,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
     }
   },6000);
 })();
-</script><script src="cloud.js?v=batch-calclist-manager-20261224-2" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
+</script><script src="cloud.js?v=compact-community-cards-20261224-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
 
 
 
