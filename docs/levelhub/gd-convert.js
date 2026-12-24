@@ -190,13 +190,16 @@
     let triggerCount=0,animationNote='';
     if(seq&&seq.steps&&seq.steps.length>1) {
       const loop=seq.steps.length*seq.duration;
-      for(let cycle=0;cycle<3;cycle++) for(let i=0;i<seq.steps.length;i++) {
+      const cycles=Math.max(3,Math.ceil((maxX+600)/(loop*100))+1);
+      if(objects.length+cycles*seq.steps.length*2>5000)
+        throw new Error('This level is too long to fit all of its chart-timed color cycles within Geometry Dash’s 5,000-object conversion limit.');
+      for(let cycle=0;cycle<cycles;cycle++) for(let i=0;i<seq.steps.length;i++) {
         const target=COLORS[seq.steps[(i+1)%seq.steps.length]],time=(cycle*seq.steps.length+i+1)*seq.duration,x=Math.round(time*100);
         objects.push(makeColorTrigger(x,target.slice(0,3),1000,seq.duration));
         objects.push(makeColorTrigger(x,target.slice(3,6),1001,seq.duration));
         triggerCount+=2; if(x>maxX) maxX=x;
       }
-      animationNote=' Added '+triggerCount+' BG/G1 Color Triggers over three chart-timed cycles (nominal placement: 100 GD units per second).';
+      animationNote=' Added '+triggerCount+' BG/G1 Color Triggers across '+cycles+' chart-timed cycles (nominal placement: 100 GD units per second).';
     }
     if(!objects.length) throw new Error('No NumDash objects could be represented in Geometry Dash.');
     if(objects.length>5000) throw new Error('The exported Geometry Dash level would exceed 5,000 objects.');
