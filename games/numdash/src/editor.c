@@ -302,7 +302,9 @@ void editor_flush(void) {
 
 void editor_open(int slot) {
   /* Establish read-only state before loading or exposing any save path. */
-  view_only = slot >= 16 ||
+  /* Cherri mode intentionally lets the curated Top 10 be edited.
+     Saving a changed Cherri level follows the existing silver-rating path. */
+  view_only = (slot >= 16 && !(progress.options & OPT_CHERRI)) ||
               (slot >= 0 && slot < 16 &&
                (progress.custom_official_mask & (1u << slot)) != 0);
   /* A previous slot's failed save must not leave the next editor session red. */
