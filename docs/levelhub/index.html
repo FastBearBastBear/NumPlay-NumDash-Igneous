@@ -510,7 +510,7 @@ window.numdashAddCloudLevel=(bytes,meta)=>addRecord(bytes,{...meta,cloudOfficial
 window.numdashAddModerationLevel=(bytes,meta)=>addRecord(bytes,meta,meta.name||'Pending Level');
 window.numdashGetCloudVersion=id=>{const r=records.find(x=>x.cloudLevelId===id);return r?(Number(r.cloudVersion)||1):null;};
 load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===selected)||null:null;
-</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=top10-transfer-v3-20261224-1"></script><script src="gd-convert.js?v=black-slab-fix-20261224-1"></script>
+</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=top10-transfer-v4-20261224-1"></script><script src="gd-convert.js?v=black-slab-fix-20261224-1"></script>
 <script>
 (()=> {
   const status=document.getElementById('accountStatus');
