@@ -119,7 +119,7 @@
     let bg=[40,62,255];
     const channelText=inner.slice(0,at);
     for(const part of channelText.split('|')) {
-      const m=part.match(/^1_(\\d+)_2_(\\d+)_3_(\\d+).*?_6_(\\d+)/);
+      const m=part.match(/^1_(\d+)_2_(\d+)_3_(\d+).*?_6_(\d+)/);
       if(m&&Number(m[4])===1000) { bg=[Number(m[1]),Number(m[2]),Number(m[3])]; break; }
     }
     const theme=nearestTheme(bg),records=inner.slice(at+marker.length).split(';');
@@ -141,7 +141,7 @@
     let description='';
     const encoded=plistString(outerText,'k3');
     if(encoded) { try { description=new TextDecoder().decode(fromB64(encoded)); } catch(_) {} }
-    const name=plistString(outerText,'k2')||file.name.replace(/\\.gdlvl$/i,'');
+    const name=plistString(outerText,'k2')||file.name.replace(/\.gdlvl$/i,'');
     const skipped=Object.entries(unknown).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]+' ('+x[1]+')');
     await window.numdashAddModerationLevel(bytes,{name:name,creator:'Geometry Dash',description:description||'Imported from a Geometry Dash .gdlvl file.'});
     let msg='Converted '+objects.length+' supported objects from '+file.name+'; closest NumDash background: '+theme+'. Added to My Browser Library.';
