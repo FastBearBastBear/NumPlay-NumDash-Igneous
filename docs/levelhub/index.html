@@ -181,7 +181,7 @@ hr{border:0;border-top:1px solid #4382a9}
 .section.section-collapsed > :not(h2){display:none!important}
 
 /* Long menus and panels become independently scrollable instead of growing off-screen. */
-.section.section-collapsible{max-height:min(78vh,900px);overflow-y:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}.section.section-collapsible.section-scroll-active{overflow-y:auto}
+.section.section-collapsible{max-height:min(78vh,900px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .section.section-collapsible>h2{position:sticky;top:-13px;z-index:5;padding-top:7px;background:linear-gradient(180deg,#0f3f67 0%,#0b3559 100%)}
 .section.section-collapsible::-webkit-scrollbar{width:10px}
 .section.section-collapsible::-webkit-scrollbar-track{background:#03172a;border-radius:8px}
@@ -493,17 +493,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
     });
   }
   installSectionToggles();
-  // Only the section explicitly clicked/focused by the user may capture scrolling.
-  // Clicking elsewhere releases it, so page scrolling remains the default.
-  function activateSectionScroll(target){
-    const active=target&&target.closest?target.closest('.section.section-collapsible'):null;
-    document.querySelectorAll('.section.section-collapsible.section-scroll-active').forEach(section=>{
-      if(section!==active)section.classList.remove('section-scroll-active');
-    });
-    if(active)active.classList.add('section-scroll-active');
-  }
-  document.addEventListener('pointerdown',event=>activateSectionScroll(event.target),true);
-  document.addEventListener('focusin',event=>activateSectionScroll(event.target),true);
+  // Sections scroll naturally while hovered; clicks remain reserved for their controls.
   const observer=new MutationObserver(()=>installSectionToggles());
   observer.observe(document.body,{childList:true,subtree:true});
 })();
