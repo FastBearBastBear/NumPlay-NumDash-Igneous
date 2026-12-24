@@ -76,7 +76,9 @@ static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
 static bool page_warning_open;
 static int page_warning_sel = 1;
-static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5"), T("MY LEVEL 6"), T("MY LEVEL 7"), T("MY LEVEL 8"), T("MY LEVEL 9"), T("MY LEVEL 10"), T("MY LEVEL 11"), T("MY LEVEL 12"), T("MY LEVEL 13"), T("MY LEVEL 14"), T("MY LEVEL 15"), T("MY LEVEL 16")};
+static int page_warning_return_page;
+static int page_warning_target_page;
+static const char *const slot_names[CUSTOM_SLOTS] = {T("MY LEVEL 1"), T("MY LEVEL 2"), T("MY LEVEL 3"), T("MY LEVEL 4"), T("MY LEVEL 5"), T("MY LEVEL 6"), T("MY LEVEL 7"), T("MY LEVEL 8"), T("MY LEVEL 9"), T("MY LEVEL 10"), T("MY LEVEL 11"), T("MY LEVEL 12"), T("MY LEVEL 13"), T("MY LEVEL 14"), T("MY LEVEL 15"), T("MY LEVEL 16"), T("LIST PLACE 1"), T("LIST PLACE 2"), T("LIST PLACE 3"), T("LIST PLACE 4"), T("LIST PLACE 5"), T("LIST PLACE 6"), T("LIST PLACE 7"), T("LIST PLACE 8"), T("LIST PLACE 9"), T("LIST PLACE 10")};
 static const char *const theme_names[THEME_STATIC_COUNT] = {
   T("BLUE"), T("PINK"), T("GREEN"), T("RED"), T("OCEAN"), T("PURPLE"), T("CLASSIC VIOLET"),
   T("LIME"), T("PLUM"), T("ORANGE"), T("WHITE"), T("BLACK"), T("BROWN"), T("MAROON"), T("TEAL"),
@@ -292,7 +294,7 @@ void editor_open(int slot) {
   /* A previous slot's failed save must not leave the next editor session red. */
   storage_full = false;
   if (!app.testing) {
-    app.creator_page = slot / 8;
+    app.creator_page = slot < 16 ? slot / 8 : 2;
     editor_load_slot(slot, &edit_level);
     app.cur_x = 7;
     app.cur_y = 0;
@@ -1148,11 +1150,14 @@ void editor_draw(void) {
 /* ------------------------------------------------------------ my levels */
 
 static void creator_change_page(int page) {
-  if (page < 0 || page > 1 || page == app.creator_page) return;
+  if (page < 0 || page > 2 || page == app.creator_page) return;
+  page_warning_return_page = app.creator_page;
   app.creator_page = page;
-  if (page == 1 && !progress.custom_page2_warned) {
+  if ((page == 1 && !progress.custom_page2_warned) ||
+      (page == 2 && !progress.custom_page3_warned)) {
     page_warning_open = true;
-    page_warning_sel = 1; /* Okay is the default action. */
+    page_warning_target_page = page;
+    page_warning_sel = 1;
   }
 }
 
@@ -1160,13 +1165,18 @@ void creator_tick(void) {
   if (page_warning_open) {
     if (app_hit(K_LEFT)) page_warning_sel = 0;
     if (app_hit(K_RIGHT)) page_warning_sel = 1;
-    if (app_hit(K_BACK)) { page_warning_open = false; app.creator_page = 0; return; }
+    if (app_hit(K_BACK)) {
+      page_warning_open = false;
+      app.creator_page = page_warning_return_page;
+      return;
+    }
     if (app_accept()) {
       page_warning_open = false;
       if (page_warning_sel == 0) {
-        app.creator_page = 0;
+        app.creator_page = page_warning_return_page;
       } else {
-        progress.custom_page2_warned = true;
+        if (page_warning_target_page == 1) progress.custom_page2_warned = true;
+        if (page_warning_target_page == 2) progress.custom_page3_warned = true;
         app_save_progress();
       }
     }
@@ -1175,60 +1185,59 @@ void creator_tick(void) {
   if (keys_tick()) return;
   if (app_hit(K_BACK)) { app_go(SCR_MENU); return; }
 
-  /* At the top navigation row, the available arrow also responds to its direction key. */
   if (app.row < 0) {
-    if (!app.creator_page && app.sel == 3 && app_hit(K_RIGHT)) {
-      creator_change_page(1);
-      return;
-    }
-    if (app.creator_page && app.sel == 2 && app_hit(K_LEFT)) {
-      creator_change_page(0);
-      return;
-    }
+    if (app.creator_page == 0 && app.sel == 3 && app_hit(K_RIGHT)) { creator_change_page(1); return; }
+    if (app.creator_page == 1 && app.sel == 3 && app_hit(K_RIGHT)) { creator_change_page(2); return; }
+    if (app.creator_page == 1 && app.sel == 2 && app_hit(K_LEFT)) { creator_change_page(0); return; }
+    if (app.creator_page == 2 && app.sel == 2 && app_hit(K_LEFT)) { creator_change_page(1); return; }
     if (app_hit(K_DOWN)) { app.row = 0; app.sel = 0; }
-    else if (app_hit(K_UP)) { app.row = 7; app.sel = 1; }
-    else if (app_hit(K_LEFT | K_RIGHT)) app.sel = app.creator_page ? 2 : 3;
+    else if (app_hit(K_UP)) { app.row = app.creator_page == 2 ? 9 : 7; app.sel = 1; }
+    else if (app_hit(K_LEFT | K_RIGHT)) {
+      if (app.creator_page == 0) app.sel = 3;
+      else if (app.creator_page == 2) app.sel = 2;
+      else app.sel = app.sel == 2 ? 3 : 2;
+    }
     if (app_accept()) {
-      if (app.sel == 2) creator_change_page(0);
-      else if (app.sel == 3) creator_change_page(1);
+      if (app.sel == 2) creator_change_page(app.creator_page - 1);
+      else if (app.sel == 3) creator_change_page(app.creator_page + 1);
       else keys_open = true;
     }
     return;
   }
 
-  int column = app.row / 4;
-  int vertical = (app.row % 4) * 2 + app.sel;
+  int rows = app.creator_page == 2 ? 5 : 4;
+  int column = app.row / rows;
+  int vertical = (app.row % rows) * 2 + app.sel;
   if (app_hit(K_UP) && vertical == 0) {
     app.row = -1;
-    app.sel = 0;
+    app.sel = app.creator_page == 0 ? 3 : 2;
     return;
   }
   if (app_hit(K_UP)) vertical--;
   if (app_hit(K_DOWN)) {
-    if (vertical == 7) {
-      /* The bottom entry in each column leads to its matching page arrow. */
+    if (vertical == rows * 2 - 1) {
       app.row = -1;
-      app.sel = app.creator_page ? 2 : 3;
+      app.sel = app.creator_page == 0 ? 3 : (app.creator_page == 1 ? 3 : 2);
       return;
     }
     vertical++;
   }
   if (app_hit(K_LEFT) && column == 0) {
     app.row = -1;
-    app.sel = app.creator_page ? 2 : 3;
+    app.sel = app.creator_page == 0 ? 3 : 2;
     return;
   }
   if (app_hit(K_RIGHT) && column == 1) {
     app.row = -1;
-    app.sel = app.creator_page ? 2 : 3;
+    app.sel = app.creator_page == 2 ? 2 : 3;
     return;
   }
   if (app_hit(K_LEFT | K_RIGHT)) column ^= 1;
-  app.row = column * 4 + vertical / 2;
+  app.row = column * rows + vertical / 2;
   app.sel = vertical % 2;
 
   if (app_accept()) {
-    app.slot = app.creator_page * 8 + app.row;
+    app.slot = app.creator_page == 2 ? 16 + app.row : app.creator_page * 8 + app.row;
     if (app.sel == 0) {
       app.testing = false;
       app_go(SCR_EDITOR);
@@ -1246,31 +1255,30 @@ void creator_tick(void) {
 void creator_draw(void) {
   ui_gradient_bg(rgb(0, 102, 255));
   gfx_sprite(SPR_ARROW_BACK, 22, 26, 0, 0xffff, 256, BLEND_NORMAL);
-  /* The same roomy two-column layout is reused for both pages. */
   gfx_round_rect(8, 42, 304, 170, 4, 0, 256);
   gfx_vgrad(10, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   gfx_vgrad(306, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   ui_top_bar(34, false);
-  char page_title[24];
-  strcpy(page_title, T("MY LEVELS"));
-  ui_title(FONT_BIG, 160, 30, page_title);
-  for (int i = 0; i < 8; i++) {
-    int slot = app.creator_page * 8 + i;
-    int col = i / 4, row = i % 4;
+  ui_title(FONT_BIG, 160, 30, app.creator_page == 2 ? T("CALCLIST TOP 10") : T("MY LEVELS"));
+  int rows = app.creator_page == 2 ? 5 : 4;
+  int entries = app.creator_page == 2 ? 10 : 8;
+  for (int i = 0; i < entries; i++) {
+    int slot = app.creator_page == 2 ? 16 + i : app.creator_page * 8 + i;
+    int col = i / rows, row = i % rows;
     int x = col ? 162 : 10;
-    int y = 44 + row * 42;
+    int y = app.creator_page == 2 ? 44 + row * 32 : 44 + row * 42;
+    int card_h = app.creator_page == 2 ? 30 : 40;
     color_t c = row & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
-    gfx_fill(x, y, 148, 40, c);
-    gfx_fill(x, y + 39, 148, 1, rgb(120, 60, 30));
+    gfx_fill(x, y, 148, card_h, c);
+    gfx_fill(x, y + card_h - 1, 148, 1, rgb(120, 60, 30));
     const CustomMeta *m = &custom_meta[slot];
-    gfx_text(FONT_SMALL, x + 5, y + 13, slot_names[slot], 0xffff, 0xffff, 256);
-    {
+    gfx_text(FONT_SMALL, x + 5, y + (app.creator_page == 2 ? 11 : 13), slot_names[slot], 0xffff, 0xffff, 256);
+    if (app.creator_page != 2) {
       bool official = (progress.custom_official_mask & (1u << slot)) != 0;
       bool has_rating = official || m->stars_enabled;
       if (has_rating) {
         unsigned rating = official ? progress.custom_official_stars[slot] : m->stars;
         int sx = x + 5 + gfx_text_width(FONT_SMALL, slot_names[slot]) + 11;
-        /* Keep a clear gap after the name and before the shifted EDIT/PLAY buttons. */
         if (sx + 22 <= x + 114) {
           gfx_sprite(official ? SPR_STAR_UI_GOLD : SPR_STAR_UI, sx, y + 9, 0, 0xffff, 256, BLEND_NORMAL);
           char rating_text[8];
@@ -1284,30 +1292,34 @@ void creator_draw(void) {
     char buf[24];
     int n = gfx_format_uint(buf, m->exists ? m->count : 0);
     memcpy(buf + n, T(" OBJ"), strlen(T(" OBJ")) + 1);
-    gfx_text(FONT_SMALL, x + 5, y + 31, buf, rgb(255, 230, 190), rgb(255, 230, 190), 256);
+    gfx_text(FONT_SMALL, x + 5, y + (app.creator_page == 2 ? 25 : 31), buf, rgb(255, 230, 190), rgb(255, 230, 190), 256);
     const LevelStat *st = &progress.lv[LEVEL_COUNT + slot];
     if (m->exists && m->count) {
       n = gfx_format_uint(buf, st->normal);
       memcpy(buf + n, "%", 2);
-      gfx_text(FONT_SMALL, x + 63, y + 31, buf, 0xffff, 0xffff, 256);
+      gfx_text(FONT_SMALL, x + 63, y + (app.creator_page == 2 ? 25 : 31), buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
-    int edit_style = app.creator_page ? BTN_RED : BTN_GREEN;
-    int play_style = app.creator_page ? BTN_PURPLE : BTN_CYAN;
-    ui_text_button(x + 123, y + 8, 27, 17, T("EDIT"), edit_style,
+    int edit_style = app.creator_page == 2 ? BTN_YELLOW : (app.creator_page ? BTN_RED : BTN_GREEN);
+    int play_style = app.creator_page == 2 ? BTN_CHERRI : (app.creator_page ? BTN_PURPLE : BTN_CYAN);
+    int edit_y = app.creator_page == 2 ? y + 7 : y + 8;
+    int play_y = app.creator_page == 2 ? y + 22 : y + 27;
+    int button_h = app.creator_page == 2 ? 12 : 17;
+    ui_text_button(x + 123, edit_y, 27, button_h, T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(x + 123, y + 27, 27, 17, T("PLAY"), play_style,
+    ui_text_button(x + 123, play_y, 27, button_h, T("PLAY"), play_style,
                    selected && app.sel == 1 ? 1.12f : 1);
   }
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
   gfx_vgrad(10, 217, 300, 14, rgb(190, 242, 72), rgb(80, 150, 30));
   gfx_text_center(FONT_SMALL, 160, 229, T("ARROWS: MOVE    OK: SELECT"), 0xffff, 0xffff, 256);
-  if (app.creator_page) {
+  if (app.creator_page == 1 || app.creator_page == 2) {
     color_t left_col = app.row < 0 && app.sel == 2 ? rgb(255, 255, 0) : 0xffff;
     if (app.row < 0 && app.sel == 2) gfx_disc(22 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
     gfx_sprite_ex(SPR_NAV_ARROW, 22 * 16, 226 * 16, 0,
                    app.row < 0 && app.sel == 2 ? 248 : 220, XF_FLIPX, left_col, 256, BLEND_NORMAL);
-  } else {
+  }
+  if (app.creator_page == 0 || app.creator_page == 1) {
     color_t right_col = app.row < 0 && app.sel == 3 ? rgb(255, 255, 0) : 0xffff;
     if (app.row < 0 && app.sel == 3) gfx_disc(298 * 16, 225 * 16, 9 * 16, rgb(255, 255, 0), 90, BLEND_NORMAL);
     gfx_sprite_ex(SPR_NAV_ARROW, 298 * 16, 226 * 16, 0,
@@ -1320,9 +1332,15 @@ void creator_draw(void) {
     ui_dim(180);
     ui_window_blue(20, 61, 280, 118);
     ui_title(FONT_BIG, 160, 82, T("WARNING"));
-    gfx_text_center(FONT_SMALL, 160, 104, T("ADDING A SECOND PAGE COULD"), 0xffff, 0xffff, 256);
-    gfx_text_center(FONT_SMALL, 160, 119, T("POTENTIALLY LOWER LEVEL STORAGE!"), 0xffff, 0xffff, 256);
-    gfx_text_center(FONT_SMALL, 160, 134, T("USE THESE SLOTS CAREFULLY."), 0xffff, 0xffff, 256);
+    if (page_warning_target_page == 2) {
+      gfx_text_center(FONT_SMALL, 160, 103, T("THE TOP 10 PAGE USES 10 EXTRA"), 0xffff, 0xffff, 256);
+      gfx_text_center(FONT_SMALL, 160, 118, T("LEVEL SLOTS AND MAY USE MORE"), 0xffff, 0xffff, 256);
+      gfx_text_center(FONT_SMALL, 160, 133, T("CALCULATOR STORAGE."), 0xffff, 0xffff, 256);
+    } else {
+      gfx_text_center(FONT_SMALL, 160, 104, T("ADDING A SECOND PAGE COULD"), 0xffff, 0xffff, 256);
+      gfx_text_center(FONT_SMALL, 160, 119, T("POTENTIALLY LOWER LEVEL STORAGE!"), 0xffff, 0xffff, 256);
+      gfx_text_center(FONT_SMALL, 160, 134, T("USE THESE SLOTS CAREFULLY."), 0xffff, 0xffff, 256);
+    }
     ui_text_button(108, 160, 88, 22, T("GO BACK"), BTN_GRAY, page_warning_sel == 0 ? 1.12f : 1);
     ui_text_button(212, 160, 88, 22, T("OKAY"), BTN_GREEN, page_warning_sel == 1 ? 1.12f : 1);
   }
