@@ -232,8 +232,9 @@
       if(gdX>maxX) maxX=gdX;
     }
     // Establish NumDash's standard starting gravity in every exported GD level.
-    // Geometry Dash Gravity Trigger: object 2067, gravity value on property 10.
-    objects.push('1,2067,2,0,3,0,10,0.99,11,0,155,1');
+    // The reference GD save uses Gravity Trigger object 2066, with gravity
+    // on property 148 and the trigger's standard editor/type properties.
+    objects.push('1,2066,2,0,3,0,155,2,36,1,148,0.99');
     let triggerCount=0,animationNote='';
     if(seq&&seq.steps&&seq.steps.length>1) {
       const loop=seq.steps.length*seq.duration;
