@@ -16,6 +16,11 @@
     if ($('usbExportGD')) $('usbExportGD').disabled = !connected;
     document.querySelectorAll('[data-download-calclist-top10]').forEach(b=>b.disabled=!connected||busy);
     $('usbDisconnect').disabled = busy || !calc;
+    if ($('batchConnect')) $('batchConnect').disabled = busy || !!calc;
+    if ($('batchDisconnect')) $('batchDisconnect').disabled = busy || !calc;
+    if ($('batchReadButton')) $('batchReadButton').disabled = !connected;
+    if ($('batchExportGD')) $('batchExportGD').disabled = !connected;
+    if ($('batchWriteButton')) $('batchWriteButton').disabled = !connected;
   }
   async function refresh() {
     snapshot = await calc.files();
@@ -88,12 +93,14 @@
     } finally { busy = false; controls(); }
   }
   window.numdashReadCalculatorLevel = readCalculatorLevel;
+  window.numdashBatchConnect = connect;
+  window.numdashBatchDisconnect = disconnect;
 
   async function batchReadSlots(slots) {
     if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for multi-select USB transfers.');
     if(!calc||!snapshot||busy)throw new Error('Connect your calculator first.');
     if(!Array.isArray(slots)||!slots.length||slots.length>16)throw new Error('Select between 1 and 16 slots.');
-    if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>26))throw new Error('Choose unique calculator slots from 1–26.');
+    if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>16))throw new Error('Choose unique My Levels slots from 1–16.');
     busy=true;controls();
     try {
       snapshot=await calc.files();if(!snapshot.files)throw new Error('Could not read the calculator file list.');
@@ -114,7 +121,7 @@
     if(!calc||!snapshot||busy)throw new Error('Connect your calculator first.');
     if(!Array.isArray(items)||!items.length||items.length>16)throw new Error('Select between 1 and 16 levels.');
     const slots=items.map(x=>Number(x.slot));
-    if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>26))throw new Error('Each level needs a unique destination slot from 1–26.');
+    if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>16))throw new Error('Each level needs a unique My Levels destination slot from 1–16.');
     for(const item of items){if(!(item.bytes instanceof Uint8Array))throw new Error('Missing level bytes for destination slot '+item.slot+'.');decodeNDL(item.bytes);}
     if(!confirm('Install '+items.length+' levels into calculator slots '+slots.join(', ')+ '? Existing levels in those slots will be replaced and their progress reset.'))return false;
     busy=true;controls();
