@@ -1462,7 +1462,8 @@ void creator_draw(void) {
         history_text[used++] = '%';
       }
       history_text[used] = 0;
-      if (!used) strcpy(history_text, T("NO BEST YET"));
+      if (!used && !n && !progress.lv[LEVEL_COUNT + slot].normal) strcpy(history_text, T("NO BEST YET"));
+      else if (!used) strcpy(history_text, "-");
       gfx_text(FONT_SMALL, x + 6, progress_y, history_text,
                rgb(205, 235, 255), rgb(205, 235, 255), 256);
     }
