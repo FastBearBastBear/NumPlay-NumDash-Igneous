@@ -122,7 +122,7 @@
         const ndc = extraEntry[1], magic = new TextDecoder().decode(ndc.slice(0,4));
         const versions = {NDC1:{version:1,size:40,slots:5,offset:12},NDC2:{version:2,size:67,slots:8,offset:12},
           NDC3:{version:3,size:71,slots:8,offset:16},NDC4:{version:4,size:82,slots:8,offset:16},
-          NDC5:{version:5,size:183,slots:16,offset:16}};
+          NDC5:{version:5,size:183,slots:16,offset:16},NDC6:{version:6,size:309,slots:26,offset:16}};
         const v = versions[magic];
         if (!v || ndc.length < v.size || ndc[8] !== v.version || rd32(ndc,4) !== ndCrc32(ndc.slice(8,v.size)))
           throw new Error('The calculator extra progress file is not a recognized, valid version.');
