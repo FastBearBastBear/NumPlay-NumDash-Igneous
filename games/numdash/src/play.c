@@ -137,6 +137,9 @@ bool play_start(int level, bool practice, bool testing) {
   shake_applied = false;
   if (level < LEVEL_COUNT && !testing) progress.last_level = (uint8_t)level;
   begin_attempt(true);
+  /* The Play-button press may still be held when gameplay starts. Do not
+     treat that same press as the first jump. */
+  wait_for_jump_release = true;
   return true;
 }
 
@@ -283,6 +286,9 @@ static void pause_tick(void) {
       app.checkpoint_count = 0;
       app.paused = false;
       begin_attempt(false);
+      /* Arm after resetting/loading the attempt so the menu-confirm press
+         cannot leak into gameplay as a jump. */
+      wait_for_jump_release = true;
       break;
     case PAUSE_RESUME: app.paused = false; break;
     case PAUSE_MENU: leave_level(); break;
