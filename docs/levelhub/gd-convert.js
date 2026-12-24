@@ -272,6 +272,7 @@
     catch(err) { status('GD → NumDash conversion failed: '+(err.message||String(err))); }
     finally { e.target.value=''; }
   });
+  window.numdashExportGDLVL=exportGDLVL;
   $('usbExportGD').addEventListener('click',async()=>{
     try { status('Reading calculator slot and building Geometry Dash level…'); await exportGDLVL(); }
     catch(err) { status('NumDash → GD conversion failed: '+(err.message||String(err))); }
