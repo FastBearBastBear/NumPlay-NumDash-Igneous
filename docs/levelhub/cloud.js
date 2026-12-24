@@ -721,8 +721,9 @@
         const up=await client.storage.from('levels').upload(path,bytes,{contentType:'application/octet-stream',upsert:false});
         if(up.error) throw new Error((item.sourceName||name)+': '+up.error.message);
         uploaded.push(path);
-        const ins=await client.from('levels').insert({owner_id:session.user.id,name,creator_name:creator,description,storage_path:path,file_format:format,file_size_bytes:bytes.length,requested_stars:stars,official_stars:item.officialStars?Math.max(1,Math.min(255,Math.round(Number(item.officialStars)||0))):null}).select('id').single();
+        const ins=await client.from('levels').insert({owner_id:session.user.id,name,creator_name:creator,description,storage_path:path,file_format:format,file_size_bytes:bytes.length,requested_stars:stars}).select('id').single();
         if(ins.error) throw new Error((item.sourceName||name)+': '+ins.error.message);
+        if(Number(item.officialStars)>0){const rating=await client.rpc('admin_set_level_rating',{p_level_id:ins.data.id,p_official_stars:Math.max(1,Math.min(255,Math.round(Number(item.officialStars)||0)))});if(rating.error)throw new Error((item.sourceName||name)+': official rating failed: '+rating.error.message);}
         if(item.listType==='calclist'||item.listType==='impossible'){
           const thumb=item.thumbnailFile;
           if(!thumb||!/^image\/(jpeg|png|webp|gif)$/.test(thumb.type)||thumb.size>5*1024*1024)throw new Error((item.sourceName||name)+': choose a valid thumbnail image (max 5 MB).');
@@ -730,9 +731,13 @@
           const thumbPath=item.listType+'/'+ins.data.id+'-'+crypto.randomUUID()+'.'+ext;
           const thumbUp=await client.storage.from('calclist-thumbnails').upload(thumbPath,thumb,{contentType:thumb.type,upsert:false});
           if(thumbUp.error)throw new Error((item.sourceName||name)+': thumbnail upload failed: '+thumbUp.error.message);
-          const last=await client.from('calclist_entries').select('position').eq('list_type',item.listType).order('position',{ascending:false}).limit(1);
-          if(last.error)throw last.error;
-          const position=Number(item.position)>0?Number(item.position)-1:(last.data?.[0]?.position??-1)+1;
+          const current=await client.from('calclist_entries').select('level_id,position').eq('list_type',item.listType).order('position',{ascending:false});
+          if(current.error)throw current.error;
+          const rows=current.data||[],position=Number(item.position)>0?Math.max(0,Math.min(rows.length,Number(item.position)-1)):rows.length;
+          for(const row of rows.filter(x=>Number(x.position)>=position)){
+            const shifted=await client.from('calclist_entries').update({position:Number(row.position)+1}).eq('list_type',item.listType).eq('level_id',row.level_id);
+            if(shifted.error)throw shifted.error;
+          }
           const entry=await client.from('calclist_entries').insert({list_type:item.listType,level_id:ins.data.id,position,thumbnail_path:thumbPath});
           if(entry.error){await client.storage.from('calclist-thumbnails').remove([thumbPath]);throw entry.error;}
         }
