@@ -13,6 +13,7 @@
     $('usbSlot').disabled = busy;
     $('usbUpload').disabled = !connected;
     $('usbDownload').disabled = !connected || !window.numdashSelectedRecord;
+    if ($('usbExportGD')) $('usbExportGD').disabled = !connected;
     $('usbDisconnect').disabled = busy || !calc;
   }
   async function refresh() {
