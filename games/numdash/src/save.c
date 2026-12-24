@@ -541,8 +541,8 @@ bool save_read_custom(int slot, LObj *objs, unsigned cap, CustomMeta *m) {
 bool save_load_all(Progress *p, CustomMeta metas[CUSTOM_SLOTS]) {
   progress_defaults(p);
   memset(metas, 0, sizeof(CustomMeta) * CUSTOM_SLOTS);
-  uint8_t d[PROGRESS_BYTES];
-  int32_t len = file_read("numdash.nds", d, sizeof(d));
+  uint8_t d[CUSTOM_EXTRA_BYTES > PROGRESS_BYTES ? CUSTOM_EXTRA_BYTES : PROGRESS_BYTES];
+  int32_t len = file_read("numdash.nds", d, PROGRESS_BYTES);
   if (len >= 0) {
     bool ok = progress_decode(p, d, (size_t)len < sizeof(d) ? (size_t)len : sizeof(d));
 #if ND_EXTRA_LEVELS
