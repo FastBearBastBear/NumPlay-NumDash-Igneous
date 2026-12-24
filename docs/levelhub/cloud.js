@@ -372,7 +372,7 @@
   async function refreshMySubmissions() {
     const panel = $('mySubmissions');
     const result = await client.from('levels')
-      .select('id,owner_id,name,creator_name,description,status,rejection_reason,storage_path')
+      .select('id,level_number,owner_id,name,creator_name,description,status,rejection_reason,storage_path')
       .eq('owner_id', session.user.id).order('created_at', {ascending:false}).limit(100);
     if (result.error) { panel.classList.remove('hidden'); $('mySubmissionRows').innerHTML = '<div class="empty">Could not load your submissions: ' + esc(result.error.message) + '</div>'; return; }
     const rows = result.data || [];
@@ -383,7 +383,7 @@
     $('mySubmissionRows').innerHTML = rows.length ? rows.map(r => {
       const updates=updatesByLevel.get(r.id)||[];
       const updateStatus=updates.map(x=>'<p>UPDATE · '+esc(String(x.status||'').toUpperCase())+(x.rejection_reason?' · '+esc(x.rejection_reason):'')+'</p>').join('');
-      return '<article class="clouditem"><h3>' + esc(r.name) + '</h3><p>' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p>' + updateStatus +
+      return '<article class="clouditem"><p class="community-level-number">LEVEL ID: ' + Number(r.level_number || 0) + '</p><h3>' + esc(r.name) + '</h3><p>' + esc(r.creator_name || 'UNKNOWN') + ' · ' + esc(String(r.status || '').toUpperCase()) + '</p>' + updateStatus +
       (r.rejection_reason ? '<p>' + esc(r.rejection_reason) + '</p>' : '') +
       (r.status === 'published' ? '<button class="purple" data-my-calculator-update="' + r.id + '">Update Level File</button><button class="blue" data-my-edit-description="' + r.id + '">EDIT ONLINE DESCRIPTION</button><p class="record-meta">Connect your calculator, choose the slot containing your revised level, then upload that slot as a pending update.</p>' : '') +
       '<button class="red" data-my-delete="' + r.id + '">DELETE MY LEVEL</button></article>';
