@@ -702,6 +702,36 @@
     }
   }
 
+
+  window.numdashBatchPublish = async items => {
+    if (!session) throw new Error('Sign in before publishing levels.');
+    const adminCheck = await client.rpc('is_levelhub_admin');
+    if (adminCheck.error || adminCheck.data !== true) throw new Error('Moderator access is required for batch publishing.');
+    if (!Array.isArray(items) || !items.length || items.length > 16) throw new Error('Choose between 1 and 16 levels.');
+    const uploaded=[];
+    try {
+      for (let i=0;i<items.length;i++) {
+        const item=items[i], bytes=item.bytes;
+        if (!(bytes instanceof Uint8Array) || !bytes.length) throw new Error('Missing level data for '+(item.sourceName||('item '+(i+1)))+'.');
+        const name=String(item.name||'').trim(), creator=String(item.creator||'').trim(), description=String(item.description||'').trim();
+        const stars=Math.max(0,Math.min(30,Math.round(Number(item.requestedStars)||0)));
+        if(!name||name.length>80) throw new Error('Each level needs a name of 1–80 characters.');
+        if(!creator||creator.length>32) throw new Error('Each level needs an uploader display name of 1–32 characters.');
+        const id=crypto.randomUUID(),path=session.user.id+'/'+id+'.ndl',format=new TextDecoder().decode(bytes.slice(0,4));
+        const up=await client.storage.from('levels').upload(path,bytes,{contentType:'application/octet-stream',upsert:false});
+        if(up.error) throw new Error((item.sourceName||name)+': '+up.error.message);
+        uploaded.push(path);
+        const ins=await client.from('levels').insert({owner_id:session.user.id,name,creator_name:creator,description,storage_path:path,file_format:format,file_size_bytes:bytes.length,requested_stars:stars});
+        if(ins.error) throw new Error((item.sourceName||name)+': '+ins.error.message);
+      }
+    } catch(error) {
+      if(uploaded.length) await client.storage.from('levels').remove(uploaded);
+      throw error;
+    }
+    await refresh();
+    return items.length;
+  };
+
   async function submit() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level first.'); return; }
@@ -813,7 +843,8 @@
   }
   async function refreshModeration() {
     const adminCheck = await client.rpc('is_levelhub_admin');
-    if (adminCheck.error || adminCheck.data !== true) { $('moderationPanel').classList.add('hidden'); $('ratingDesk').classList.add('hidden'); $('calclistAdmin').classList.add('hidden'); return; }
+    if (adminCheck.error || adminCheck.data !== true) { window.numdashBatchAdmin=false; $('openBatchUpload')?.classList.add('hidden'); $('batchUploadScreen')?.classList.add('hidden'); $('moderationPanel').classList.add('hidden'); $('ratingDesk').classList.add('hidden'); $('calclistAdmin').classList.add('hidden'); return; }
+    window.numdashBatchAdmin=true; $('openBatchUpload')?.classList.remove('hidden');
     await refreshCalclistAdmin();
     $('ratingDesk').classList.remove('hidden');
     const result = await client.from('levels')
