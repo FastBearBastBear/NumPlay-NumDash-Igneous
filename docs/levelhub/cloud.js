@@ -986,14 +986,19 @@
     const target = $(calclistContainer(type));
     const rows = [...calclistRows[type]].sort((a,b) => calclistDescending[type]
       ? a.position-b.position : b.position-a.position);
-    target.innerHTML = rows.length ? rows.map((r,i) => {
+    target.innerHTML = rows.length ? rows.map(r => {
       const thumb = client.storage.from('calclist-thumbnails').getPublicUrl(r.thumbnail_path).data.publicUrl;
       const starsValue = Number(r.official_stars) || Number(r.requested_stars) || 0;
       const diff = window.numdashDifficultyHtml
         ? window.numdashDifficultyHtml(starsValue, r.official_stars ? 'gold' : 'silver', r.difficulty_override, Number(r.position)===0 ? 'Grandpa Demon' : '')
         : '';
-      const levelId=r.gd_level_id?'<div class="calclist-meta">GD LEVEL ID: <button type="button" class="copy-id" data-copy-id="'+esc(r.gd_level_id)+'">'+esc(r.gd_level_id)+'</button></div>':'';
-      return '<article class="calclist-entry"><div class="calclist-rank">'+(Number(r.position)+1)+'</div><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' thumbnail"><div><h3>'+esc(r.name)+'</h3>'+diff+'<div class="calclist-meta">BY '+esc(r.creator_name||'UNKNOWN')+(r.official_stars?' · ★ '+r.official_stars+' OFFICIAL':'')+'</div>'+levelId+'</div></article>';
+      const levelId=r.gd_level_id?'<div class="calclist-id">ID: <button type="button" class="copy-id" data-copy-id="'+esc(r.gd_level_id)+'">'+esc(r.gd_level_id)+'</button></div>':'';
+      const stars=starsValue>0?'<div class="calclist-stars '+(r.official_stars?'gold':'silver')+'" aria-label="'+starsValue+' stars">'+('★'.repeat(Math.min(starsValue,30)))+'</div>':'';
+      const records=(r.completions||[]).filter(x=>Number(x.percent)===100).sort((a,b)=>(Number(a.display_order)||999999)-(Number(b.display_order)||999999)||String(a.created_at).localeCompare(String(b.created_at)));
+      const verifier=records[0];
+      const verifierLine=verifier?'<span class="calclist-verifier">Verifier - '+esc(verifier.username)+'</span>':'<span class="calclist-verifier">Verifier - N/A</span>';
+      const completionMenu=records.length?'<details class="calclist-completions"><summary>COMPLETIONS ('+records.length+')</summary><ol>'+records.map((x,i)=>'<li><strong>'+esc(completionRole(i+1))+' -</strong> '+esc(x.username)+'</li>').join('')+'</ol></details>':'';
+      return '<article class="calclist-entry"><div class="calclist-main"><div class="calclist-heading">'+diff+'<span class="calclist-rank">#'+(Number(r.position)+1)+'</span></div><h3>'+esc(r.name)+'</h3><div class="calclist-by">By '+esc(r.creator_name||'UNKNOWN')+'</div><p class="calclist-description">'+esc(r.description||'')+'</p><div class="calclist-record-row">'+verifierLine+completionMenu+'</div><div class="calclist-bottom">'+stars+'</div></div><div class="calclist-preview"><img src="'+esc(thumb)+'" alt="'+esc(r.name)+' level preview">'+levelId+'</div></article>';
     }).join('') : '<div class="empty">NO LEVELS HAVE BEEN CHOSEN FOR THIS LIST YET.</div>';
     const sort = $(''+(type === 'impossible' ? 'impossibleSort' : 'calclistSort'));
     if (sort) sort.textContent = calclistDescending[type] ? '↓ HIGHEST TO LOWEST' : '↑ LOWEST TO HIGHEST';
@@ -1003,7 +1008,17 @@
       .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(id,name,creator_name,requested_stars,official_stars,difficulty_override,status)')
       .eq('list_type',type).eq('levels.status','published').order('position',{ascending:true});
     if (error) { $(calclistContainer(type)).innerHTML='<div class="empty">Could not load list: '+esc(error.message)+'</div>'; return; }
-    calclistRows[type]=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,official_stars:x.levels.official_stars,requested_stars:x.levels.requested_stars,difficulty_override:x.levels.difficulty_override}));
+    const baseRows=(data||[]).map(x=>({...x,name:x.levels.name,creator_name:x.levels.creator_name,description:x.levels.description||'',official_stars:x.levels.official_stars,requested_stars:x.levels.requested_stars,difficulty_override:x.levels.difficulty_override,completions:[]}));
+    const ids=baseRows.map(x=>x.level_id);
+    if(ids.length){
+      const records=await client.from('level_records').select('level_id,username,percent,display_order,created_at').in('level_id',ids).eq('status','approved').eq('percent',100).order('created_at',{ascending:true});
+      if(records.error) console.warn('Calclist completion details could not be loaded:',records.error.message);
+      else for(const record of records.data||[]){
+        const row=baseRows.find(x=>x.level_id===record.level_id);
+        if(row)row.completions.push(record);
+      }
+    }
+    calclistRows[type]=baseRows;
     renderCalclist(type);calclistIdDisplay(type);
   }
   async function loadAllCalclists() {
