@@ -206,6 +206,36 @@ body.menu-size-compact .section-toggle{min-width:29px;min-height:26px;padding:2p
 .calclist-columns>.section{max-height:none}
 @media(max-width:600px){.menu-size-toolbar{padding:0 12px}.menu-size-toolbar select{width:140px}}
 
+/* Menu density changes typography, card layout and controls as well as spacing.
+   Keep interactive targets comfortably usable in every mode. */
+body.menu-size-expanded .section.section-collapsible button:not(.section-toggle){min-height:44px;padding:10px 15px;font-size:12px}
+body.menu-size-expanded .section.section-collapsible .clouditem{padding:13px}
+body.menu-size-expanded .section.section-collapsible .clouditem h3{font-size:15px}
+body.menu-size-moderate .section.section-collapsible button:not(.section-toggle){min-height:42px;padding:9px 13px;font-size:12px}
+body.menu-size-moderate .section.section-collapsible .clouditem{padding:11px}
+body.menu-size-moderate .section.section-collapsible .clouditem h3{font-size:14px}
+body.menu-size-compact .section.section-collapsible button:not(.section-toggle){min-height:40px;padding:8px 11px;font-size:11px;letter-spacing:.045em}
+body.menu-size-compact .section.section-collapsible .field{min-height:40px;padding:8px 9px;font-size:13px}
+body.menu-size-compact .section.section-collapsible p,
+body.menu-size-compact .section.section-collapsible .status,
+body.menu-size-compact .section.section-collapsible .notice{font-size:11px;line-height:1.4}
+body.menu-size-compact .section.section-collapsible .clouditem{padding:9px}
+body.menu-size-compact .section.section-collapsible .clouditem h3{font-size:13px}
+body.menu-size-compact .section.section-collapsible .clouditem p{font-size:11px}
+body.menu-size-compact .section.section-collapsible .calclist-entry{grid-template-columns:48px 1fr;gap:9px;padding:8px}
+body.menu-size-compact .section.section-collapsible .calclist-rank{font-size:29px}
+body.menu-size-compact .section.section-collapsible .calclist-entry h3{font-size:14px}
+body.menu-size-compact .section.section-collapsible .calclist-meta{font-size:11px}
+.storage-head-actions{display:flex;align-items:center;gap:6px}
+#adminStorageMeter .storage-head .storage-collapse-toggle{min-width:40px;min-height:40px;padding:7px 10px;font-size:18px}
+#adminStorageMeter.storage-collapsed{width:min(310px,calc(100vw - 24px))}
+#adminStorageMeter.storage-collapsed>:not(.storage-head){display:none!important}
+#adminStorageMeter.storage-collapsed .storage-head{margin-bottom:0}
+@media(max-width:600px){
+  #adminStorageMeter .storage-head .storage-collapse-toggle{min-width:42px;min-height:42px}
+  #adminStorageMeter .storage-head .storage-refresh{min-height:42px}
+}
+
 /* Calclists stay in fixed side rails while the main pages scroll in the center. */
 .calclist-columns{display:contents}
 .calclist-columns>.section{position:fixed;z-index:30;top:112px;bottom:14px;width:clamp(205px,19vw,285px);min-width:0;margin:0!important;overflow-y:auto;overscroll-behavior:contain;padding:13px}
@@ -287,7 +317,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 </main>
 <script src="config.js?v=levelhub-config-20261223-2"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <aside id="adminStorageMeter" class="hidden" aria-label="Server storage usage">
-  <div class="storage-head"><span>SERVER STORAGE</span><button class="gray" id="storageRefresh" type="button">REFRESH</button></div>
+  <div class="storage-head"><span>SERVER STORAGE</span><div class="storage-head-actions"><button class="gray" id="storageRefresh" type="button">REFRESH</button><button class="section-toggle storage-collapse-toggle" id="storageCollapse" type="button" aria-expanded="true" aria-label="Collapse Server Storage" title="Collapse Server Storage">▾</button></div></div>
   <div class="storage-total" id="storageUsed">Loading…</div>
   <div class="storage-muted" id="storageQuota">of 1.00 GB Free plan allowance</div>
   <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
@@ -406,6 +436,23 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
   }
   apply(saved);
   select.addEventListener('change',()=>apply(select.value));
+})();
+
+/* The fixed admin storage meter is an aside rather than a section, so give it
+   its own accessible collapse control without hiding the refresh action. */
+(()=>{
+  const panel=document.getElementById('adminStorageMeter');
+  const toggle=document.getElementById('storageCollapse');
+  if(!panel||!toggle)return;
+  const apply=collapsed=>{
+    panel.classList.toggle('storage-collapsed',collapsed);
+    toggle.textContent=collapsed?'▸':'▾';
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+    toggle.setAttribute('aria-label',collapsed?'Expand Server Storage':'Collapse Server Storage');
+    toggle.title=collapsed?'Expand Server Storage':'Collapse Server Storage';
+  };
+  apply(false);
+  toggle.addEventListener('click',()=>apply(!panel.classList.contains('storage-collapsed')));
 })();
 
 /* Add open/collapse arrows to every section, including sections whose
