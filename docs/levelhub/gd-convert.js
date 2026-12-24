@@ -84,9 +84,10 @@
       out.push({x,y,type,xf});
     }
     if(state.p!==end) throw new Error('The NumDash object data has unexpected trailing bytes.');
-    return {theme,objects:out};
+    const flags=magic==='NDL1'?a[15]:a[16];
+    return {theme,flags,objects:out};
   }
-  function makeNDL(objects,theme) {
+  function makeNDL(objects,theme,flags=0) {
     if(objects.length>5000) throw new Error('The converted level exceeds NumDash’s 5,000-object limit.');
     objects.sort((a,b)=>a.x-b.x || a.y-b.y);
     const body=[]; let px=0,py=0;
@@ -101,7 +102,7 @@
     const out=new Uint8Array(19+body.length);
     out.set(new TextEncoder().encode('NDL4'),0);
     w16(out,8,body.length); w16(out,10,objects.length); w16(out,14,theme);
-    out[17]=0; out[18]=0; out.set(body,19); w32(out,4,crc32(out.slice(8)));
+    out[16]=flags&255; out[17]=0; out[18]=0; out.set(body,19); w32(out,4,crc32(out.slice(8)));
     return out;
   }
   function nearestTheme(rgb) {
@@ -131,6 +132,11 @@
       if(m&&Number(m[4])===1000) { bg=[Number(m[1]),Number(m[2]),Number(m[3])]; break; }
     }
     const theme=nearestTheme(bg),records=inner.slice(at+marker.length).split(';');
+    const startValue=(key,fallback)=>{const m=inner.match(new RegExp('(?:^|[,|])'+key+',(-?\\d+(?:\\.\\d+)?)'));return m?Number(m[1]):fallback;};
+    const mode=Math.max(0,Math.min(7,Math.round(startValue('kA2',0))));
+    const mini=startValue('kA3',0)?1:0, speed=Math.max(0,Math.min(4,Math.round(startValue('kA4',1))));
+    const dual=startValue('kA8',0)?1:0, flippedGravity=startValue('kA11',0)?1:0;
+    const startFlags=(mode&7)|(mini<<3)|(dual<<4)|(speed<<5);
     const objects=[],unknown=Object.create(null); let adjusted=0,ignoredTriggers=0;
     for(const record of records) {
       if(!record.startsWith('1,')) continue;
@@ -147,7 +153,7 @@
       if(objects.length>5000) throw new Error('This Geometry Dash level has more than 5,000 supported objects.');
     }
     if(!objects.length) throw new Error('No supported Geometry Dash objects were found. This level may use object types that NumDash does not contain.');
-    const bytes=makeNDL(objects,theme);
+    const bytes=makeNDL(objects,theme,startFlags);
     let description='';
     const encoded=plistString(outerText,'k3');
     if(encoded) { try { description=new TextDecoder().decode(fromB64(encoded)); } catch(_) {} }
@@ -158,7 +164,8 @@
     if(ignoredTriggers) msg+=' Ignored '+ignoredTriggers+' Geometry Dash triggers; triggers do not become NumDash objects.';
     if(skipped.length) msg+=' Skipped unsupported GD object IDs: '+skipped.join(', ')+(Object.keys(unknown).length>8?' and more.':'.');
     if(adjusted) msg+=' '+adjusted+' objects had coordinates outside NumDash limits or rotations rounded to 90° steps.';
-    msg+=' Select the converted level and use DOWNLOAD TO CALCULATOR to install it.';
+    if(flippedGravity) msg+=' Note: Geometry Dash starts with flipped gravity, which NumDash cannot represent; imported gravity defaults to normal.';
+    msg+=' Preserved start settings: '+['Cube','Ship','Ball','UFO','Wave','Robot','Spider','Swing'][mode]+', '+['Slow','Normal','Fast','Faster','Fastest'][speed]+' speed'+(mini?', mini':'')+(dual?', dual':'')+'. Select the converted level and use DOWNLOAD TO CALCULATOR to install it.';
     status(msg);
   }
   function themeSequence(theme) {
@@ -176,7 +183,8 @@
   async function exportGDLVL() {
     if(!window.numdashReadCalculatorLevel) throw new Error('USB transfer is not ready. Refresh the page and reconnect your calculator.');
     const read=await window.numdashReadCalculatorLevel();
-    const parsed=decodeNDLObjects(read.bytes),theme=parsed.theme;
+    const parsed=decodeNDLObjects(read.bytes),theme=parsed.theme,flags=parsed.flags||0;
+    const startMode=flags&7,startMini=(flags>>3)&1,startDual=(flags>>4)&1,startSpeed=Math.min(4,(flags>>5)&7);
     const colors=COLORS[Math.min(98,theme)]||COLORS[0],seq=themeSequence(theme);
     const channels=[
       channelEntry(seq?COLORS[seq.steps[0]].slice(0,3):colors.slice(0,3),1000),
@@ -221,7 +229,7 @@
     }
     if(!objects.length) throw new Error('No NumDash objects could be represented in Geometry Dash.');
     if(objects.length>5000) throw new Error('The exported Geometry Dash level would exceed 5,000 objects.');
-    const inner='kS38,'+channels.join('|')+'|,kA13,0,kA15,0,kA16,0,kA14,|,kA6,0,kA7,0,kA25,0,kA17,0,kA18,0,kS39,0,kA2,0,kA3,0,kA8,0,kA4,0,kA9,0,kA10,0,kA22,0,kA23,0,kA24,0,kA27,1,kA40,1,kA57,1,kA58,1,kA48,1,kA41,1,kA42,1,kA63,0,kA29,0,kA31,1,kA32,1,kA36,0,kA43,0,kA44,0,kA45,1,kA46,0,kA47,0,kA33,1,kA34,1,kA35,0,kA37,1,kA38,1,kA39,1,kA19,0,kA26,0,kA20,0,kA21,0,kA49,0,kA50,0,kA51,0,kA52,0,kA53,,kA54,0,,,,,,,kA11,0;'+objects.join(';')+';';
+    const inner='kS38,'+channels.join('|')+'|,kA13,0,kA15,0,kA16,0,kA14,|,kA6,0,kA7,0,kA25,0,kA17,0,kA18,0,kS39,0,kA2,'+startMode+',kA3,'+startMini+',kA8,'+startDual+',kA4,'+startSpeed+',kA9,0,kA10,0,kA22,0,kA23,0,kA24,0,kA27,1,kA40,1,kA57,1,kA58,1,kA48,1,kA41,1,kA42,1,kA63,0,kA29,0,kA31,1,kA32,1,kA36,0,kA43,0,kA44,0,kA45,1,kA46,0,kA47,0,kA33,1,kA34,1,kA35,0,kA37,1,kA38,1,kA39,1,kA19,0,kA26,0,kA20,0,kA21,0,kA49,0,kA50,0,kA51,0,kA52,0,kA53,,kA54,0,,,,,,,kA11,0;'+objects.join(';')+';';
     const innerPacked=b64url(await gzip(new TextEncoder().encode(inner)));
     const name='NumDash Slot '+read.slot;
     const description='Converted from NumDash. BG/G1 colors and animation timing follow the NumDash RGB-complete conversion chart.';
