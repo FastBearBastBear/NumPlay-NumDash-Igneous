@@ -230,7 +230,7 @@ static void on_complete(void) {
       s->coins |= coins_run;
       if (!noclip_disqualified_run && !app.practice_used && app.level >= LEVEL_COUNT) {
         unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
-        uint16_t bit = (uint16_t)(1u << slot);
+        uint32_t bit = (uint32_t)(1u << slot);
         if (slot < CUSTOM_SLOTS && app.L.stars) {
           if (progress.custom_official_mask & bit) {
             if (!(progress.custom_gold_claimed & bit)) {
