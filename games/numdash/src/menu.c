@@ -171,22 +171,22 @@ static void stat_row(int y, const char *label, unsigned long v, int icon) {
 static void popup_draw(void) {
   float s = ui_ease_elastic_out(popup_t / 0.5f, 0.6f);
   ui_dim((unsigned)(fminf(popup_t / 0.14f, 1) * 120));
-  int w = (int)(272 * s), h = (int)(200 * s);
+  int w = (int)(272 * s), h = (int)((popup == POP_SETTINGS ? 220 : 200) * s);
   if (w < 8 || h < 8) return;
   if (popup == POP_HELP) ui_window_blue(160 - w / 2, 120 - h / 2, w, h);
   else ui_window_brown(160 - w / 2, 120 - h / 2, w, h);
   if (s < 0.85f) return;
   if (popup == POP_SETTINGS) {
-    ui_title(FONT_BIG, 160, 44, T("SETTINGS"));
+    ui_title(FONT_BIG, 160, 34, T("SETTINGS"));
     int count = progress.cherri_unlocked ? 11 : 10;
     for (int i = 0; i < count; i++) {
       int opt = i < 6 ? i : i + (progress.cherri_unlocked ? 0 : 1);
-      int y = 54 + i * (progress.cherri_unlocked ? 12 : 14);
+      int y = 49 + i * 14;
       bool on = opt == 7 ? progress.editor_scroll_reset : opt == 8 ? progress.flash_noclip : opt == 9 ? progress.more_deco_blocks : opt == 10 ? progress.fast_reset : (progress.options & option_bits[opt]) != 0, focus = popup_sel == i;
       ui_checkbox(92, y, on, focus ? 1.15f + 0.03f * sinf(app.t * 6) : 1.0f);
       gfx_text(FONT_SMALL, 108, y + 4, option_names[opt], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
     }
-    gfx_text_center(FONT_SMALL, 160, 208, T("OK: TOGGLE    BACK: SAVE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
+    gfx_text_center(FONT_SMALL, 160, 216, T("OK: TOGGLE    BACK: SAVE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
   } else if (popup == POP_STATS) {
     ui_title(FONT_BIG, 160, 44, T("STATS"));
     unsigned completed = 0, stars = 0, coins = 0;
