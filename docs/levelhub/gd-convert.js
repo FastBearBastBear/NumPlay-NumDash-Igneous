@@ -110,14 +110,14 @@
     return p;
   }
   async function importGDLVL(file) {
-    const outerText=new TextDecoder().decode(await gunzip(fromB64url((await file.text()).replace(/\\s/g,''))));
+    const outerText=new TextDecoder().decode(await gunzip(fromB64url((await file.text()).replace(/\s/g,''))));
     const packed=plistString(outerText,'k4');
     if(!packed) throw new Error('This .gdlvl file does not contain a Geometry Dash level payload.');
     const inner=new TextDecoder().decode(await gunzip(fromB64url(packed)));
     const marker='kA11,0;',at=inner.indexOf(marker);
     if(at<0) throw new Error('The Geometry Dash object section could not be found.');
     let bg=[40,62,255];
-    const channelText=inner.slice(0,at);
+    const channelText=inner.slice(0,at).replace(/^kS38,/,'');
     for(const part of channelText.split('|')) {
       const m=part.match(/^1_(\d+)_2_(\d+)_3_(\d+).*?_6_(\d+)/);
       if(m&&Number(m[4])===1000) { bg=[Number(m[1]),Number(m[2]),Number(m[3])]; break; }
