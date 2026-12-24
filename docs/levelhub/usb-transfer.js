@@ -200,9 +200,6 @@
       const currentProgress=[...saved].find(([n])=>n.toLowerCase()==='numdash.nds');
       const extra=officialSave(currentExtra?currentExtra[1]:null,currentProgress?currentProgress[1]:null,25,0);
       const tail=16+(26-3)*11;
-      const pageMask=(((1<<10)-1)<<16)>>>0;
-      wr32(extra,tail,(rd32(extra,tail)&~pageMask)>>>0);
-      wr32(extra,tail+4,(rd32(extra,tail+4)&~pageMask)>>>0);
       const writes=[];
       for(let i=0;i<10;i++){
         const item=levels[i],bytes=item&&item.bytes;
