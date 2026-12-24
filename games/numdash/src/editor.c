@@ -1321,9 +1321,11 @@ void creator_draw(void) {
     int edit_y = app.creator_page == 2 ? y + 8 : y + 9;
     int play_y = app.creator_page == 2 ? y + 23 : y + 28;
     int button_h = app.creator_page == 2 ? 14 : 17;
-    ui_text_button(x + 120, edit_y, app.creator_page == 2 ? 38 : 31, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
+    int button_x = x + (app.creator_page == 2 ? 125 : 127);
+    int button_w = app.creator_page == 2 ? 38 : 35;
+    ui_text_button(button_x, edit_y, button_w, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
-    ui_text_button(x + 120, play_y, app.creator_page == 2 ? 38 : 31, button_h, T("PLAY"), play_style,
+    ui_text_button(button_x, play_y, button_w, button_h, T("PLAY"), play_style,
                    selected && app.sel == 1 ? 1.12f : 1);
   }
   gfx_round_rect(8, 216, 304, 18, 3, 0, 256);
