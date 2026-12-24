@@ -119,7 +119,7 @@ static void main_activate(int id) {
 static void main_draw(void) {
   scene_draw();
   gfx_layer_draw(160, 38, 256, rgb(215, 255, 100), rgb(70, 180, 10), 256);
-  gfx_text(FONT_SMALL, 245, 52, T("IGNEOUS"), rgb(255, 255, 255), rgb(205, 230, 255), 256);
+  gfx_text(FONT_SMALL, 240, 52, T("IGNEOUS"), rgb(255, 255, 255), rgb(205, 230, 255), 256);
   gfx_text_center(FONT_SMALL, 160, 62, T("NUMWORKS EDITION"), rgb(255, 255, 255), rgb(200, 230, 255), 230);
   ui_sprite(SPR_BTN_GARAGE, 62, 118, btn_scale(0), 256);
   ui_sprite(SPR_BTN_PLAY, 160, 114, btn_scale(1), 256);
@@ -397,7 +397,7 @@ static void garage_draw(void) {
 /* ------------------------------------------------------------ loading */
 
 static const char *const tips[] = {
-  T("LISTEN TO THE MUSIC TO HELP TIME YOUR JUMPS"), T("BACK FOR MORE ARE YA?"), T("USE PRACTICE MODE TO LEARN THE LAYOUT OF A LEVEL"),
+  T("LISTEN TO THE MUSIC TO HELP TIME YOUR JUMPS TO THE MUSIC"), T("BACK FOR MORE ARE YA?"), T("USE PRACTICE MODE TO LEARN THE LAYOUT OF A LEVEL"),
   T("IF AT FIRST YOU DON'T SUCCEED, TRY, TRY AGAIN..."), T("CUSTOMIZE YOUR CHARACTER'S ICON AND COLOR!"),
   T("SPIKES ARE NOT YOUR FRIENDS. DON'T FORGET TO JUMP"), T("BUILD YOUR OWN LEVELS USING THE LEVEL EDITOR"),
   T("CAN YOU BEAT THEM ALL?"), T("PRO TIP: DON'T CRASH"), T("HOLD DOWN TO KEEP JUMPING"), T("PRO TIP: JUMP"),
