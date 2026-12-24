@@ -118,7 +118,7 @@
         percent = nds[offset];
       } else {
         const extraEntry = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.ndc');
-        if (!extraEntry) throw new Error('The calculator is missing numdash.ndc, which stores progress for slots 4–16.');
+        if (!extraEntry) throw new Error('The calculator is missing numdash.ndc, which stores progress for slots 4–26.');
         const ndc = extraEntry[1], magic = new TextDecoder().decode(ndc.slice(0,4));
         const versions = {NDC1:{version:1,size:40,slots:5,offset:12},NDC2:{version:2,size:67,slots:8,offset:12},
           NDC3:{version:3,size:71,slots:8,offset:16},NDC4:{version:4,size:82,slots:8,offset:16},
