@@ -295,6 +295,49 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
   .calclist-columns .calclist-entry img{max-height:92px}
 }
 
+
+/* Calclist entry layout follows the reference: information left, full preview right. */
+.calclist-columns .calclist-entry{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;
+  gap:12px!important;
+  align-items:stretch!important;
+  padding:10px!important;
+}
+.calclist-main,.calclist-preview{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.calclist-heading{display:flex;align-items:center;gap:8px;min-height:54px;margin-bottom:4px}
+.calclist-heading .difficulty-wrap{flex:none}
+.calclist-heading .difficulty-wrap img{width:48px;height:48px}
+.calclist-columns .calclist-rank{font-size:34px!important;line-height:1;font-weight:1000}
+.calclist-columns .calclist-entry h3{font-size:clamp(15px,1.35vw,21px)!important;line-height:1.12;margin:3px 0 2px!important;overflow-wrap:anywhere}
+.calclist-by{font-size:clamp(12px,1vw,16px);line-height:1.2}
+.calclist-description{font-size:clamp(11px,.9vw,14px);line-height:1.3;margin:7px 0 9px;overflow-wrap:anywhere}
+.calclist-record-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:clamp(11px,.9vw,14px);line-height:1.25}
+.calclist-verifier{font-weight:600}
+.calclist-completions{display:inline-block;min-width:0}
+.calclist-completions summary{cursor:pointer;font-weight:800;white-space:nowrap}
+.calclist-completions ol{margin:5px 0 0;padding-left:20px;font-size:11px}
+.calclist-completions li{padding:2px 0;overflow-wrap:anywhere}
+.calclist-bottom{margin-top:auto;padding-top:9px;width:100%}
+.calclist-stars{font-size:clamp(13px,1.1vw,17px);line-height:1.2;overflow-wrap:anywhere}
+.calclist-preview{justify-content:flex-start;align-items:stretch}
+.calclist-columns .calclist-preview img{display:block;width:100%;height:auto!important;max-height:184px;object-fit:contain!important;object-position:center;background:transparent;border:0;border-radius:0}
+.calclist-id{margin-top:auto;padding-top:10px;align-self:flex-end;font-size:clamp(13px,1.1vw,18px);font-weight:700;text-align:right;overflow-wrap:anywhere}
+.calclist-id .copy-id{font-size:inherit}
+@media(max-width:1100px){
+  .calclist-columns .calclist-entry{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:10px!important}
+  .calclist-heading .difficulty-wrap img{width:42px;height:42px}
+  .calclist-columns .calclist-rank{font-size:30px!important}
+  .calclist-columns .calclist-preview img{max-height:150px}
+}
+@media(max-width:760px){
+  .calclist-columns .calclist-entry{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;gap:9px!important}
+  .calclist-heading{min-height:44px}
+  .calclist-heading .difficulty-wrap img{width:38px;height:38px}
+  .calclist-columns .calclist-rank{font-size:27px!important}
+  .calclist-columns .calclist-preview img{max-height:130px}
+}
+
 </style>
 </head>
 <body>
@@ -444,7 +487,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
     }
   },6000);
 })();
-</script><script src="cloud.js?v=public-level-search-20261223-2" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
+</script><script src="cloud.js?v=calclist-layout-20261224-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
 
 
 
