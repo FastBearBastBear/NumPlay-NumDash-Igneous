@@ -69,6 +69,7 @@ static Undo undo[UNDO_N], redo[UNDO_N];
 static int undo_len, redo_len;
 static SceneOpts opts;
 static bool settings_open;
+static bool view_only;
 static bool animated_colors;
 static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
@@ -313,6 +314,10 @@ void editor_open(int slot) {
   keys_open = !(progress.options & OPT_KEYS_SEEN); /* the first time: which key does what */
   fx_reset();
   fill_level(&edit_level, slot, &meta, count);
+  view_only = slot >= 16 ||
+              (progress.custom_official_mask & (1u << slot)) != 0 ||
+              meta.stars_enabled;
+  if (view_only) { app.dirty = false; keys_open = false; settings_open = false; }
 }
 
 /* ------------------------------------------------------------ editing */
@@ -605,8 +610,21 @@ void editor_tick(void) {
   if (app.fading_out) return;
   if (save_confirm_open) { save_confirm_tick(); return; }
   if (keys_tick()) return;
-  if (settings_open) { settings_tick(); return; }
+  if (settings_open) { if (!view_only) settings_tick(); else settings_open = false; return; }
   uint32_t h = app.hit;
+  if (view_only) {
+    if (h & K_BACK) { app.testing = false; app_go(SCR_CREATOR); return; }
+    if (h & K_EXE) {
+      app.testing = true; app.level = LEVEL_COUNT + app.slot; app.practice = false; app_go(SCR_PLAY); return;
+    }
+    if (h & K_LEFT) app.cur_x--;
+    if (h & K_RIGHT) app.cur_x++;
+    if (h & K_UP) app.cur_y++;
+    if (h & K_DOWN) app.cur_y--;
+    app.cur_x = clampi(app.cur_x, 0, 2100);
+    app.cur_y = clampi(app.cur_y, 0, 39);
+    return;
+  }
   if (h & K_BACK) {
     if (app.dirty) {
       save_confirm_open = true;
@@ -1005,7 +1023,7 @@ static void draw_cursor(void) {
   const Game *g = &app.g;
   float sx = wx_to_sx(g, app.cur_x * 30.0f), sy = wy_to_sy(g, app.cur_y * 30.0f + 30);
   int x = (int)floorf(sx + .5f), y = (int)floorf(sy + .5f);
-  if (app.edit_mode == MODE_BUILD) {
+  if (!view_only && app.edit_mode == MODE_BUILD) {
     int ox, oy, t = brush_type();
     cell_offset(t, app.rotate, &ox, &oy);
     draw_type_icon(t, x + 10 + ox * 2 / 3, y + 10 - oy * 2 / 3, 40, app.rotate, 150);
@@ -1022,6 +1040,11 @@ static void panel(void) {
   const int top = 178;
   gfx_blend(0, top, GFX_W, GFX_H - top, 0, 190);
   gfx_fill(0, top, GFX_W, 1, rgb(90, 90, 90));
+  if (view_only) {
+    ui_title(FONT_BIG, 160, 203, T("VIEW ONLY"));
+    gfx_text_center(FONT_SMALL, 160, 224, T("LEVEL AND SETTINGS ARE LOCKED"), 0xffff, 0xffff, 230);
+    return;
+  }
   static const char *const modes[3] = {T("BUILD"), T("EDIT"), T("DELETE")};
   for (int i = 0; i < 3; i++) ui_text_button(30, top + 12 + i * 20, 50, 17, modes[i], app.edit_mode == i ? BTN_GREEN : BTN_GRAY, 1);
   int page = app.edit_page;
@@ -1037,30 +1060,22 @@ static void panel(void) {
     gfx_round_rect(bx + 2, by + 2, 24, 22, 3, on ? rgb(60, 160, 40) : rgb(105, 105, 105), 256);
     draw_type_icon(palette_types[idx], bx + 14, by + 9, 13, 0, 256);
 #if ND_EXTRA_LEVELS
-    /* Keep longer object names inside the narrow palette tiles. */
     gfx_text_ex(FONT_SMALL, bx + 14, by + 20, editor_palette_label(palette_types[idx]), 179, 0, 0xffff, 256);
 #else
     gfx_text_center(FONT_SMALL, bx + 14, by + 23, editor_palette_label(palette_types[idx]), 0xffff, 0xffff, 256);
 #endif
   }
-  /* Keep the editor page indicator compact as the palette grows. */
   const int dot_cols = ((int)pages + 1) / 2;
   const int dot_step = 10;
   const int dot_x0 = 286 - (dot_cols - 1) * dot_step / 2;
   for (int i = 0; i < (int)pages; i++) {
-    int row = i / dot_cols;
-    int col = i % dot_cols;
-    int dx = dot_x0 + col * dot_step;
-    int dy = top + 8 + row * 11;
+    int row = i / dot_cols, col = i % dot_cols;
+    int dx = dot_x0 + col * dot_step, dy = top + 8 + row * 11;
     gfx_disc(dx * 16, dy * 16, 4 * 16, 0, 200, BLEND_NORMAL);
-    gfx_disc(dx * 16, dy * 16, 3 * 16,
-             i == page ? rgb(0, 255, 255) : rgb(125, 125, 125),
-             256, BLEND_NORMAL);
+    gfx_disc(dx * 16, dy * 16, 3 * 16, i == page ? rgb(0, 255, 255) : rgb(125, 125, 125), 256, BLEND_NORMAL);
   }
-  char buf[16];
-  int n = gfx_format_uint(buf, count);
-  buf[n++] = '/';
-  gfx_format_uint(buf + n, CUSTOM_MAX);
+  char buf[16]; int n = gfx_format_uint(buf, count);
+  buf[n++] = '/'; gfx_format_uint(buf + n, CUSTOM_MAX);
   color_t count_color = (storage_full || count >= CUSTOM_MAX) ? rgb(255, 55, 55) : 0xffff;
   gfx_text_center(FONT_SMALL, 286, top + 40, buf, count_color, count_color, 256);
   static const char *const rots[4] = {T("ROT 0"), T("ROT 90"), T("ROT 180"), T("ROT 270")};
@@ -1141,8 +1156,9 @@ void editor_draw(void) {
   }
   if (app.dirty) gfx_text(FONT_SMALL, 6, y1, T("UNSAVED"), rgb(255, 220, 120), rgb(255, 180, 60), 230);
   gfx_text_right(FONT_SMALL, 314, y0, T("EXE: PLAYTEST"), 0xffff, 0xffff, 200);
-  gfx_text_right(FONT_SMALL, 314, y1, T("LN: SETTINGS"), 0xffff, 0xffff, 200);
-  if (settings_open) settings_draw();
+  if (view_only) gfx_text_right(FONT_SMALL, 314, y1, T("VIEW ONLY"), rgb(255, 220, 120), rgb(255, 180, 60), 200);
+  else gfx_text_right(FONT_SMALL, 314, y1, T("LN: SETTINGS"), 0xffff, 0xffff, 200);
+  if (settings_open && !view_only) settings_draw();
   if (keys_open) keys_draw();
   if (save_confirm_open) save_confirm_draw();
 }
@@ -1300,12 +1316,13 @@ void creator_draw(void) {
       gfx_text(FONT_SMALL, x + 63, y + (app.creator_page == 2 ? 25 : 31), buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
+    bool rated = slot >= 16 || (progress.custom_official_mask & (1u << slot)) != 0 || m->stars_enabled;
     int edit_style = app.creator_page == 2 ? BTN_YELLOW : (app.creator_page ? BTN_RED : BTN_GREEN);
     int play_style = app.creator_page == 2 ? BTN_CHERRI : (app.creator_page ? BTN_PURPLE : BTN_CYAN);
     int edit_y = app.creator_page == 2 ? y + 7 : y + 8;
     int play_y = app.creator_page == 2 ? y + 22 : y + 27;
     int button_h = app.creator_page == 2 ? 12 : 17;
-    ui_text_button(x + 123, edit_y, 27, button_h, T("EDIT"), edit_style,
+    ui_text_button(x + 123, edit_y, 27, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
     ui_text_button(x + 123, play_y, 27, button_h, T("PLAY"), play_style,
                    selected && app.sel == 1 ? 1.12f : 1);
