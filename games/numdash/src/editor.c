@@ -635,7 +635,7 @@ void editor_tick(void) {
     return;
   }
   uint32_t h = app.hit;
-  if ((h & K_PAGE9) && (app.keys & K_SHIFT)) {
+  if (h & K_HITBOXES) {
     app.show_hitboxes = !app.show_hitboxes;
     return;
   }
