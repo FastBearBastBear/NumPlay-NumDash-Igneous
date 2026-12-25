@@ -196,7 +196,7 @@ static const struct {
   eadk_key_t key;
 } KEYS[] = {
   {SDL_SCANCODE_LEFT, eadk_key_left}, {SDL_SCANCODE_RIGHT, eadk_key_right}, {SDL_SCANCODE_UP, eadk_key_up},
-  {SDL_SCANCODE_DOWN, eadk_key_down}, {SDL_SCANCODE_RETURN, eadk_key_ok},
+  {SDL_SCANCODE_DOWN, eadk_key_down}, {SDL_SCANCODE_RETURN, eadk_key_ok}, {SDL_SCANCODE_SPACE, eadk_key_exe},
   {SDL_SCANCODE_ESCAPE, eadk_key_back}, {SDL_SCANCODE_END, eadk_key_back}, {SDL_SCANCODE_HOME, eadk_key_home},
   {SDL_SCANCODE_LSHIFT, eadk_key_shift}, {SDL_SCANCODE_RSHIFT, eadk_key_shift},
   {SDL_SCANCODE_TAB, eadk_key_toolbox}, {SDL_SCANCODE_BACKSPACE, eadk_key_backspace},
