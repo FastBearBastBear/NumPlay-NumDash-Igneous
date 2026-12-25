@@ -722,13 +722,13 @@ void editor_tick(void) {
     if (right) {
       if (mouse_right_was_down) {
         app.edit_cam_x -= (float)(mx - mouse_last_x);
-        app.edit_cam_y -= (float)(my - mouse_last_y);
+        app.edit_cam_y += (float)(my - mouse_last_y);
         if (app.edit_cam_x < -60) app.edit_cam_x = -60;
         if (app.edit_cam_x > 63000) app.edit_cam_x = 63000;
         if (app.edit_cam_y < 0) app.edit_cam_y = 0;
         if (app.edit_cam_y > 1200) app.edit_cam_y = 1200;
         app.cur_x = clampi((int)((mx + app.edit_cam_x) / 30.0f), 0, 2100);
-        app.cur_y = clampi((int)((my + app.edit_cam_y) / 30.0f), 0, 39);
+        app.cur_y = clampi((int)((app.edit_cam_y + 240.0f - my) / 30.0f), 0, 39);
       }
       mouse_last_x = mx; mouse_last_y = my;
     }
