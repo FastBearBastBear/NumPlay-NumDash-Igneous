@@ -89,7 +89,7 @@
   function status(message) { $('usbStatus').textContent = message; }
   function controls() {
     const connected = isConnected() && !busy;
-    $('usbConnect').disabled = busy || !!calc || virtualMode;
+    $('usbConnect').disabled = busy || !!calc;
     if ($('usbUsePort')) $('usbUsePort').disabled = busy || !!calc || virtualMode;
     $('usbSlot').disabled = busy;
     $('usbUpload').disabled = !connected;
@@ -97,7 +97,7 @@
     if ($('usbExportGD')) $('usbExportGD').disabled = !connected;
     document.querySelectorAll('[data-download-calclist-top10]').forEach(b=>b.disabled=!connected||busy);
     $('usbDisconnect').disabled = busy || !isConnected();
-    document.querySelectorAll('[data-usb-connect]').forEach(b=>b.disabled=busy||!!calc||virtualMode);
+    document.querySelectorAll('[data-usb-connect]').forEach(b=>b.disabled=busy||!!calc);
     document.querySelectorAll('[data-use-port]').forEach(b=>b.disabled=busy||!!calc||virtualMode);
     document.querySelectorAll('[data-usb-disconnect]').forEach(b=>b.disabled=busy||!isConnected());
     document.querySelectorAll('[data-usb-status]').forEach(el=>{
@@ -105,7 +105,7 @@
         ? (virtualMode ? 'Connected: Virtual Calculator · using this account’s Run Port save.' : 'Connected: '+(calc.model||'NumWorks')+(calc.software?' · Epsilon '+calc.software:'')+'. You can download this list to NumDash.')
         : 'Not connected. Connect your NumWorks calculator or choose Use Port.';
     });
-    if ($('batchConnect')) $('batchConnect').disabled = busy || !!calc || virtualMode;
+    if ($('batchConnect')) $('batchConnect').disabled = busy || !!calc;
     if ($('batchDisconnect')) $('batchDisconnect').disabled = busy || !isConnected();
     if ($('batchReadButton')) $('batchReadButton').disabled = !connected;
     if ($('batchExportGD')) $('batchExportGD').disabled = !connected;
@@ -118,8 +118,13 @@
     status('Connected: ' + (calc.model || 'NumWorks') + (calc.software ? ' · Epsilon ' + calc.software : '') + '. Choose a slot.');
   }
   async function connect() {
-    if (busy || calc || virtualMode) return;
+    if (busy || calc) return;
+    // Use Port is a selectable virtual connection, not a permanent lockout.
+    // Let the user switch back to a physical NumWorks calculator directly.
+    const restoreVirtual = virtualMode;
+    if (restoreVirtual) { virtualMode = false; snapshot = null; }
     if (!window.isSecureContext || !navigator.usb) {
+      if (restoreVirtual) { virtualMode = true; snapshot = { files: true }; controls(); }
       status('USB needs a secure browser page with WebUSB support. Open this page in Chrome or Edge on a computer.');
       return;
     }
@@ -128,7 +133,16 @@
     catch (e) {
       if (calc) { try { await calc.close(); } catch (_) {} }
       calc = null; snapshot = null; status(e.message || 'Could not connect to the calculator.');
-    } finally { busy = false; controls(); }
+    } finally {
+      busy = false;
+      // If the physical connection was cancelled or failed, keep the previous
+      // Virtual Calculator connection available rather than leaving no device.
+      if (restoreVirtual && !calc && !virtualMode) {
+        virtualMode = true;
+        snapshot = { files: true };
+      }
+      controls();
+    }
   }
   async function disconnect() {
     if (!isConnected() || busy) return;
