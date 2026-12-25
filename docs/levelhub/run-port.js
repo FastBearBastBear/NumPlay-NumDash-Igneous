@@ -222,6 +222,7 @@
       if (!session || !session.user || !session.user.id) throw new Error('Sign in to use your account’s Virtual Calculator save.');
       if (typeof encoded !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw new TypeError('Virtual Calculator storage data is invalid.');
       queueSave(Object.assign({}, saveData, { gameStorageBase64: encoded }));
+      applyGameStorageToLocal();
     },
     flush: async () => {
       if (saveTimer) { window.clearTimeout(saveTimer); saveTimer = null; }
