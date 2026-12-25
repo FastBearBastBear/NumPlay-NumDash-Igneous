@@ -111,7 +111,7 @@ $(PORT_OUT)/data_embed.c: $(PORT_ASM) $(NP_PLATFORM)/embed.py
 $(PORT_OUT)/$(PORT_ID).html: $(PORT_DEPS) $(PORT_SRC) $(WEB_DATA) $(PORT_CXX_OBJ) $(wildcard $(NP_PLATFORM)/include/*.h) \
   $(NP_PLATFORM)/sdl/np_sdl.c $(NP_PLATFORM)/sdl/shell.html
 	@mkdir -p $(@D)
-	$(Q) emcc $(PORT_CFLAGS) -g0 -O2 --use-port=sdl3 -sASYNCIFY -sALLOW_MEMORY_GROWTH -sENVIRONMENT=web \
+	$(Q) emcc $(PORT_CFLAGS) -g0 -O2 --use-port=sdl3 -sASYNCIFY -sALLOW_MEMORY_GROWTH -sENVIRONMENT=web -sEXPORTED_RUNTIME_METHODS=ccall \
 	  --shell-file $(NP_PLATFORM)/sdl/shell.html \
 	  $(PORT_SRC) $(WEB_DATA) $(PORT_CXX_OBJ) $(NP_PLATFORM)/sdl/np_sdl.c $(PORT_COMMON) \
 	  $(if $(PORT_CXX),$(NP_PLATFORM)/common/np_cxx_rt.c) -o $@
