@@ -1570,14 +1570,18 @@ void creator_draw(void) {
   gfx_vgrad(10, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   gfx_vgrad(306, 44, 4, 166, rgb(190, 242, 72), rgb(80, 150, 30));
   ui_top_bar(34, false);
-  ui_title(FONT_BIG, 160, 30, app.creator_page == 3 ? T("IMPOSSIBLE TOP 10") : app.creator_page == 2 ? T("CALCLIST TOP 10") : T("MY LEVELS"));
+  ui_title(FONT_BIG, 160, 30, app.creator_page >= 2 ? T("TOP 10") : T("MY LEVELS"));
+  if (app.creator_page == 2)
+    gfx_text_center(FONT_SMALL, 160, 42, T("THE CALCLIST"), rgb(255, 230, 190), rgb(255, 230, 190), 256);
+  else if (app.creator_page == 3)
+    gfx_text_center(FONT_SMALL, 160, 42, T("THE IMPOSSIBLE CALCLIST"), rgb(255, 230, 190), rgb(255, 230, 190), 256);
   int rows = app.creator_page >= 2 ? 5 : 4;
   int entries = app.creator_page >= 2 ? 10 : 8;
   for (int i = 0; i < entries; i++) {
     int slot = app.creator_page >= 2 ? 16 + i : app.creator_page * 8 + i;
     int col = i / rows, row = i % rows;
     int x = col ? 162 : 10;
-    int y = app.creator_page >= 2 ? 44 + row * 34 : 44 + row * 42;
+    int y = app.creator_page >= 2 ? 48 + row * 32 : 44 + row * 42;
     int card_h = app.creator_page >= 2 ? 32 : 40;
     color_t c = row & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
     gfx_fill(x, y, 148, card_h, c);
@@ -1614,9 +1618,9 @@ void creator_draw(void) {
     bool rated = slot >= 16 || (progress.custom_official_mask & (1u << slot)) != 0;
     int edit_style = app.creator_page >= 2 ? (app.creator_page == 3 ? BTN_BLACK : BTN_YELLOW) : (app.creator_page ? BTN_RED : BTN_GREEN);
     int play_style = app.creator_page >= 2 ? (app.creator_page == 3 ? BTN_RED : BTN_CHERRI) : (app.creator_page ? BTN_PURPLE : BTN_CYAN);
-    int edit_y = app.creator_page >= 2 ? y + 8 : y + 9;
-    int play_y = app.creator_page >= 2 ? y + 23 : y + 28;
-    int button_h = app.creator_page >= 2 ? 14 : 17;
+    int edit_y = app.creator_page >= 2 ? y + 2 : y + 9;
+    int play_y = app.creator_page >= 2 ? y + 17 : y + 28;
+    int button_h = app.creator_page >= 2 ? 13 : 17;
     int button_x = x + (app.creator_page >= 2 ? 125 : 127);
     int button_w = 38;
     ui_text_button(button_x, edit_y, button_w, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
@@ -1676,7 +1680,7 @@ void creator_draw(void) {
       gfx_round_rect(x, y, 132, h, 4, rgb(35, 70, 105), 256);
       gfx_round_rect(x + 1, y + 1, 130, h - 2, 3, rgb(65, 115, 155), 256);
       int name_y = y + (app.creator_page >= 2 ? 7 : 10);
-      int progress_y = y + (app.creator_page >= 2 ? 19 : 26);
+      int progress_y = y + (app.creator_page >= 2 ? 24 : 26);
       gfx_text(FONT_SMALL, x + 6, name_y, creator_slot_name(slot), 0xffff, 0xffff, 256);
       char attempts_text[16];
       gfx_format_uint(attempts_text, progress.lv[LEVEL_COUNT + slot].attempts);
