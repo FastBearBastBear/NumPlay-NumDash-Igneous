@@ -151,9 +151,14 @@ static bool draw_gfx_grounds;
 
 #define MAX_HITBOXES 900
 typedef struct {
-  float x, y, hw, hh, angle, radius;
+  float x, y;
+  union {
+    struct { float hw, hh, angle; } box;
+    float radius;
+  } geometry;
   uint8_t hit, shape, orient;
 } Hitbox;
+_Static_assert(sizeof(Hitbox) == 24, "Hitbox storage must stay compact");
 static Hitbox hitboxes[MAX_HITBOXES];
 static int nhitboxes;
 
@@ -170,7 +175,7 @@ static void scene_add_hitbox(const Level *L, const RObj *o, float x, float y) {
   float sx, sy;
   obj_scale_xy(L, o, &sx, &sy);
   if (d->shape == SHAPE_CIRCLE) {
-    b->radius = d->w10 * 0.1f * scale_of(L, o);
+    b->geometry.radius = d->w10 * 0.1f * scale_of(L, o);
   } else if (d->shape == SHAPE_SLOPE) {
     float w = d->w10 * 0.1f * fabsf(sx);
     float h = d->h10 * 0.1f * fabsf(sy);
@@ -179,23 +184,23 @@ static void scene_add_hitbox(const Level *L, const RObj *o, float x, float y) {
     int quarter = xf & 3, flip_x = (xf >> 2) & 1, flip_y = (xf >> 3) & 1;
     if (quarter & 1) { float t = w; w = h; h = t; }
     quarter += flip_x && flip_y ? 2 : flip_x ? 1 : flip_y ? 3 : 0;
-    b->hw = w * 0.5f;
-    b->hh = h * 0.5f;
+    b->geometry.box.hw = w * 0.5f;
+    b->geometry.box.hh = h * 0.5f;
     b->orient = (uint8_t)(quarter & 3);
   } else {
-    obj_hitbox(o, &b->hw, &b->hh);
+    obj_hitbox(o, &b->geometry.box.hw, &b->geometry.box.hh);
     if (obj_scale(o)) {
       if (obj_rot(o) & 256) { float t = sx; sx = sy; sy = t; }
-      b->hw *= fabsf(sx);
-      b->hh *= fabsf(sy);
+      b->geometry.box.hw *= fabsf(sx);
+      b->geometry.box.hh *= fabsf(sy);
     }
     /* Free-angle hazards and function objects use an oriented-box test;
        solids keep the axis-aligned dimensions used by solid(). */
     if (d->hit != HIT_SOLID && obj_xf(o) < 0) {
       obj_scale_xy(L, o, &sx, &sy);
-      b->hw = d->w10 * 0.05f * fabsf(sx);
-      b->hh = d->h10 * 0.05f * fabsf(sy);
-      b->angle = obj_rot(o) * (6.2831853f / 1024);
+      b->geometry.box.hw = d->w10 * 0.05f * fabsf(sx);
+      b->geometry.box.hh = d->h10 * 0.05f * fabsf(sy);
+      b->geometry.box.angle = obj_rot(o) * (6.2831853f / 1024);
     }
   }
   if (d->hx2) {
@@ -251,15 +256,15 @@ static void scene_draw_hitboxes(void) {
   for (int i = 0; i < nhitboxes; i++) {
     const Hitbox *b = &hitboxes[i];
     color_t c = scene_hitbox_color(b->hit);
-    if (b->angle != 0) {
+    if (b->geometry.box.angle != 0) {
       if (b->hit == HIT_HAZARD) rotated_death = true;
       if (b->hit == HIT_SPECIAL) rotated_function = true;
     }
     if (b->shape == SHAPE_CIRCLE) {
       gfx_ring((int)(wx_to_sx(G, b->x) * 16), (int)(wy_to_sy(G, b->y) * 16),
-               (int)(b->radius * PX * 16), 16, c, 245, BLEND_NORMAL);
+               (int)(b->geometry.radius * PX * 16), 16, c, 245, BLEND_NORMAL);
     } else if (b->shape == SHAPE_SLOPE) {
-      float x[3], y[3], hw = b->hw, hh = b->hh;
+      float x[3], y[3], hw = b->geometry.box.hw, hh = b->geometry.box.hh;
       switch (b->orient & 3) {
         case 0: x[0] = b->x - hw; y[0] = b->y - hh; x[1] = b->x + hw; y[1] = b->y - hh; x[2] = b->x + hw; y[2] = b->y + hh; break;
         case 1: x[0] = b->x - hw; y[0] = b->y + hh; x[1] = b->x - hw; y[1] = b->y - hh; x[2] = b->x + hw; y[2] = b->y - hh; break;
@@ -268,7 +273,7 @@ static void scene_draw_hitboxes(void) {
       }
       for (int k = 0; k < 3; k++) scene_world_line(x[k], y[k], x[(k + 1) % 3], y[(k + 1) % 3], c);
     } else {
-      scene_world_box(b->x, b->y, b->hw, b->hh, b->angle, c);
+      scene_world_box(b->x, b->y, b->geometry.box.hw, b->geometry.box.hh, b->geometry.box.angle, c);
     }
   }
   /* The player has one shared non-rotating collision box, not separate
