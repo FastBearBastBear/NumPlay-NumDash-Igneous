@@ -530,3 +530,57 @@ void menu_draw(void) {
     default: break;
   }
 }
+
+/* Translate Run Port clicks into the same navigation/activation keys as the
+   calculator controls. Coordinates are logical 320x240 screen pixels. */
+uint32_t menu_pointer(int x, int y) {
+  if (app.screen == SCR_MENU) {
+    if (popup) {
+      if (popup == POP_SETTINGS) {
+        int row = (y - 25) / 18;
+        int count = progress.cherri_unlocked ? 11 : 10;
+        if (x >= 72 && x <= 300 && row >= 0 && row < count) {
+          popup_sel = row;
+          return K_OK;
+        }
+        if (y >= 215) { app_save_progress(); popup = POP_NONE; return 0; }
+      } else if (popup == POP_HELP) {
+        if (y >= 190 && x < 160) return K_LEFT;
+        if (y >= 190 && x >= 160) return K_RIGHT;
+        return K_OK;
+      } else return K_OK;
+      return 0;
+    }
+    if (x < 105 && y >= 75 && y <= 160) { app.sel = 0; return K_OK; }
+    if (x >= 105 && x < 215 && y >= 70 && y <= 160) { app.sel = 1; return K_OK; }
+    if (x >= 215 && y >= 75 && y <= 160) { app.sel = 2; return K_OK; }
+    if (y >= 180 && y <= 235) {
+      if (x < 136) app.sel = 3;
+      else if (x < 184) app.sel = 4;
+      else app.sel = 5;
+      return K_OK;
+    }
+  } else if (app.screen == SCR_SELECT) {
+    if (y < 48 && x < 48) return K_BACK;
+    if (y >= 75 && y <= 190) return K_OK;
+    if (y >= 85 && y <= 155) return x < 65 ? K_LEFT : x > 255 ? K_RIGHT : K_OK;
+    if (x < 48) return K_LEFT;
+    if (x > 272) return K_RIGHT;
+  } else if (app.screen == SCR_GARAGE) {
+    if (y < 48 && x < 48) return K_BACK;
+    if (y >= 96 && y <= 122) {
+      app.row = 0;
+      app.garage_tab = x < 160 ? 0 : 1;
+      return 0;
+    }
+    if (y >= 125 && y <= 196) {
+      int col = (x - 13) / 21, row = (y - 128) / 22;
+      if (col >= 0 && col < 14 && row >= 0 && row < 3) {
+        app.row = 1;
+        app.sel = row * 14 + col;
+        return K_OK;
+      }
+    }
+  }
+  return 0;
+}
