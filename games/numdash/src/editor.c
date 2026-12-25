@@ -781,6 +781,33 @@ static void settings_tick(void) {
 
 void editor_tick(void) {
   if (app.fading_out) return;
+#ifdef __EMSCRIPTEN__
+  /* Modal editor panels consume pointer clicks before their keyboard-only
+     early returns, so the overlays are fully operable without a keyboard. */
+  {
+    static bool modal_pointer_was_down;
+    int px = 0, py = 0;
+    bool down = (platform_pointer(&px, &py) & 1u) != 0;
+    if (down && !modal_pointer_was_down) {
+      if (save_confirm_open) {
+        if (py >= 125 && py <= 185) save_confirm_sel = py >= 157 ? 2 : px < 160 ? 0 : 1;
+        app.hit |= K_OK;
+      } else if (keys_open) {
+        keys_open = false;
+        if (!(progress.options & OPT_KEYS_SEEN)) { progress.options |= OPT_KEYS_SEEN; app_save_progress(); }
+      } else if (settings_open) {
+        if (py >= 45 && py <= 180) {
+          settings_sel = clampi((py - 56 + 11) / 22, 0, 5);
+          app.hit |= (px >= 155 && px <= 225) ? K_RIGHT : K_OK;
+        } else if (py >= 178 && py <= 205) {
+          settings_sel = px < 190 ? 6 : 7;
+          app.hit |= K_OK;
+        } else if (py >= 205 && px < 70) app.hit |= K_BACK;
+      }
+    }
+    modal_pointer_was_down = down;
+  }
+#endif
   if (save_confirm_open) { save_confirm_tick(); return; }
   if (keys_tick()) return;
   if (settings_open) {
@@ -874,9 +901,7 @@ void editor_tick(void) {
             if (app.brush >= (int)palette_count) app.brush = (int)palette_count - 1;
           }
         }
-      }
-#ifdef __EMSCRIPTEN__
-      else if (my >= 0 && my <= 44 && mx >= 252 && mx <= 315) {
+      } else if (my >= 0 && my <= 44 && mx >= 252 && mx <= 315) {
         mouse_ui_press = true;
         if (my <= 22) {
           app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
