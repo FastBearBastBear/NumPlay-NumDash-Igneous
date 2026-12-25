@@ -560,6 +560,25 @@ void gfx_sprite_ex_rows(int spr, int x16, int y16, int ang16, int scale256, int 
   *y1 = g.by + g.bh;
 }
 
+/* PF_QUAD sprites are drawn four times, mirrored about their shared anchor.
+   Their union can be taller than the unflipped source rectangle when its
+   anchor is off-centre. Include all four mirrored bounds for strip culling. */
+void gfx_sprite_ex_quad_rows(int spr, int x16, int y16, int ang16, int scale256, int *y0, int *y1) {
+  const Sprite *s = sprite_def(spr);
+  int lo = 32767, hi = -32768;
+  for (int q = 0; q < 4; q++) {
+    Sprite mirrored = *s;
+    if (q == 1 || q == 2) mirrored.ax = (int16_t)(s->w - s->ax);
+    if (q >= 2) mirrored.ay = (int16_t)(s->h - s->ay);
+    ExGeom g;
+    ex_geom(&mirrored, x16, y16, ang16, scale256, 1.f, &g);
+    if (g.by < lo) lo = g.by;
+    if (g.by + g.bh > hi) hi = g.by + g.bh;
+  }
+  *y0 = lo;
+  *y1 = hi;
+}
+
 static void gfx_sprite_ex_scaled(int spr, int x16, int y16, int ang16, int scale256, float yscale, int flips, color_t tint, unsigned alpha, int mode) {
   if (spr < 0 || !alpha || scale256 <= 0) return;
   const Sprite *s = sprite_def(spr);
