@@ -388,6 +388,23 @@
     gameStage.classList.toggle('runport-stage-fullscreen', entering);
     lastFullscreenEscape = 0;
     $('runPortFullscreen').textContent = entering ? 'EXIT FULLSCREEN (ESC ×2)' : 'FULLSCREEN';
+    if (entering) {
+      // Move keyboard focus straight into the game when fullscreen is enabled.
+      // The iframe is same-origin, so focus its document/window as well.
+      window.requestAnimationFrame(() => {
+        if (!runtimeFrame || !runtimeFrame.isConnected) return;
+        try {
+          runtimeFrame.focus();
+          runtimeFrame.contentWindow.focus();
+          const gameDocument = runtimeFrame.contentDocument;
+          if (gameDocument) {
+            const active = gameDocument.activeElement;
+            if (active && typeof active.blur === 'function') active.blur();
+            gameDocument.body && gameDocument.body.focus && gameDocument.body.focus();
+          }
+        } catch (_) { /* Keep fullscreen usable if browser focus is restricted. */ }
+      });
+    }
   });
   $('runPortGameStage').addEventListener('click', async event => {
     const button = event.target.closest('#runPortLaunchGame');
