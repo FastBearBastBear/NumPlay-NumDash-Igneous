@@ -198,6 +198,8 @@ void app_tick(uint32_t keys) {
       } else keys |= K_OK;
     } else if (app.screen == SCR_EDITOR) {
       /* The editor handles its own placement and toolbar hit testing. */
+    } else if (app.screen == SCR_CREATOR) {
+      keys |= creator_pointer(pointer_x, pointer_y);
     } else if (app.screen == SCR_PLAY) {
       keys |= play_pointer(pointer_x, pointer_y);
     } else {
