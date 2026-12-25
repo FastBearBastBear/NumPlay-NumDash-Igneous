@@ -88,8 +88,8 @@
         ? (virtualMode ? 'Connected: Virtual Calculator · using this account’s Run Port save.' : 'Connected: '+(calc.model||'NumWorks')+(calc.software?' · Epsilon '+calc.software:'')+'. You can download this list to NumDash.')
         : 'Not connected. Connect your NumWorks calculator or choose Use Port.';
     });
-    if ($('batchConnect')) $('batchConnect').disabled = busy || !!calc;
-    if ($('batchDisconnect')) $('batchDisconnect').disabled = busy || !calc;
+    if ($('batchConnect')) $('batchConnect').disabled = busy || !!calc || virtualMode;
+    if ($('batchDisconnect')) $('batchDisconnect').disabled = busy || !isConnected();
     if ($('batchReadButton')) $('batchReadButton').disabled = !connected;
     if ($('batchExportGD')) $('batchExportGD').disabled = !connected;
     if ($('batchWriteButton')) $('batchWriteButton').disabled = !connected;
