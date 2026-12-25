@@ -321,8 +321,10 @@ static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L->colors[CH_LINE], 255, 3);
   memset(L->colors[CH_OBJ], 255, 3);
   L->bpm = 120;
-  L->stars = (progress.custom_official_mask & (1u << slot)) ? progress.custom_official_stars[slot] :
-             (m->stars_enabled ? m->stars : 0);
+  bool remote_top10 = slot >= 16 && app.creator_page >= 2;
+  L->stars = remote_top10 ? m->stars :
+             ((progress.custom_official_mask & (1u << slot)) ? progress.custom_official_stars[slot] :
+              (m->stars_enabled ? m->stars : 0));
   L->start_mode = (m->flags & 7) <= MODE_SWING ? (m->flags & 7) : MODE_CUBE;
   L->start_mini = (m->flags >> 3) & 1;
   L->start_dual = (m->flags >> 4) & 1;
@@ -1589,12 +1591,15 @@ void creator_draw(void) {
     const CustomMeta *m = creator_slot_meta(slot);
     gfx_text(FONT_SMALL, x + 5, y + (app.creator_page >= 2 ? 11 : 13), creator_slot_name(slot), 0xffff, 0xffff, 256);
     if (app.creator_page < 2) {
-      bool official = (progress.custom_official_mask & (1u << slot)) != 0;
+      bool remote_top10 = app.creator_page >= 2;
+      bool official = remote_top10 || (progress.custom_official_mask & (1u << slot)) != 0;
       bool has_rating = official || m->stars_enabled;
       if (has_rating) {
-        unsigned rating = official ? progress.custom_official_stars[slot] : m->stars;
-        int sx = x + 5 + gfx_text_width(FONT_SMALL, slot_names[slot]) + 11;
-        if (sx + 22 <= x + 114) {
+        unsigned rating = remote_top10 ? m->stars :
+                          (official ? progress.custom_official_stars[slot] : m->stars);
+        int sx = remote_top10 ? x + 111 :
+                 x + 5 + gfx_text_width(FONT_SMALL, slot_names[slot]) + 11;
+        if (sx + 22 <= x + 148) {
           gfx_sprite(official ? SPR_STAR_UI_GOLD : SPR_STAR_UI, sx, y + 9, 0, 0xffff, 256, BLEND_NORMAL);
           char rating_text[8];
           gfx_format_uint(rating_text, rating);
