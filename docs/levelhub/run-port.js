@@ -293,6 +293,23 @@
   }
   openButton.addEventListener('click', () => showScreen(true));
   $('closeRunPort').addEventListener('click', () => showScreen(false));
+  $('runPortFullscreen').addEventListener('click', async () => {
+    if (!runtimeFrame || !runtimeFrame.isConnected) {
+      setSaveStatus('Launch NumDash before entering fullscreen.');
+      return;
+    }
+    try {
+      if (typeof runtimeFrame.requestFullscreen === 'function') {
+        await runtimeFrame.requestFullscreen();
+      } else if (typeof runtimeFrame.webkitRequestFullscreen === 'function') {
+        runtimeFrame.webkitRequestFullscreen();
+      } else {
+        throw new Error('Fullscreen is not supported by this browser.');
+      }
+    } catch (error) {
+      setSaveStatus('Could not enter fullscreen: ' + (error.message || String(error)));
+    }
+  });
   $('runPortGameStage').addEventListener('click', async event => {
     const button = event.target.closest('#runPortLaunchGame');
     if (!button) return;
