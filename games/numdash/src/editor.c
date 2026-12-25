@@ -84,7 +84,7 @@ static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
-static bool mouse_left_was_down, mouse_right_was_down, mouse_swiping;
+static bool mouse_left_was_down, mouse_right_was_down;
 static uint32_t mouse_left_started;
 static int mouse_last_x, mouse_last_y, mouse_last_cell_x = -1, mouse_last_cell_y = -1;
 static bool page_warning_open;
@@ -712,7 +712,6 @@ void editor_tick(void) {
     }
     if (left && !mouse_left_was_down) {
       mouse_left_started = platform_millis();
-      mouse_swiping = false;
       if (my >= 0 && my <= 31 && mx >= 252 && mx <= 315) {
         app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
         mouse_last_cell_x = mouse_last_cell_y = -1;
@@ -730,7 +729,6 @@ void editor_tick(void) {
       app.cur_x = cell_x;
       app.cur_y = cell_y;
       if (held_ms >= 350) {
-        mouse_swiping = true;
         if (cell_x != mouse_last_cell_x || cell_y != mouse_last_cell_y) {
           place();
           mouse_last_cell_x = cell_x;
@@ -739,7 +737,6 @@ void editor_tick(void) {
       }
     }
     if (!left) {
-      mouse_swiping = false;
       mouse_last_cell_x = mouse_last_cell_y = -1;
     }
     mouse_left_was_down = left;
