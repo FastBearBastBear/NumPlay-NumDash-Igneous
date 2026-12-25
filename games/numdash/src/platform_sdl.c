@@ -6,6 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+void platform_runport_attempt(const char *id) { (void)id; }
+void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
+  (void)id; (void)percent; (void)coins;
+}
+
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *texture;
