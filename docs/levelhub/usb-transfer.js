@@ -23,7 +23,15 @@
       if (end >= at + 2 + total) throw new Error('Virtual Calculator save contains a file without a name.');
       const name = new TextDecoder().decode(bytes.slice(at + 2, end));
       if (!name || files.has(name)) throw new Error('Virtual Calculator save contains an empty or duplicate filename.');
-      files.set(name, bytes.slice(end + 1, at + 2 + total));
+      let data = bytes.slice(end + 1, at + 2 + total);
+      if (/\\.ndl$/i.test(name)) {
+        const magic = new TextDecoder().decode(data.slice(0, 4));
+        const header = magic === 'NDL4' ? 19 : magic === 'NDL3' ? 17 : (magic === 'NDL1' || magic === 'NDL2') ? 16 : 0;
+        const exact = header ? header + rd16(data, 8) : 0;
+        if (!exact || exact > data.length) throw new Error('Virtual Calculator level file ' + name + ' is invalid.');
+        data = data.slice(0, exact);
+      }
+      files.set(name, data);
       at += 2 + total;
     }
     throw new Error('Virtual Calculator save is missing its end marker.');
