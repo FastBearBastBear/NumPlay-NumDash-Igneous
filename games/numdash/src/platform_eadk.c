@@ -90,7 +90,6 @@ uint32_t platform_pointer(int *x, int *y) {
 #endif
 }
 
-uint32_t platform_pointer(int *x, int *y) { if (x) *x = 0; if (y) *y = 0; return 0; }
 
 /* Strips whose pixels did not change since the last frame are skipped. */
 static uint32_t strip_hash[32];
