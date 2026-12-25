@@ -96,6 +96,7 @@ void app_dialog_info(const char *title, const char *text);
 bool play_start(int level, bool practice, bool testing);
 bool play_start_loaded(void);
 void play_tick(void);
+uint32_t play_pointer(int x, int y);
 void play_frame(float dt);
 void play_draw(void);
 void play_flush(void);
