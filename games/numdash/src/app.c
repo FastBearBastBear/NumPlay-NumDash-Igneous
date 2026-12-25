@@ -72,6 +72,11 @@ void app_go(Screen s) {
 
 #ifdef __EMSCRIPTEN__
 EMSCRIPTEN_KEEPALIVE
+void np_runport_set_top10_level(unsigned list, unsigned position, const uint8_t *bytes, int len, const char *name) {
+  if (len > 0 && bytes) editor_set_top10_level(list, position, bytes, (size_t)len, name);
+}
+
+EMSCRIPTEN_KEEPALIVE
 void np_runport_play_level(const uint8_t *bytes, int len, const char *name, const char *level_id) {
   if (!app.running || app.fading_out || app.screen == SCR_PLAY || !bytes || len <= 0) return;
   if (!editor_load_published(bytes, (size_t)len, &app.L, name)) {
