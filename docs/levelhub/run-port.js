@@ -407,7 +407,7 @@
     listType = type;
     $('runPortCalclistTab').classList.toggle('runport-tab-active', type === 'calclist');
     $('runPortImpossibleTab').classList.toggle('runport-tab-active', type === 'impossible');
-    $('runPortTop10Title').textContent = type === 'impossible' ? 'THE IMPOSSIBLE CALCLIST' : 'THE CALCLIST';
+    $('runPortTop10Title').textContent = type === 'impossible' ? 'TOP 10 — THE IMPOSSIBLE CALCLIST' : 'TOP 10 — THE CALCLIST';
     loadTop10();
   }
   $('runPortCalclistTab').addEventListener('click', () => setListType('calclist'));
