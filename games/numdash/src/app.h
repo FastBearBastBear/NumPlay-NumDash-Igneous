@@ -115,6 +115,7 @@ void creator_tick(void);
 void creator_draw(void);
 bool editor_load_slot(int slot, Level *L);
 bool editor_load_published(const uint8_t *bytes, size_t len, Level *L, const char *name);
+bool editor_set_top10_level(unsigned list, unsigned position, const uint8_t *bytes, size_t len, const char *name);
 void editor_flush(void);
 unsigned editor_object_count(void);
 #endif
