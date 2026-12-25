@@ -474,8 +474,14 @@
     } catch (e) { status('Download failed: ' + e.message); }
     finally { busy = false; controls(); }
   }
-  $('usbSlot').innerHTML = Array.from({length:26}, (_,i) =>
-    '<option value="' + (i+1) + '">SLOT ' + (i+1) + '</option>').join('');
+  $('usbSlot').innerHTML = [
+    ...Array.from({length:16}, (_,i) =>
+      '<option value="' + (i+1) + '">MY LEVEL ' + (i+1) + '</option>'),
+    ...Array.from({length:10}, (_,i) =>
+      '<option value="' + (i+17) + '">CL' + (i+1) + '</option>'),
+    ...Array.from({length:10}, (_,i) =>
+      '<option value="' + (i+27) + '">ICL' + (i+1) + '</option>')
+  ].join('');
   $('usbConnect').addEventListener('click', connect);
   if ($('usbUsePort')) $('usbUsePort').addEventListener('click', virtualConnect);
   document.querySelectorAll('[data-use-port]').forEach(b=>b.addEventListener('click',virtualConnect));
