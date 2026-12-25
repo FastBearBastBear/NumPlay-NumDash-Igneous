@@ -217,6 +217,7 @@ static color_t scene_hitbox_color(unsigned hit) {
 static void scene_world_line(float x0, float y0, float x1, float y1, color_t c) {
   int ax = (int)floorf(wx_to_sx(G, x0) + 0.5f), ay = (int)floorf(wy_to_sy(G, y0) + 0.5f);
   int bx = (int)floorf(wx_to_sx(G, x1) + 0.5f), by = (int)floorf(wy_to_sy(G, y1) + 0.5f);
+  if ((ay > by ? ay : by) < gfx_y0 || (ay < by ? ay : by) >= gfx_y1) return;
   int dx = abs(bx - ax), sx = ax < bx ? 1 : -1;
   int dy = -abs(by - ay), sy = ay < by ? 1 : -1, err = dx + dy;
   for (;;) {
@@ -267,11 +268,13 @@ static void scene_draw_hitboxes(void) {
   }
   /* The player has one shared non-rotating collision box, not separate
      head/body/feet boxes. Draw both bodies independently in dual mode. */
-  float ph = scene_player_half(&G->p);
-  scene_world_box(G->p.x, G->p.y, ph, ph, 0, rgb(30, 145, 255));
-  if (G->dual) {
-    ph = scene_player_half(&G->p2);
-    scene_world_box(G->p2.x, G->p2.y, ph, ph, 0, rgb(30, 145, 255));
+  if (!O.hide_player && !G->dead) {
+    float ph = scene_player_half(&G->p);
+    scene_world_box(G->p.x, G->p.y, ph, ph, 0, rgb(30, 145, 255));
+    if (G->dual) {
+      ph = scene_player_half(&G->p2);
+      scene_world_box(G->p2.x, G->p2.y, ph, ph, 0, rgb(30, 145, 255));
+    }
   }
 }
 
@@ -744,10 +747,10 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
       turned.ys = (turned.ys & ~(1023u << 20)) | ((unsigned)((int)obj_rot(ob) + turn + 4096) & 1023) << 20;
       ob = &turned;
     }
-    if (O.show_hitboxes && !(ob->paint && (st_flags(obj_style(L, ob)) & STF_NOTOUCH) && !o->editor))
-      scene_add_hitbox(L, ob, obx, oby);
     if (obx < cam_x - 90 || obx >= cam_x + VIEW_W + 90) continue;
     if ((d->special == SP_COIN || d->special == SP_KEY) && game_used(g, ob, i)) continue;
+    if (O.show_hitboxes && !(ob->paint && (st_flags(obj_style(L, ob)) & STF_NOTOUCH) && !o->editor))
+      scene_add_hitbox(L, ob, obx, oby);
     /* low detail: no decoration, but for the pixel art Dash is built of (Geometry Dash's own low detail mode only
      * leaves out objects marked High Detail, and its main levels have none) */
     if (o->low_detail && d->hit == HIT_NONE && !o->editor && !(d->nparts && (OBJ_PART(d, 0)->flags & PF_TERRAIN))) continue;
