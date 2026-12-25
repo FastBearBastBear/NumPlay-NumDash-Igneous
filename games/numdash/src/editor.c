@@ -793,6 +793,7 @@ void editor_tick(void) {
       if (view_only && !settings_open && py < 48 && (px < 55 || px > 250)) {
         modal_consumed = true;
         if (px < 55) app.hit |= K_BACK;
+        else if (py >= 24) app.hit |= K_PROPS;
         else app.hit |= K_EXE;
       } else if (save_confirm_open) {
         if (py >= 125 && py <= 185) save_confirm_sel = py >= 157 ? 2 : px < 160 ? 0 : 1;
