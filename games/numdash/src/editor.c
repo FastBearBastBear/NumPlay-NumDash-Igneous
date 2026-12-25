@@ -84,6 +84,9 @@ static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
+static bool mouse_left_was_down, mouse_right_was_down, mouse_swiping;
+static uint32_t mouse_left_started;
+static int mouse_last_x, mouse_last_y, mouse_last_cell_x = -1, mouse_last_cell_y = -1;
 static bool page_warning_open;
 static int page_warning_sel = 1;
 static int page_warning_return_page;
@@ -688,6 +691,61 @@ void editor_tick(void) {
     app.cur_y = clampi(app.cur_y, 0, 39);
     return;
   }
+
+  /* Mouse controls are available on the desktop/browser build. A short
+     left click places one object; holding for 350 ms enables paint-drag.
+     Right-drag pans the camera so the level moves with the pointer. */
+  {
+    int mx = 0, my = 0;
+    uint32_t buttons = platform_pointer(&mx, &my);
+    bool left = (buttons & 1u) != 0, right = (buttons & 2u) != 0;
+    if (right) {
+      if (mouse_right_was_down) {
+        app.edit_cam_x -= (float)(mx - mouse_last_x);
+        app.edit_cam_y -= (float)(my - mouse_last_y);
+        if (app.edit_cam_x < -60) app.edit_cam_x = -60;
+        if (app.edit_cam_x > 63000) app.edit_cam_x = 63000;
+        if (app.edit_cam_y < 0) app.edit_cam_y = 0;
+        if (app.edit_cam_y > 1200) app.edit_cam_y = 1200;
+      }
+      mouse_last_x = mx; mouse_last_y = my;
+    }
+    if (left && !mouse_left_was_down) {
+      mouse_left_started = platform_millis();
+      mouse_swiping = false;
+      if (my >= 0 && my <= 31 && mx >= 252 && mx <= 315) {
+        app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
+        mouse_last_cell_x = mouse_last_cell_y = -1;
+      } else if (my >= 0 && my < 150) {
+        app.cur_x = clampi((int)((mx + app.edit_cam_x) / 30.0f), 0, 2100);
+        app.cur_y = clampi((int)((my + app.edit_cam_y) / 30.0f), 0, 39);
+        place();
+        mouse_last_cell_x = app.cur_x;
+        mouse_last_cell_y = app.cur_y;
+      }
+    } else if (left && my >= 0 && my < 150) {
+      uint32_t held_ms = platform_millis() - mouse_left_started;
+      int cell_x = clampi((int)((mx + app.edit_cam_x) / 30.0f), 0, 2100);
+      int cell_y = clampi((int)((my + app.edit_cam_y) / 30.0f), 0, 39);
+      app.cur_x = cell_x;
+      app.cur_y = cell_y;
+      if (held_ms >= 350) {
+        mouse_swiping = true;
+        if (cell_x != mouse_last_cell_x || cell_y != mouse_last_cell_y) {
+          place();
+          mouse_last_cell_x = cell_x;
+          mouse_last_cell_y = cell_y;
+        }
+      }
+    }
+    if (!left) {
+      mouse_swiping = false;
+      mouse_last_cell_x = mouse_last_cell_y = -1;
+    }
+    mouse_left_was_down = left;
+    mouse_right_was_down = right;
+  }
+
   if (h & K_BACK) {
     if (app.dirty) {
       save_confirm_open = true;
@@ -830,6 +888,37 @@ static void key(int x, int y, int w, int h, color_t c) {
 }
 
 static void keys_draw(void) {
+#ifdef __EMSCRIPTEN__
+  static const char *const left[] = {
+    "1  LEFT ARROW - MOVE LEFT", "2  RIGHT ARROW - MOVE RIGHT",
+    "3  UP ARROW - MOVE / JUMP", "4  DOWN ARROW - MOVE DOWN",
+    "5  ENTER / CLICK - CONFIRM", "6  SPACE - TEST / JUMP",
+    "7  END - BACK / PAUSE", "8  HOME - EXIT",
+    "9  TAB - NEXT OBJECT", "10  SHIFT - ROTATE",
+    "11  BACKSPACE / N - NOCLIP", "12  SAVE BUTTON - SAVE",
+    "13  COMMA - UNDO", "14  PERIOD - REDO", "15  Z - CHECKPOINT"
+  };
+  static const char *const right[] = {
+    "16  X - DELETE CHECKPOINT", "17  + / = - NEXT OBJECT",
+    "18  - / _ - PREV OBJECT", "19  X - PICK OBJECT",
+    "20  / OR ~ - SETTINGS", "21  H - HITBOXES",
+    "22  1 - PALETTE PAGE 1", "23  2 - PALETTE PAGE 2",
+    "24  3 - PALETTE PAGE 3", "25  4 - PALETTE PAGE 4",
+    "26  5 - PALETTE PAGE 5", "27  6 - PALETTE PAGE 6",
+    "28  7 - PALETTE PAGE 7", "29  8 - PALETTE PAGE 8",
+    "30  9 - PALETTE PAGE 9"
+  };
+  gfx_blend(0, 0, GFX_W, GFX_H, rgb(10, 14, 40), 245);
+  ui_title(FONT_BIG, 160, 18, T("COMPUTER CONTROLS"));
+  for (int i = 0; i < 15; i++) {
+    gfx_text(FONT_SMALL, 6, 39 + i * 10, left[i], GOLD_TOP, GOLD_BOTTOM, 150);
+    gfx_text(FONT_SMALL, 162, 39 + i * 10, right[i], GOLD_TOP, GOLD_BOTTOM, 152);
+  }
+  gfx_text_center(FONT_SMALL, 160, 202, T("LEFT CLICK: PLACE  |  HOLD 0.35S: PAINT"), 0xffff, 0xffff, 300);
+  gfx_text_center(FONT_SMALL, 160, 214, T("RIGHT-DRAG: PAN THE LEVEL"), 0xffff, 0xffff, 300);
+  gfx_text_center(FONT_SMALL, 160, 232, T("ENTER / END: CLOSE"), 0xffff, 0xffff, 250);
+  return;
+#endif
   gfx_blend(0, 0, GFX_W, GFX_H, rgb(10, 14, 40), 235);
   ui_title(FONT_BIG, 160, 22, T("EDITOR KEYS"));
   /* the calculator, without its screen */
