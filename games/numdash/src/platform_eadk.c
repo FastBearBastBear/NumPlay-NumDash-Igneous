@@ -2,6 +2,26 @@
 #include <eadk.h>
 #include <string.h>
 #include "../../common/epsilon_app.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+EM_JS(void, web_runport_attempt, (const char *id), {
+  if (window.parent && window.parent.numdashRunPortOnGameAttempt)
+    window.parent.numdashRunPortOnGameAttempt(UTF8ToString(id));
+});
+EM_JS(void, web_runport_result, (const char *id, int percent, int coins), {
+  if (window.parent && window.parent.numdashRunPortOnGameResult)
+    window.parent.numdashRunPortOnGameResult(UTF8ToString(id), percent, coins);
+});
+void platform_runport_attempt(const char *id) { web_runport_attempt(id); }
+void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
+  web_runport_result(id, (int)percent, (int)coins);
+}
+#else
+void platform_runport_attempt(const char *id) { (void)id; }
+void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
+  (void)id; (void)percent; (void)coins;
+}
+#endif
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "../../common/epsilon_files.h"
