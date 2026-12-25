@@ -657,6 +657,13 @@ static void rotate_obj(void) {
   edited();
 }
 
+/* Apply the currently selected editor tool to the cursor cell. */
+static void apply_mouse_tool(void) {
+  if (app.edit_mode == MODE_BUILD) place();
+  else if (app.edit_mode == MODE_EDIT) rotate_obj();
+  else erase();
+}
+
 static Undo apply_history(Undo u) {
   Undo inverse = u;
   if (u.op == UNDO_ADD) {
@@ -930,7 +937,7 @@ void editor_tick(void) {
 #endif
       if (!mouse_ui_press && my >= 0 && my < 150) {
         editor_mouse_cell(mx, my, &app.cur_x, &app.cur_y);
-        place();
+        apply_mouse_tool();
         mouse_last_cell_x = app.cur_x;
         mouse_last_cell_y = app.cur_y;
       }
@@ -942,10 +949,11 @@ void editor_tick(void) {
       app.cur_y = cell_y;
       if (held_ms >= 350) {
         if (cell_x != mouse_last_cell_x || cell_y != mouse_last_cell_y) {
-          if (mouse_last_cell_x < 0 || mouse_last_cell_y < 0) {
-            place();
+          if (app.edit_mode == MODE_BUILD) {
+            if (mouse_last_cell_x < 0 || mouse_last_cell_y < 0) place();
+            else place_line(mouse_last_cell_x, mouse_last_cell_y, cell_x, cell_y);
           } else {
-            place_line(mouse_last_cell_x, mouse_last_cell_y, cell_x, cell_y);
+            apply_mouse_tool();
           }
           mouse_last_cell_x = cell_x;
           mouse_last_cell_y = cell_y;
