@@ -61,6 +61,13 @@ jobs:
           mkdir -p customize/kit
           if git fetch -q --depth 1 origin kit; then git archive FETCH_HEAD | tar -x -C customize/kit; ls customize/kit
           else echo "(no kit yet)"; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install level-generation dependency
+        run: pip install numpy pillow zopfli
+      - name: Regenerate NumDash level and object definitions
+        run: make -C games/numdash levels
       - name: Set up Emscripten for Run Port
         uses: emscripten-core/setup-emsdk@v16
         with:
