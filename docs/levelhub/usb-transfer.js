@@ -24,7 +24,7 @@
       const name = new TextDecoder().decode(bytes.slice(at + 2, end));
       if (!name || files.has(name)) throw new Error('Virtual Calculator save contains an empty or duplicate filename.');
       let data = bytes.slice(end + 1, at + 2 + total);
-      if (/\.ndl$/i.test(name)) {
+      if (name.toLowerCase().endsWith('.ndl')) {
         const magic = new TextDecoder().decode(data.slice(0, 4));
         const header = magic === 'NDL4' ? 19 : magic === 'NDL3' ? 17 : (magic === 'NDL1' || magic === 'NDL2') ? 16 : 0;
         const exact = header ? header + rd16(data, 8) : 0;
@@ -357,7 +357,7 @@
       }
       wr32(extra,4,ndCrc32(extra.slice(8)));
       writes.push({name:'numdash.ndc',data:extra});
-      const oldTopTen=[...saved.keys()].filter(name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name));
+      if (name.toLowerCase().endsWith('.ndl')) {
       if (virtualMode) {
         oldTopTen.forEach(name => saved.delete(name));
         writes.forEach(item => saved.set(item.name, item.data));
@@ -366,7 +366,7 @@
         const result=S.put(snapshot.list,[{
           id:'numdash-calclist-top10',
           remove:oldTopTen,
-          forget:name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name),
+      if (name.toLowerCase().endsWith('.ndl')) {
           write:writes
         }]);
         if(result.failed.length)throw new Error(result.failed[0].why==='room'
