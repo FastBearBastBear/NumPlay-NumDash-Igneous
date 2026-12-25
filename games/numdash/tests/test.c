@@ -24,6 +24,8 @@ bool platform_init(void) { return true; }
 void platform_close(void) {}
 uint32_t platform_keys(void) { return 0; }
 uint32_t platform_pointer(int *x, int *y) { if (x) *x = 0; if (y) *y = 0; return 0; }
+void platform_runport_attempt(const char *id) { (void)id; }
+void platform_runport_result(const char *id, unsigned percent, unsigned coins) { (void)id; (void)percent; (void)coins; }
 uint32_t platform_millis(void) { return 0; }
 void platform_sleep(unsigned ms) { (void)ms; }
 uint32_t platform_random(void) { return 12345; }
