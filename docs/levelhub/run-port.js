@@ -216,6 +216,13 @@
   window.numdashRunPortSave = Object.freeze({
     load: () => saveData,
     save: queueSave,
+    isSignedIn: () => !!(session && session.user && session.user.id),
+    getGameStorage: () => typeof saveData.gameStorageBase64 === 'string' ? saveData.gameStorageBase64 : null,
+    setGameStorage: encoded => {
+      if (!session || !session.user || !session.user.id) throw new Error('Sign in to use your account’s Virtual Calculator save.');
+      if (typeof encoded !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw new TypeError('Virtual Calculator storage data is invalid.');
+      queueSave(Object.assign({}, saveData, { gameStorageBase64: encoded }));
+    },
     flush: async () => {
       if (saveTimer) { window.clearTimeout(saveTimer); saveTimer = null; }
       if (session) return writeCloudSave();
