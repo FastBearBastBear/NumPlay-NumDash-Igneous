@@ -24,7 +24,7 @@
       const name = new TextDecoder().decode(bytes.slice(at + 2, end));
       if (!name || files.has(name)) throw new Error('Virtual Calculator save contains an empty or duplicate filename.');
       let data = bytes.slice(end + 1, at + 2 + total);
-      if (/\\.ndl$/i.test(name)) {
+      if (/\.ndl$/i.test(name)) {
         const magic = new TextDecoder().decode(data.slice(0, 4));
         const header = magic === 'NDL4' ? 19 : magic === 'NDL3' ? 17 : (magic === 'NDL1' || magic === 'NDL2') ? 16 : 0;
         const exact = header ? header + rd16(data, 8) : 0;
@@ -52,7 +52,7 @@
     for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
     return btoa(Array.from(out, b => String.fromCharCode(b)).join(''));
   }
-  function currentFiles() { return virtualMode ? virtualFiles() : currentFiles(); }
+  function currentFiles() { return virtualMode ? virtualFiles() : S.saves(snapshot.files); }
   async function commitVirtualFiles(files) {
     const api = window.numdashRunPortSave;
     if (!api || !api.setGameStorage) throw new Error('Virtual Calculator save is unavailable.');
