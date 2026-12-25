@@ -357,7 +357,7 @@
       }
       wr32(extra,4,ndCrc32(extra.slice(8)));
       writes.push({name:'numdash.ndc',data:extra});
-      if (name.toLowerCase().endsWith('.ndl')) {
+      const oldTopTen=[...saved.keys()].filter(name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name));
       if (virtualMode) {
         oldTopTen.forEach(name => saved.delete(name));
         writes.forEach(item => saved.set(item.name, item.data));
@@ -366,7 +366,7 @@
         const result=S.put(snapshot.list,[{
           id:'numdash-calclist-top10',
           remove:oldTopTen,
-      if (name.toLowerCase().endsWith('.ndl')) {
+          forget:name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name),
           write:writes
         }]);
         if(result.failed.length)throw new Error(result.failed[0].why==='room'
