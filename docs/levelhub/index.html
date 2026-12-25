@@ -512,6 +512,8 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 .runport-stage h3{font-size:20px;color:#fff;margin:0 0 12px}
 .runport-stage p{color:#d0dbe0}
 .runport-stage .runport-not-ready{font-size:11px;color:#f2d7a7;letter-spacing:.05em}
+.runport-stage iframe{display:block;width:100%;height:min(68vh,680px);min-height:420px;border:0;border-radius:8px;background:#000}
+
 .runport-top10-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .runport-top10-entry{display:flex;align-items:center;gap:8px;background:#35312b;border:1px solid #6a5946;border-radius:8px;padding:8px;min-width:0}
 .runport-top10-entry .rank{font-weight:900;color:#f2d7a7;min-width:20px}
@@ -566,7 +568,8 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
           <div class="runport-stage-inner">
             <h3>RUN PORT</h3>
             <p>The browser version will run NumDash with its built-in levels and Igneous features.</p>
-            <p class="runport-not-ready">BROWSER GAME RUNTIME NOT CONNECTED YET</p>
+            <p class="runport-not-ready">BROWSER GAME RUNTIME IS BUILT DURING SITE DEPLOYMENT</p>
+            <button class="green" id="runPortLaunchGame" type="button">PLAY BUILT-IN LEVELS</button>
           </div>
         </div>
         <div class="runport-tabs">
