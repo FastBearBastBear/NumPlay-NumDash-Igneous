@@ -13,7 +13,21 @@ enum { UNDO_ADD, UNDO_REMOVE, UNDO_XF };
 typedef struct { uint8_t op; uint16_t index; LObj obj; } Undo;
 #define UNDO_N 32
 #define PAGE_ITEMS 12
-#define PALETTE_MAX EDITOR_TYPES
+/* Saw/blade hazards are added to the generated editor palette below. */
+#define PALETTE_MAX (EDITOR_TYPES + 28)
+static const uint16_t palette_sawblade_types[] = {
+  OT_SAW_BIG, OT_SAW_MED, OT_SAW_SMALL,
+  OT_BLADE_BIG, OT_BLADE_MED, OT_BLADE_SMALL,
+  OT_OBLADE_BIG, OT_OBLADE_MED,
+  OT_GEAR_L, OT_GEAR_M, OT_GEAR_S,
+  OT_WHEEL_L, OT_WHEEL_M, OT_WHEEL_S, OT_SPIKEWHEEL,
+  OT_CARTWHEEL_L, OT_CARTWHEEL_M, OT_CARTWHEEL_S,
+  OT_COGSAW_L, OT_COGSAW_M, OT_COGSAW_S,
+  OT_DARKBLADE_L, OT_DARKBLADE_M, OT_SCYTHE,
+#if ND_EXTRA_LEVELS
+  OT_OBLADE_SMALL, OT_LIGHT_BLADE_L, OT_LIGHT_BLADE_M, OT_LIGHT_BLADE_S
+#endif
+};
 static uint16_t palette_types[PALETTE_MAX];
 static unsigned palette_count;
 static unsigned palette_pages(void) { return (palette_count + PAGE_ITEMS - 1) / PAGE_ITEMS; }
@@ -35,8 +49,12 @@ static bool palette_original_blockset_decoration(unsigned type) {
   return type >= OT_BLACK_T && type <= OT_METAL_SLAB2;
 }
 static bool palette_deco_block(unsigned type) {
+  /* These two inset block pieces belong in the optional decoration group. */
+  if (type == OT_BRICK_IN || type == OT_STONE_IN) return true;
   /* Grid slopes are functional base tiles, not optional deco blocks. */
   if (type == OT_GRID_SLOPE || type == OT_GRID_WSLOPE || type == OT_BLOCK_WSLOPE) return false;
+  for (unsigned i = 0; i < sizeof(palette_sawblade_types) / sizeof(palette_sawblade_types[0]); i++)
+    if (type == palette_sawblade_types[i]) return false;
   if (palette_invisible(type) || palette_fake(type)) return false;
   if (type <= OT_TOUCH && !palette_original_blockset_decoration(type)) return false;
   return objdefs[type].special == SP_NONE;
@@ -57,6 +75,11 @@ static void palette_rebuild(void) {
     if (palette_invisible(type) || palette_fake(type)) continue;
     if (!progress.more_deco_blocks && palette_deco_block(type)) continue;
     palette_append(type);
+    /* Keep every saw/blade hazard immediately after Mirror OFF. */
+    if (type == OT_MIRROR_OFF) {
+      for (unsigned j = 0; j < sizeof(palette_sawblade_types) / sizeof(palette_sawblade_types[0]); j++)
+        palette_append(palette_sawblade_types[j]);
+    }
   }
   for (unsigned i = 0; i < EDITOR_TYPES; i++)
     if (palette_invisible(editor_types[i])) palette_append(editor_types[i]);
