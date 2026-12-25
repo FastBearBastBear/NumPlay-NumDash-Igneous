@@ -256,6 +256,9 @@
     frame.allow = 'fullscreen';
     frame.setAttribute('allowfullscreen', '');
     frame.addEventListener('load', () => {
+      try {
+        frame.contentDocument.addEventListener('keydown', handlePortEscape, true);
+      } catch (_) { /* The game frame is expected to be same-origin; parent handling remains available. */ }
       if (frame.contentWindow && nativeTop10Loaded) frame.contentWindow.postMessage({ type: 'NUMDASH_RUNPORT_TOP10', entries: nativeTop10Entries }, location.origin);
       if (level && bytes && frame.contentWindow) {
         frame.contentWindow.postMessage({
@@ -305,22 +308,38 @@
   }
   openButton.addEventListener('click', () => showScreen(true));
   $('closeRunPort').addEventListener('click', () => showScreen(false));
-  $('runPortFullscreen').addEventListener('click', async () => {
+  const gameStage = $('runPortGameStage');
+  let lastFullscreenEscape = 0;
+  function exitPortFullscreen() {
+    gameStage.classList.remove('runport-stage-fullscreen');
+    lastFullscreenEscape = 0;
+    $('runPortFullscreen').textContent = 'FULLSCREEN';
+  }
+  function handlePortEscape(event) {
+    if (event.key !== 'Escape' || screen.hidden) return;
+    if (gameStage.classList.contains('runport-stage-fullscreen')) {
+      const now = Date.now();
+      if (now - lastFullscreenEscape <= 500) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+        exitPortFullscreen();
+      } else {
+        lastFullscreenEscape = now;
+      }
+      return;
+    }
+    showScreen(false);
+  }
+  $('runPortFullscreen').addEventListener('click', () => {
     if (!runtimeFrame || !runtimeFrame.isConnected) {
       setSaveStatus('Launch NumDash before entering fullscreen.');
       return;
     }
-    try {
-      if (typeof runtimeFrame.requestFullscreen === 'function') {
-        await runtimeFrame.requestFullscreen();
-      } else if (typeof runtimeFrame.webkitRequestFullscreen === 'function') {
-        runtimeFrame.webkitRequestFullscreen();
-      } else {
-        throw new Error('Fullscreen is not supported by this browser.');
-      }
-    } catch (error) {
-      setSaveStatus('Could not enter fullscreen: ' + (error.message || String(error)));
-    }
+    const entering = !gameStage.classList.contains('runport-stage-fullscreen');
+    gameStage.classList.toggle('runport-stage-fullscreen', entering);
+    lastFullscreenEscape = 0;
+    $('runPortFullscreen').textContent = entering ? 'EXIT FULLSCREEN (ESC ×2)' : 'FULLSCREEN';
   });
   $('runPortGameStage').addEventListener('click', async event => {
     const button = event.target.closest('#runPortLaunchGame');
@@ -333,9 +352,7 @@
       button.disabled = false;
     }
   });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !screen.hidden) showScreen(false);
-  });
+  document.addEventListener('keydown', handlePortEscape, true);
 
   function setLevelTab(tab) {
     activeTab = tab;
