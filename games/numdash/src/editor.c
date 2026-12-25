@@ -1608,11 +1608,11 @@ void creator_draw(void) {
     if (m->exists && m->count) {
       n = gfx_format_uint(buf, st->normal);
       memcpy(buf + n, "%", 2);
-      gfx_text(FONT_SMALL, x + 63, y + (app.creator_page == 2 ? 25 : 31), buf, 0xffff, 0xffff, 256);
+      gfx_text(FONT_SMALL, x + 63, y + (app.creator_page >= 2 ? 25 : 31), buf, 0xffff, 0xffff, 256);
     }
     bool selected = app.row == i;
     bool rated = slot >= 16 || (progress.custom_official_mask & (1u << slot)) != 0;
-    int edit_style = app.creator_page >= 2 ? (app.creator_page == 3 ? BTN_GRAY : BTN_YELLOW) : (app.creator_page ? BTN_RED : BTN_GREEN);
+    int edit_style = app.creator_page >= 2 ? (app.creator_page == 3 ? BTN_BLACK : BTN_YELLOW) : (app.creator_page ? BTN_RED : BTN_GREEN);
     int play_style = app.creator_page >= 2 ? (app.creator_page == 3 ? BTN_RED : BTN_CHERRI) : (app.creator_page ? BTN_PURPLE : BTN_CYAN);
     int edit_y = app.creator_page >= 2 ? y + 8 : y + 9;
     int play_y = app.creator_page >= 2 ? y + 23 : y + 28;
@@ -1655,11 +1655,11 @@ void creator_draw(void) {
   }
   if (keys_open) keys_draw();
   if (attempts_open) {
-    int rows = app.creator_page == 2 ? 5 : 4;
+    int rows = app.creator_page >= 2 ? 5 : 4;
     int entries = rows * 2;
     unsigned max_page = 0;
     for (int i = 0; i < entries; i++) {
-      int slot = app.creator_page == 2 ? 16 + i : app.creator_page * 8 + i;
+      int slot = app.creator_page >= 2 ? 16 + i : app.creator_page * 8 + i;
       unsigned n = progress.custom_best_count[slot];
       if (!n && progress.lv[LEVEL_COUNT + slot].normal) n = 1;
       if (n > 4 && (n - 1) / 4 > max_page) max_page = (n - 1) / 4;
@@ -1671,12 +1671,12 @@ void creator_draw(void) {
       int slot = app.creator_page == 2 ? 16 + i : app.creator_page * 8 + i;
       int col = i / rows, row = i % rows;
       int x = 20 + col * 140;
-      int y = app.creator_page == 2 ? 47 + row * 31 : 49 + row * 39;
-      int h = app.creator_page == 2 ? 27 : 35;
+      int y = app.creator_page >= 2 ? 47 + row * 31 : 49 + row * 39;
+      int h = app.creator_page >= 2 ? 27 : 35;
       gfx_round_rect(x, y, 132, h, 4, rgb(35, 70, 105), 256);
       gfx_round_rect(x + 1, y + 1, 130, h - 2, 3, rgb(65, 115, 155), 256);
-      int name_y = y + (app.creator_page == 2 ? 7 : 10);
-      int progress_y = y + (app.creator_page == 2 ? 19 : 26);
+      int name_y = y + (app.creator_page >= 2 ? 7 : 10);
+      int progress_y = y + (app.creator_page >= 2 ? 19 : 26);
       gfx_text(FONT_SMALL, x + 6, name_y, creator_slot_name(slot), 0xffff, 0xffff, 256);
       char attempts_text[16];
       gfx_format_uint(attempts_text, progress.lv[LEVEL_COUNT + slot].attempts);
