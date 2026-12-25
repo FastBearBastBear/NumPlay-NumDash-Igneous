@@ -44,7 +44,7 @@
     for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
     return btoa(Array.from(out, b => String.fromCharCode(b)).join(''));
   }
-  function currentFiles() { return virtualMode ? virtualFiles() : S.saves(snapshot.files); }
+  function currentFiles() { return virtualMode ? virtualFiles() : currentFiles(); }
   async function commitVirtualFiles(files) {
     const api = window.numdashRunPortSave;
     if (!api || !api.setGameStorage) throw new Error('Virtual Calculator save is unavailable.');
@@ -115,17 +115,16 @@
     finally { busy = false; controls(); }
   }
   async function uploadFromCalculator() {
-    if (!calc || !snapshot || busy) return;
+    if (!isConnected() || busy) return;
     busy = true; controls();
     try {
       // Read the file list again at upload time. The calculator may have saved the
       // selected slot after the USB connection was first opened.
-      snapshot = await calc.files();
-      if (!snapshot.files) throw new Error("The calculator's file list could not be read safely.");
+      if (!virtualMode) { snapshot = await calc.files(); if (!snapshot.files) throw new Error("The calculator's file list could not be read safely."); }
       const name = slotName(Number($('usbSlot').value) || 1);
       // NumPlay stores game saves as lines in numplay_saves.py, not necessarily as
       // separate Epsilon files. S.saves() expands both standalone files and script copies.
-      const saved = S.saves(snapshot.files);
+      const saved = currentFiles();
       const data = [...saved].find(([fileName]) => fileName.toLowerCase() === name.toLowerCase());
       if (!data) {
         const found = [...saved.keys()].filter(fileName => /^numdash.*\\.ndl$/i.test(fileName));
@@ -142,14 +141,13 @@
     finally { busy = false; controls(); }
   }
   async function readCalculatorLevel() {
-    if (!calc || !snapshot || busy) throw new Error('Connect your NumWorks calculator first.');
+    if (!isConnected() || busy) throw new Error('Connect your NumWorks calculator or choose Use Port first.');
     busy = true; controls();
     try {
-      snapshot = await calc.files();
-      if (!snapshot.files) throw new Error("The calculator's file list could not be read safely.");
+      if (!virtualMode) { snapshot = await calc.files(); if (!snapshot.files) throw new Error("The calculator's file list could not be read safely."); }
       const slot = Number($('usbSlot').value) || 1;
       const name = slotName(slot);
-      const saved = S.saves(snapshot.files);
+      const saved = currentFiles();
       const entry = [...saved].find(([fileName]) => fileName.toLowerCase() === name.toLowerCase());
       if (!entry || !entry[1] || !entry[1].length)
         throw new Error('Calculator slot ' + slot + ' does not contain a NumDash custom level.');
@@ -164,13 +162,13 @@
 
   async function batchReadSlots(slots) {
     if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for multi-select USB transfers.');
-    if(!calc||!snapshot||busy)throw new Error('Connect your calculator first.');
+    if(!isConnected()||busy)throw new Error('Connect your calculator or choose Use Port first.');
     if(!Array.isArray(slots)||!slots.length||slots.length>16)throw new Error('Select between 1 and 16 slots.');
     if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>16))throw new Error('Choose unique My Levels slots from 1–16.');
     busy=true;controls();
     try {
-      snapshot=await calc.files();if(!snapshot.files)throw new Error('Could not read the calculator file list.');
-      const saved=S.saves(snapshot.files),items=[];
+      if(!virtualMode){snapshot=await calc.files();if(!snapshot.files)throw new Error('Could not read the calculator file list.');}
+      const saved=currentFiles(),items=[];
       for(const slot of slots){
         const entry=[...saved].find(([name])=>name.toLowerCase()===slotName(slot).toLowerCase());
         if(!entry||!entry[1]?.length)throw new Error('Calculator slot '+slot+' is empty. No levels were imported.');
@@ -184,7 +182,7 @@
   }
   async function batchWriteLevels(items) {
     if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for multi-select USB transfers.');
-    if(!calc||!snapshot||busy)throw new Error('Connect your calculator first.');
+    if(!isConnected()||busy)throw new Error('Connect your calculator or choose Use Port first.');
     if(!Array.isArray(items)||!items.length||items.length>16)throw new Error('Select between 1 and 16 levels.');
     const slots=items.map(x=>Number(x.slot));
     if(new Set(slots).size!==slots.length||slots.some(n=>!Number.isInteger(n)||n<1||n>16))throw new Error('Each level needs a unique My Levels destination slot from 1–16.');
@@ -192,8 +190,8 @@
     if(!confirm('Install '+items.length+' levels into calculator slots '+slots.join(', ')+ '? Existing levels in those slots will be replaced and their progress reset.'))return false;
     busy=true;controls();
     try{
-      snapshot=await calc.files();if(!snapshot.files)throw new Error('Could not read the calculator file list.');
-      const saved=S.saves(snapshot.files),currentExtra=[...saved].find(([n])=>n.toLowerCase()==='numdash.ndc'),currentProgress=[...saved].find(([n])=>n.toLowerCase()==='numdash.nds');
+      if(!virtualMode){snapshot=await calc.files();if(!snapshot.files)throw new Error('Could not read the calculator file list.');}
+      const saved=currentFiles(),currentExtra=[...saved].find(([n])=>n.toLowerCase()==='numdash.ndc'),currentProgress=[...saved].find(([n])=>n.toLowerCase()==='numdash.nds');
       if(currentProgress){const nds=currentProgress[1];if(!nds||nds.length<192||new TextDecoder().decode(nds.slice(0,4))!=='NDS1'||(nds[8]!==1&&nds[8]!==2)||rd32(nds,4)!==ndCrc32(nds.slice(8,192)))throw new Error('Calculator progress data is invalid. Nothing was changed.');}
       let extra=officialSave(currentExtra?currentExtra[1]:null,currentProgress?currentProgress[1]:null,25,0);const writes=[];
       let resetProgress=currentProgress?currentProgress[1].slice():null;
@@ -216,12 +214,11 @@
 
 
   async function readCalculatorProgress() {
-    if (!calc || !snapshot || busy) throw new Error('Connect your NumWorks calculator first.');
+    if (!isConnected() || busy) throw new Error('Connect your NumWorks calculator or choose Use Port first.');
     busy = true; controls();
     try {
-      snapshot = await calc.files();
-      if (!snapshot.files) throw new Error("The calculator's file list could not be read safely.");
-      const saved = S.saves(snapshot.files);
+      if (!virtualMode) { snapshot = await calc.files(); if (!snapshot.files) throw new Error("The calculator's file list could not be read safely."); }
+      const saved = currentFiles();
       const slot = Number($('usbSlot').value) || 1;
       const levelName = slotName(slot);
       const levelEntry = [...saved].find(([fileName]) => fileName.toLowerCase() === levelName.toLowerCase());
@@ -315,13 +312,12 @@
     return out;
   }
   async function installTopTen(levels) {
-    if(!calc||!snapshot||busy)throw new Error('Connect your NumWorks calculator first.');
+    if(!isConnected()||busy)throw new Error('Connect your NumWorks calculator or choose Use Port first.');
     if(!Array.isArray(levels)||levels.length>10)throw new Error('The Top 10 can contain at most ten published levels.');
     busy=true;controls();status('Preparing '+levels.length+' list level'+(levels.length===1?'':'s')+' and clearing unused Top 10 slots…');
     try{
-      snapshot=await calc.files();
-      if(!snapshot.files)throw new Error("The calculator's Epsilon file list could not be read safely.");
-      const saved=S.saves(snapshot.files);
+      if(!virtualMode){snapshot=await calc.files();if(!snapshot.files)throw new Error("The calculator's Epsilon file list could not be read safely.");}
+      const saved=currentFiles();
       const currentExtra=[...saved].find(([n])=>n.toLowerCase()==='numdash.ndc');
       const currentProgress=[...saved].find(([n])=>n.toLowerCase()==='numdash.nds');
       if(currentProgress){
@@ -372,16 +368,15 @@
   window.numdashUpdateTransferControls=controls;
 
   async function downloadToCalculator() {
-    if (!calc || !snapshot || busy) return;
+    if (!isConnected() || busy) return;
     const record = window.numdashSelectedRecord;
     if (!record) { status('Select a level in My Browser Library first.'); return; }
     const slot = Number($('usbSlot').value) || 1, name = slotName(slot);
     // Refresh first, then check the expanded save list: NumDash levels can be
     // stored inside numplay_saves.py rather than as standalone calculator files.
     try {
-      snapshot = await calc.files();
-      if (!snapshot.files) throw new Error("The calculator's Epsilon file list could not be read safely.");
-      const occupied = [...S.saves(snapshot.files).keys()]
+      if (!virtualMode) { snapshot = await calc.files(); if (!snapshot.files) throw new Error("The calculator's Epsilon file list could not be read safely."); }
+      const occupied = [...currentFiles().keys()]
         .some(fileName => fileName.toLowerCase() === name.toLowerCase());
       if (occupied && !confirm('Slot ' + slot + ' already contains a level. Overwrite it with “' + record.name + '”? Choose Cancel to leave the existing level untouched.')) {
         status('Download cancelled. The level in calculator slot ' + slot + ' was left unchanged.');
@@ -393,9 +388,8 @@
     }
     busy = true; controls();
     try {
-      snapshot = await calc.files();
-      if (!snapshot.files) throw new Error("The calculator's Epsilon file list could not be read safely.");
-      const saved = S.saves(snapshot.files);
+      if (!virtualMode) { snapshot = await calc.files(); if (!snapshot.files) throw new Error("The calculator's Epsilon file list could not be read safely."); }
+      const saved = currentFiles();
       const currentExtra = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.ndc');
       const currentProgress = [...saved].find(([fileName]) => fileName.toLowerCase() === 'numdash.nds');
       const trustedStars = record.cloudOfficial ? Math.max(0,Math.min(255,Number(record.cloudOfficialStars)||0)) : 0;
