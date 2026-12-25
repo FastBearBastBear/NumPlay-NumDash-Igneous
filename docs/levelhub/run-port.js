@@ -1,6 +1,4 @@
-/* Run Port shell, community browser and per-account save bridge.
- * The actual SDL/EADK game runtime is added separately; this file deliberately
- * does not pretend the placeholder stage is playable before that runtime exists. */
+/* Run Port browser game, published-level launcher and per-account save bridge. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
