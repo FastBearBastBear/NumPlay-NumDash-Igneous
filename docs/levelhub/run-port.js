@@ -244,7 +244,8 @@
         } else if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(term)) {
           query = query.eq('id', term);
         } else {
-          query = query.ilike('name', '%' + term.replace(/[%_*]/g, '') + '%');
+          query = query.ilike('name', '%' + term.replace(/[%_*]/g, '') + '%')
+            .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
         }
       } else {
         query = query.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
@@ -306,8 +307,8 @@
         const level = levelsById[entry.level_id];
         const name = level ? level.name : 'Unavailable level';
         const cls = impossible ? ' impossible' : '';
-        const viewClass = impossible ? 'view-edit' : 'gray';
-        const playClass = impossible ? 'play' : 'red';
+        const viewClass = 'view-edit';
+        const playClass = 'play';
         return '<div class="runport-top10-entry' + cls + '">' +
           '<span class="rank">' + (index + 1) + '</span>' +
           '<span class="entry-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</span>' +
@@ -317,8 +318,8 @@
       while (rows.length < 10) {
         rows.push('<div class="runport-top10-entry' + (impossible ? ' impossible' : '') + '">' +
           '<span class="rank">' + (rows.length + 1) + '</span><span class="entry-name">—</span>' +
-          '<button class="' + (impossible ? 'view-edit' : 'gray') + '" type="button" disabled>VIEW/EDIT</button>' +
-          '<button class="' + (impossible ? 'play' : 'red') + '" type="button" disabled>PLAY</button></div>');
+          '<button class="view-edit" type="button" disabled>VIEW/EDIT</button>' +
+          '<button class="play" type="button" disabled>PLAY</button></div>');
       }
       host.innerHTML = rows.join('');
     } catch (error) {
