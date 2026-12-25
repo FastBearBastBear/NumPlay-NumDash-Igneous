@@ -649,6 +649,8 @@ static uint8_t item_strips(const Item *it) {
 #endif
   } else if (kind == K_SPRITE) {
     gfx_sprite_rows(it->spr, (it->y + 2) >> 2, it->xf, &r0, &r1);
+  } else if (kind == K_QUAD) {
+    gfx_sprite_ex_quad_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
   } else if (kind != K_PLAYER) {
     gfx_sprite_ex_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
   }
