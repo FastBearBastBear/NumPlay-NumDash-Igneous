@@ -18,6 +18,8 @@
   let saveTimer = null;
   let saveData = {};
   let saveUpdatedAt = 0;
+  let saveOwnerId = null;
+  let runtimeFrame = null;
   let authListenerReady = false;
   const PAGE_SIZE = 6;
   const SAVE_SCHEMA_VERSION = 1;
@@ -84,6 +86,13 @@
     });
     if (!authListenerReady) {
       client.auth.onAuthStateChange((_event, nextSession) => {
+        const nextUserId = nextSession && nextSession.user ? nextSession.user.id : null;
+        if (runtimeFrame && saveOwnerId !== nextUserId) {
+          runtimeFrame.remove();
+          runtimeFrame = null;
+          const stage = $('runPortGameStage');
+          if (stage) stage.innerHTML = '<div class="runport-stage-inner"><h3>RUN PORT</h3><p>The account changed. Launch the game again to load the newly signed-in account\'s save.</p></div>';
+        }
         session = nextSession;
         window.setTimeout(() => activateAccountSave().catch(error =>
           setSaveStatus('Save sync failed: ' + (error.message || String(error)))), 0);
@@ -97,6 +106,7 @@
     const sb = ensureClient();
     const userId = session && session.user && session.user.id;
     if (!userId) {
+      saveOwnerId = null;
       const guest = readLocal(guestSaveKey());
       saveData = guest ? guest.data : EMPTY_SAVE();
       saveUpdatedAt = guest ? Number(guest.updatedAt) || 0 : 0;
@@ -104,6 +114,7 @@
       setSaveStatus('Guest save on this browser only — sign in to sync across devices.');
       return saveData;
     }
+    saveOwnerId = userId;
     const local = readLocal(accountSaveKey(userId));
     const result = await sb.from('run_port_saves')
       .select('save_data,schema_version,updated_at')
@@ -133,10 +144,10 @@
     return saveData;
   }
 
-  async function writeCloudSave() {
-    if (!session || !session.user || !session.user.id) return false;
+  async function writeCloudSave(ownerId = saveOwnerId) {
+    if (!ownerId || !session || !session.user || session.user.id !== ownerId || saveOwnerId !== ownerId) return false;
     const sb = ensureClient();
-    const userId = session.user.id;
+    const userId = ownerId;
     const updatedAt = new Date().toISOString();
     const result = await sb.from('run_port_saves').upsert({
       user_id: userId,
@@ -156,14 +167,16 @@
       throw new TypeError('Run Port save must be a JSON object.');
     }
     saveData = nextData;
-    const key = session && session.user ? accountSaveKey(session.user.id) : guestSaveKey();
+    saveOwnerId = session && session.user ? session.user.id : null;
+    const ownerId = saveOwnerId;
+    const key = ownerId ? accountSaveKey(ownerId) : guestSaveKey();
     saveUpdatedAt = Date.now();
     writeLocal(key, saveData, saveUpdatedAt);
     setSaveStatus(session ? 'Saving to your account…' : 'Saved locally — sign in to sync across devices.');
     if (saveTimer) window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => {
       saveTimer = null;
-      if (session) writeCloudSave().catch(error =>
+      if (ownerId) writeCloudSave(ownerId).catch(error =>
         setSaveStatus('Cloud save failed; local copy kept. ' + (error.message || String(error))));
     }, 900);
   }
@@ -194,6 +207,29 @@
   }
   openButton.addEventListener('click', () => showScreen(true));
   $('closeRunPort').addEventListener('click', () => showScreen(false));
+  $('runPortLaunchGame').addEventListener('click', async () => {
+    const button = $('runPortLaunchGame');
+    button.disabled = true;
+    try {
+      const sb = ensureClient();
+      const { data, error } = await sb.auth.getSession();
+      if (error) throw error;
+      session = data.session;
+      await activateAccountSave();
+      const stage = $('runPortGameStage');
+      const frame = document.createElement('iframe');
+      frame.title = 'NumDash Run Port';
+      frame.src = 'run-port/game/numdash.html';
+      frame.allow = 'fullscreen';
+      frame.setAttribute('allowfullscreen', '');
+      stage.replaceChildren(frame);
+      runtimeFrame = frame;
+    } catch (error) {
+      setSaveStatus('Could not launch NumDash: ' + (error.message || String(error)));
+    } finally {
+      button.disabled = false;
+    }
+  });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !screen.hidden) showScreen(false);
   });
