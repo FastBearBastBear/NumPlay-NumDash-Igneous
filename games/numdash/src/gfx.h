@@ -7,7 +7,14 @@
 
 /* The screen is rendered in horizontal strips: every primitive clips to the
  * current strip, so a full frame needs only one strip of RGB565 memory. */
-enum { GFX_W = 320, GFX_H = 240, STRIP_H = 24, STRIPS = GFX_H / STRIP_H };
+enum { GFX_W = 320, GFX_H = 240 };
+#if defined(__EMSCRIPTEN__)
+/* The browser has a full framebuffer: render once per frame instead of
+   repeating the complete scene for ten calculator-sized strips. */
+enum { STRIP_H = GFX_H, STRIPS = 1 };
+#else
+enum { STRIP_H = 24, STRIPS = GFX_H / STRIP_H };
+#endif
 extern uint16_t *gfx_strip; /* (on main's stack: the RAM apps get is smaller on some calculator software) */
 extern int gfx_y0, gfx_y1;
 void gfx_begin_strip(int index);
