@@ -426,6 +426,38 @@
   $('runPortPrev').addEventListener('click', () => { if (page > 0) { page--; loadPublished(); } });
   $('runPortNext').addEventListener('click', () => { page++; loadPublished(); });
 
+  async function loadNativeTop10() {
+    const sb = ensureClient();
+    const entries = [];
+    for (const [listIndex, type] of [[0, 'calclist'], [1, 'impossible']]) {
+      const result = await sb.from('calclist_entries').select('level_id,position').eq('list_type', type).order('position', { ascending: true }).limit(10);
+      if (result.error) throw result.error;
+      const ids = (result.data || []).map(row => row.level_id);
+      let byId = {};
+      if (ids.length) {
+        const levels = await sb.from('levels').select('id,name,storage_path').in('id', ids).eq('status', 'published');
+        if (levels.error) throw levels.error;
+        byId = Object.fromEntries((levels.data || []).map(level => [level.id, level]));
+      }
+      for (let position = 0; position < 10; position++) {
+        const row = (result.data || [])[position];
+        const level = row && byId[row.level_id];
+        if (!level || !level.storage_path) { entries.push({ list: listIndex, position, bytes: new Uint8Array(0), name: '' }); continue; }
+        const signed = await sb.storage.from('levels').createSignedUrl(level.storage_path, 300);
+        if (signed.error || !signed.data || !signed.data.signedUrl) throw signed.error || new Error('Could not sign a Top 10 level.');
+        const response = await fetch(signed.data.signedUrl);
+        if (!response.ok) throw new Error('Top 10 level download failed (' + response.status + ').');
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
+        window.numdashValidateLevelBytes(bytes);
+        entries.push({ list: listIndex, position, bytes, name: level.name || 'Top 10 Level' });
+      }
+    }
+    nativeTop10Entries = entries;
+    nativeTop10Loaded = true;
+    if (runtimeFrame && runtimeFrame.contentWindow) runtimeFrame.contentWindow.postMessage({ type: 'NUMDASH_RUNPORT_TOP10', entries }, location.origin);
+  }
+
   async function loadTop10() {
     const host = $('runPortTop10List');
     if (!host) return;
