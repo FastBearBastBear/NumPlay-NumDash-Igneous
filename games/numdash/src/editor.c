@@ -892,7 +892,7 @@ static void keys_draw(void) {
     "5  ENTER / CLICK - CONFIRM", "6  SPACE - TEST / JUMP",
     "7  END - BACK / PAUSE", "8  HOME - EXIT",
     "9  TAB - NEXT OBJECT", "10  SHIFT - ROTATE",
-    "11  BACKSPACE / N - NOCLIP", "12  SAVE BUTTON - SAVE",
+    "11  BACKSPACE - ERASE / N - NOCLIP", "12  SAVE BUTTON - SAVE",
     "13  COMMA - UNDO", "14  PERIOD - REDO", "15  Z - CHECKPOINT"
   };
   static const char *const right[] = {
