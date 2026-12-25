@@ -60,9 +60,9 @@ jobs:
           if git fetch -q --depth 1 origin kit; then git archive FETCH_HEAD | tar -x -C customize/kit; ls customize/kit
           else echo "(no kit yet)"; fi
       - name: Set up Emscripten for Run Port
-        uses: mymindstorm/setup-emsdk@v14
+        uses: emscripten-core/setup-emsdk@v16
         with:
-          version: latest
+          version: 4.0.23
       - name: Build browser NumDash
         run: |
           make -C games/numdash port TARGET=web
