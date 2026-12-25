@@ -28,6 +28,27 @@
   }
   var Module = { canvas: document.getElementById('canvas') };
   Module.canvas.focus();
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent || event.origin !== window.location.origin) return;
+    const message = event.data;
+    if (!message || message.type !== 'NUMDASH_RUNPORT_PLAY') return;
+    const bytes = message.bytes instanceof Uint8Array ? message.bytes : new Uint8Array(message.bytes || []);
+    if (!bytes.length) return;
+    const launch = function () {
+      if (!Module.calledRun || typeof Module.ccall !== 'function') {
+        window.setTimeout(launch, 50);
+        return;
+      }
+      try {
+        Module.ccall('np_runport_play_level', null, ['array', 'number', 'string', 'string'], [
+          bytes, bytes.length, String(message.name || 'Published Level'), String(message.id || '')
+        ]);
+      } catch (error) {
+        console.error('Run Port level launch failed:', error);
+      }
+    };
+    launch();
+  });
   addEventListener('keydown', function (e) {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab', 'Backspace'].indexOf(e.key) >= 0) e.preventDefault();
   });
