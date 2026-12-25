@@ -35,6 +35,24 @@
   }
   function guestSaveKey() { return 'numdash-run-port-guest-save'; }
   function accountSaveKey(userId) { return 'numdash-run-port-save:' + userId; }
+  function gameStorageKey(baseKey) {
+    const userId = session && session.user && session.user.id;
+    return baseKey + ':' + (userId || 'guest');
+  }
+  window.numdashRunPortStorageKey = gameStorageKey;
+  window.numdashRunPortOnStorageChanged = encoded => {
+    if (typeof encoded !== 'string') return;
+    saveData = Object.assign({}, saveData, { gameStorageBase64: encoded });
+    queueSave(saveData);
+  };
+  function applyGameStorageToLocal() {
+    if (typeof saveData.gameStorageBase64 !== 'string') return;
+    try {
+      localStorage.setItem(gameStorageKey('numplay:numdash'), saveData.gameStorageBase64);
+    } catch (error) {
+      setSaveStatus('Could not stage the account save for the game: ' + (error.message || String(error)));
+    }
+  }
   function readLocal(key) {
     try {
       const raw = localStorage.getItem(key);
@@ -82,6 +100,7 @@
       const guest = readLocal(guestSaveKey());
       saveData = guest ? guest.data : EMPTY_SAVE();
       saveUpdatedAt = guest ? Number(guest.updatedAt) || 0 : 0;
+      applyGameStorageToLocal();
       setSaveStatus('Guest save on this browser only — sign in to sync across devices.');
       return saveData;
     }
@@ -109,6 +128,7 @@
       writeLocal(accountSaveKey(userId), saveData, saveUpdatedAt);
       await writeCloudSave();
     }
+    applyGameStorageToLocal();
     setSaveStatus('Cloud save synced for this account.');
     return saveData;
   }
