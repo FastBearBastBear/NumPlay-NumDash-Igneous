@@ -362,6 +362,7 @@
   openButton.addEventListener('click', () => showScreen(true));
   $('closeRunPort').addEventListener('click', () => showScreen(false));
   const gameStage = $('runPortGameStage');
+  let fullscreenExitButton = null;
   function syncPortFullscreen() {
     const active = document.fullscreenElement === gameStage;
     gameStage.classList.toggle('runport-stage-fullscreen', active);
