@@ -66,8 +66,8 @@ jobs:
           python-version: "3.12"
       - name: Install level-generation dependency
         run: pip install numpy pillow zopfli
-      - name: Regenerate NumDash level and object definitions
-        run: make -C games/numdash levels
+      - name: Regenerate NumDash artwork, levels and object definitions
+        run: make -C games/numdash assets levels
       - name: Set up Emscripten for Run Port
         uses: emscripten-core/setup-emsdk@v16
         with:
