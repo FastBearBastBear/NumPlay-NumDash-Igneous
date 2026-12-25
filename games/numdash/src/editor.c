@@ -471,6 +471,13 @@ void editor_open(int slot) {
 static int brush_type(void) { return palette_types[clampi(app.brush, 0, (int)palette_count - 1)]; }
 
 static void cell_offset(int type, int rot, int *ox, int *oy) {
+  /* Wide slope variants are anchored to the editor grid, not half-cell
+     shifted to put their visual center on the selected cell center. */
+  if (type == OT_GRID_WSLOPE || type == OT_BLOCK_WSLOPE) {
+    *ox = 0;
+    *oy = 0;
+    return;
+  }
   int dy = objdefs[type].editor_dy;
   switch (rot & 3) {
     case 1: *ox = dy; *oy = 0; break;
@@ -1130,7 +1137,7 @@ static const char *const editor_icon_names[] = {
   "GRID DEC",
   "SLOPE",
   "SLOPE",
-  "SLOPE",
+  "BLOCK W SLOPE",
   "Y PAD",
   "P PAD",
   "B PAD",
