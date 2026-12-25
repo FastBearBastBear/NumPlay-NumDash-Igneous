@@ -200,13 +200,63 @@
     entry.attempts = (Number(entry.attempts) || 0) + 1;
     queueSave(saveData);
   };
+  function reconcilePublishedStars(entry, officialStars) {
+    if (!entry || typeof entry !== 'object') return false;
+    const official = Math.max(0, Number(officialStars) || 0);
+    const previousAvailable = Math.max(0, Number(entry.availableStars) || 0);
+    let silver = Math.max(0, Number(entry.silverStars) || 0);
+    let gold = Math.max(0, Number(entry.goldStars) || 0);
+    let changed = false;
+
+    // Migrate saves created before separate silver/gold totals were tracked.
+    if (entry.silverStars == null && entry.goldStars == null) {
+      const legacyEarned = Math.max(0, Number(entry.earnedStars) || 0);
+      if (official > 0 && previousAvailable > 0 && legacyEarned > 0) {
+        gold = Math.min(legacyEarned, official);
+        silver = Math.max(0, legacyEarned - gold);
+      } else {
+        silver = legacyEarned;
+      }
+      changed = true;
+    }
+
+    // When a formerly silver-rated level receives an official rating, promote
+    // the already-earned amount without granting any additional stars.
+    if (official > 0 && silver > 0) {
+      const promoted = Math.min(silver, Math.max(0, official - gold));
+      if (promoted > 0) {
+        silver -= promoted;
+        gold += promoted;
+        changed = true;
+      }
+    }
+
+    if (entry.silverStars !== silver || entry.goldStars !== gold ||
+        entry.earnedStars !== silver + gold || entry.availableStars !== official ||
+        entry.officialStars !== official) changed = true;
+    entry.silverStars = silver;
+    entry.goldStars = gold;
+    entry.earnedStars = silver + gold;
+    entry.availableStars = official;
+    entry.officialStars = official;
+    return changed;
+  }
+
   window.numdashRunPortOnGameResult = (levelId, percent, coinMask) => {
     if (!levelId) return;
     if (!saveData.publishedLevels) saveData.publishedLevels = {};
     const entry = saveData.publishedLevels[levelId] ||
       (saveData.publishedLevels[levelId] = { bestPercent: 0, attempts: 0, coins: [] });
     entry.bestPercent = Math.max(Number(entry.bestPercent) || 0, Math.max(0, Math.min(100, Number(percent) || 0)));
-    if (Number(percent) >= 100) entry.earnedStars = Math.max(Number(entry.earnedStars) || 0, Number(entry.availableStars) || 0);
+    if (Number(percent) >= 100) {
+      const award = Math.max(0, Number(entry.availableStars) || 0);
+      if (Number(entry.officialStars) > 0) {
+        entry.goldStars = Math.max(Number(entry.goldStars) || 0, Math.min(award, Number(entry.officialStars)));
+      } else {
+        entry.silverStars = Math.max(Number(entry.silverStars) || 0, award);
+      }
+      entry.earnedStars = (Number(entry.silverStars) || 0) + (Number(entry.goldStars) || 0);
+    }
     const coins = new Set(Array.isArray(entry.coins) ? entry.coins : []);
     for (let i = 0; i < 3; i++) if ((Number(coinMask) || 0) & (1 << i)) coins.add(i);
     entry.coins = Array.from(coins).sort((a, b) => a - b);
@@ -384,13 +434,17 @@
       host.innerHTML = rows.map(row => {
         const saved = saveData.publishedLevels && saveData.publishedLevels[row.id] || {};
         const stars = Number(row.official_stars) || 0;
-        const earned = Math.min(stars, Number(saved.earnedStars) || 0);
+        const migrated = reconcilePublishedStars(saved, stars);
+        if (migrated) queueSave(saveData);
+        const silver = Number(saved.silverStars) || 0;
+        const gold = Math.min(stars, Number(saved.goldStars) || 0);
         const best = Math.max(0, Math.min(100, Number(saved.bestPercent) || 0));
         const coins = new Set(Array.isArray(saved.coins) ? saved.coins : []).size;
         return '<button type="button" class="runport-level-row" data-level-id="' + escapeHtml(row.id) + '">' +
           '<span class="runport-slot-main"><strong>' + escapeHtml(row.name) + '</strong>' +
           '<small>' + escapeHtml(row.creator_name || 'Unknown creator') + ' · ID ' + escapeHtml(row.level_number) + '</small>' +
-          '<small class="runport-slot-stats">' + (stars ? '★ ' + earned + '/' + stars : '★ N/A') +
+          '<small class="runport-slot-stats">' +
+          (stars ? '☆ ' + silver + '　★ ' + gold + '/' + stars : '☆ ' + silver + '　★ N/A') +
           '　' + best + '%　' + coins + '/3 COINS　' + (Number(saved.attempts) || 0) + ' ATTEMPTS</small></span>' +
           '<span class="runport-slot-play">PLAY</span></button>';
       }).join('');
@@ -405,12 +459,20 @@
           const key = selectedPublishedLevel.id;
           if (!saveData.publishedLevels) saveData.publishedLevels = {};
           if (!saveData.publishedLevels[key]) {
-            saveData.publishedLevels[key] = { bestPercent: 0, attempts: 0, coins: [], earnedStars: 0, availableStars: Number(selectedPublishedLevel.official_stars) || 0 };
+            saveData.publishedLevels[key] = { bestPercent: 0, attempts: 0, coins: [], earnedStars: 0, silverStars: 0, goldStars: 0, availableStars: Number(selectedPublishedLevel.official_stars) || 0, officialStars: Number(selectedPublishedLevel.official_stars) || 0 };
             queueSave(saveData);
           } else {
             const entry = saveData.publishedLevels[key];
-            entry.availableStars = Number(selectedPublishedLevel.official_stars) || 0;
-            if (Number(entry.bestPercent) >= 100) entry.earnedStars = Math.max(Number(entry.earnedStars) || 0, entry.availableStars);
+            if (reconcilePublishedStars(entry, Number(selectedPublishedLevel.official_stars) || 0)) queueSave(saveData);
+            if (Number(entry.bestPercent) >= 100) {
+              const available = Number(entry.availableStars) || 0;
+              if (Number(entry.officialStars) > 0)
+                entry.goldStars = Math.max(Number(entry.goldStars) || 0, Math.min(available, Number(entry.officialStars)));
+              else
+                entry.silverStars = Math.max(Number(entry.silverStars) || 0, available);
+              entry.earnedStars = (Number(entry.silverStars) || 0) + (Number(entry.goldStars) || 0);
+              queueSave(saveData);
+            }
           }
         });
       });
