@@ -297,7 +297,7 @@
     if (!button) return;
     button.disabled = true;
     try {
-      await launchGame(selectedPublishedLevel);
+      await launchGame(activeTab === 'published' ? selectedPublishedLevel : null);
     } catch (error) {
       setSaveStatus('Could not launch NumDash: ' + (error.message || String(error)));
       button.disabled = false;
@@ -309,6 +309,10 @@
 
   function setLevelTab(tab) {
     activeTab = tab;
+    if (tab === 'builtin') {
+      selectedPublishedLevel = null;
+      resetGameStage();
+    }
     $('runPortBuiltInPanel').hidden = tab !== 'builtin';
     $('runPortPublishedPanel').hidden = tab !== 'published';
     $('runPortBuiltInTab').classList.toggle('runport-tab-active', tab === 'builtin');
