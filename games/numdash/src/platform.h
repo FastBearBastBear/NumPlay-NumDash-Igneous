@@ -36,6 +36,10 @@ int32_t platform_save_read(const char *name, uint8_t *out, uint32_t cap);
 bool platform_save_write(const char *name, const uint8_t *data, uint32_t len);
 bool platform_save_remove(const char *name);
 
+/* Browser Run Port callbacks; no-op on calculator and native desktop builds. */
+void platform_runport_attempt(const char *level_id);
+void platform_runport_result(const char *level_id, unsigned percent, unsigned coins);
+
 /* Epsilon's record file system (magic words excluded), or NULL. On a computer (ND_RECORDS) writes go
  * through save.c's move-safe helpers; commit persists them where needed. */
 uint8_t *platform_storage(size_t *size);
