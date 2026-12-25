@@ -52,6 +52,7 @@ static uint32_t scan_keys(void) {
     {eadk_key_ok, K_OK}, {eadk_key_exe, K_EXE}, {eadk_key_back, K_BACK}, {eadk_key_home, K_HOME},
     {eadk_key_toolbox, K_TOOL}, {eadk_key_shift, K_SHIFT},
     {eadk_key_backspace, K_ERASE}, {eadk_key_var, K_SAVE}, {eadk_key_alpha, K_UNDO}, {eadk_key_comma, K_REDO},
+    {eadk_key_on_off, K_NOCLIP}, {eadk_key_division, K_PROPS},
     {eadk_key_zero, K_CHECK}, {eadk_key_dot, K_CHECKPOINT_DELETE}, {eadk_key_plus, K_PLUS}, {eadk_key_minus, K_MINUS},
     {eadk_key_xnt, K_COPY}, {eadk_key_ln, K_PROPS}, {eadk_key_power, K_HITBOXES},
      {eadk_key_one, K_PAGE1}, {eadk_key_two, K_PAGE2}, {eadk_key_three, K_PAGE3},
@@ -75,6 +76,15 @@ uint32_t platform_keys(void) {
   uint32_t out = last_scan | captured;
   captured = 0;
   return out;
+}
+uint32_t platform_pointer(int *x, int *y) {
+#ifdef NP_PORT
+  return np_pointer(x, y);
+#else
+  if (x) *x = 0;
+  if (y) *y = 0;
+  return 0;
+#endif
 }
 
 uint32_t platform_pointer(int *x, int *y) { if (x) *x = 0; if (y) *y = 0; return 0; }
