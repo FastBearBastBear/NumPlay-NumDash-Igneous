@@ -4,6 +4,7 @@
 #include "app.h"
 #include "ui.h"
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../../common/np_text.h"
 
@@ -748,7 +749,11 @@ void editor_tick(void) {
       app.cur_y = cell_y;
       if (held_ms >= 350) {
         if (cell_x != mouse_last_cell_x || cell_y != mouse_last_cell_y) {
-          place_line(mouse_last_cell_x, mouse_last_cell_y, cell_x, cell_y);
+          if (mouse_last_cell_x < 0 || mouse_last_cell_y < 0) {
+            place();
+          } else {
+            place_line(mouse_last_cell_x, mouse_last_cell_y, cell_x, cell_y);
+          }
           mouse_last_cell_x = cell_x;
           mouse_last_cell_y = cell_y;
         }
