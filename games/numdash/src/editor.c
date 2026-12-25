@@ -1365,9 +1365,12 @@ void editor_draw(void) {
   }
   if (app.dirty) gfx_text(FONT_SMALL, 6, y1, T("UNSAVED"), rgb(255, 220, 120), rgb(255, 180, 60), 230);
   if (app.show_hitboxes) gfx_text(FONT_SMALL, 6, y1 + 12, T("Hitboxes"), rgb(80, 190, 255), rgb(80, 190, 255), 230);
-  gfx_text_right(FONT_SMALL, 314, y0, T("EXE: PLAYTEST"), 0xffff, 0xffff, 200);
+  if (view_only) gfx_text_right(FONT_SMALL, 314, y0, T("EXE: PLAYTEST"), 0xffff, 0xffff, 200);
+  else {
+    ui_text_button(282, 12, 56, 18, T("SAVE"), BTN_GREEN, 1);
+    ui_text_button(282, 32, 56, 18, T("TEST"), BTN_CYAN, 1);
+  }
   if (view_only) gfx_text_right(FONT_SMALL, 314, y1, T("LN: BACKGROUND"), rgb(255, 220, 120), rgb(255, 180, 60), 200);
-  else gfx_text_right(FONT_SMALL, 314, y1, T("LN: SETTINGS"), 0xffff, 0xffff, 200);
   if (settings_open) settings_draw();
   if (keys_open) keys_draw();
   if (save_confirm_open) save_confirm_draw();
