@@ -32,6 +32,8 @@ typedef struct {
   Level L;
   Game g;
   bool practice, testing, paused, has_level;
+  bool runport_external;
+  char runport_level_id[40];
   bool noclip;
   bool show_hitboxes;
   bool noclip_used;            /* true once noclip was enabled during this run */
@@ -92,6 +94,7 @@ void app_dialog_info(const char *title, const char *text);
 
 /* play.c */
 bool play_start(int level, bool practice, bool testing);
+bool play_start_loaded(void);
 void play_tick(void);
 void play_frame(float dt);
 void play_draw(void);
@@ -111,6 +114,7 @@ void editor_draw(void);
 void creator_tick(void);
 void creator_draw(void);
 bool editor_load_slot(int slot, Level *L);
+bool editor_load_published(const uint8_t *bytes, size_t len, Level *L, const char *name);
 void editor_flush(void);
 unsigned editor_object_count(void);
 #endif
