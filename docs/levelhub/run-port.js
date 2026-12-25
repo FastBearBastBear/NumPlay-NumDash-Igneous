@@ -421,6 +421,7 @@
     if (canvas && event.target !== canvas) {
       focusPortCanvas();
       dispatchPortBackspace();
+      event.stopImmediatePropagation();
     }
   }
   function forwardPortBackspace(event) {
