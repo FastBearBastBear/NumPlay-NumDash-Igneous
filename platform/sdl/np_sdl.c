@@ -291,7 +291,13 @@ static void storage_path(char *p, size_t n) {
 #ifdef __EMSCRIPTEN__
 /* in a browser: the records in the page's localStorage, as base64 */
 EM_JS(int, web_load, (const char *key, uint8_t *buf, int max), {
-  var v = localStorage.getItem(UTF8ToString(key));
+  var baseKey = UTF8ToString(key);
+  var scopedKey = window.numdashRunPortStorageKey
+    ? window.numdashRunPortStorageKey(baseKey) : baseKey;
+  var v = localStorage.getItem(scopedKey);
+  /* Keep pre-Run-Port browser saves available to guests only. Never import a
+     shared legacy save into a signed-in account. */
+  if (!v && scopedKey === baseKey + ":guest") v = localStorage.getItem(baseKey);
   if (!v) return 0;
   var b = atob(v), n = Math.min(b.length, max);
   for (var i = 0; i < n; i++) HEAPU8[buf + i] = b.charCodeAt(i);
@@ -300,7 +306,15 @@ EM_JS(int, web_load, (const char *key, uint8_t *buf, int max), {
 EM_JS(void, web_save, (const char *key, const uint8_t *buf, int n), {
   var s = "";
   for (var i = 0; i < n; i++) s += String.fromCharCode(HEAPU8[buf + i]);
-  try { localStorage.setItem(UTF8ToString(key), btoa(s)); } catch (e) {}
+  var baseKey = UTF8ToString(key);
+  var scopedKey = window.numdashRunPortStorageKey
+    ? window.numdashRunPortStorageKey(baseKey) : baseKey;
+  var encoded = btoa(s);
+  try {
+    localStorage.setItem(scopedKey, encoded);
+    if (window.numdashRunPortOnStorageChanged)
+      window.numdashRunPortOnStorageChanged(encoded);
+  } catch (e) {}
 });
 #endif
 uint8_t *np_storage(uint32_t *size) {
