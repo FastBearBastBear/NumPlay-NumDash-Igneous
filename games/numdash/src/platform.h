@@ -11,6 +11,9 @@ enum { K_LEFT = 1, K_RIGHT = 2, K_UP = 4, K_DOWN = 8, K_OK = 16, K_EXE = 32,
        K_PAGE1 = 1048576, K_PAGE2 = 2097152, K_PAGE3 = 4194304, K_PAGE4 = 8388608,
        K_PAGE5 = 16777216, K_PAGE6 = 33554432, K_PAGE7 = 67108864, K_PAGE8 = 134217728,
        K_PAGE9 = 268435456, K_HITBOXES = 536870912, K_NOCLIP = 1073741824 };
+/* Port editor rotation keys; bit 31 is reserved for clockwise rotation. */
+#define K_ROTATE_CW UINT32_C(0x80000000)
+#define K_ROTATE_CCW K_SAVE
 
 bool platform_init(void);
 void platform_close(void);
