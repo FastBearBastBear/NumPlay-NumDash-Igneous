@@ -743,7 +743,7 @@ void editor_tick(void) {
         mouse_last_cell_x = mouse_last_cell_y = -1;
       } else if (my >= 0 && my < 150) {
         app.cur_x = clampi((int)((mx + app.edit_cam_x) / 30.0f), 0, 2100);
-        app.cur_y = clampi((int)((my + app.edit_cam_y) / 30.0f), 0, 39);
+        app.cur_y = clampi((int)((app.edit_cam_y + 240.0f - my) / 30.0f), 0, 39);
         place();
         mouse_last_cell_x = app.cur_x;
         mouse_last_cell_y = app.cur_y;
