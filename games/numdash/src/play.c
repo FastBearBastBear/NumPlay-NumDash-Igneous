@@ -724,12 +724,14 @@ uint32_t play_pointer(int x, int y) {
       return K_OK;
     }
     if (y < 48 && x < 45) return K_BACK;
-    return K_OK;
+    return 0;
   }
   if (app.end_menu) {
-    if (y >= 130 && x < 160) end_sel = 0;
-    else if (y >= 130) end_sel = 1;
-    return K_OK;
+    if (y >= 155 && y <= 220) {
+      end_sel = x < 160 ? 0 : 1;
+      return K_OK;
+    }
+    return 0;
   }
   if (y <= 42 && x >= 270) return K_BACK;
   return K_OK; /* the game surface is also the jump/tap control */
