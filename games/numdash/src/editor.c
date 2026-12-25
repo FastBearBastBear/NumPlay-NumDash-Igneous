@@ -809,9 +809,10 @@ void editor_tick(void) {
     return;
   }
 
-  /* Mouse controls are available on the desktop/browser build. A short
-     left click places one object; holding for 350 ms enables paint-drag.
-     Right-drag pans the camera so the level moves with the pointer. */
+  /* Mouse controls are available on the desktop/browser build. Toolbar and
+     palette controls are tested before the level canvas, so a UI click never
+     accidentally places an object. A short canvas click places one object;
+     holding for 350 ms enables paint-drag. Right-drag pans the camera. */
   {
     int mx = 0, my = 0;
     uint32_t buttons = platform_pointer(&mx, &my);
@@ -831,16 +832,62 @@ void editor_tick(void) {
     if (left && !mouse_left_was_down) {
       mouse_left_started = platform_millis();
 #ifdef __EMSCRIPTEN__
-      mouse_ui_press = my >= 0 && my <= 44 && mx >= 252 && mx <= 315;
-      if (mouse_ui_press && my <= 22) {
-        app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
-        mouse_last_cell_x = mouse_last_cell_y = -1;
-      } else if (mouse_ui_press) {
-        h |= K_EXE;
-        mouse_last_cell_x = mouse_last_cell_y = -1;
-      } else
+      mouse_ui_press = false;
+      if (settings_open) {
+        if (my >= 45 && my <= 180) {
+          settings_sel = clampi((my - 56 + 11) / 22, 0, 5);
+          if (mx >= 110 && mx <= 225) {
+            h |= (mx < 155 ? K_OK : (mx < 205 ? K_RIGHT : K_RIGHT));
+          } else h |= K_OK;
+        } else if (my >= 178 && my <= 205) {
+          settings_sel = mx < 190 ? 6 : 7;
+          h |= K_OK;
+        } else if (my >= 205 && mx < 70) h |= K_BACK;
+        mouse_ui_press = true;
+      } else if (keys_open) {
+        keys_open = false;
+        if (!(progress.options & OPT_KEYS_SEEN)) { progress.options |= OPT_KEYS_SEEN; app_save_progress(); }
+        mouse_ui_press = true;
+      } else if (save_confirm_open) {
+        if (my >= 125 && my <= 185) save_confirm_sel = my >= 157 ? 2 : mx < 160 ? 0 : 1;
+        h |= K_OK;
+        mouse_ui_press = true;
+      } else if (my >= 178 && my <= 239) {
+        mouse_ui_press = true;
+        if (my >= 182 && my <= 235 && mx < 57) {
+          app.edit_mode = clampi((my - 190 + 10) / 20, 0, 2);
+        } else if (my >= 180 && mx >= 68 && mx <= 260) {
+          int col = (mx - 70) / 32, row = (my - 183) / 29;
+          if (col >= 0 && col < 6 && row >= 0 && row < 2) {
+            int idx = app.edit_page * PAGE_ITEMS + row * 6 + col;
+            if (idx >= 0 && idx < (int)palette_count) { app.brush = idx; app.edit_mode = MODE_BUILD; }
+          }
+        } else if (mx >= 270 && my <= 211) {
+          unsigned pages = palette_pages();
+          int col = clampi((mx - 270) / 10, 0, 3);
+          int row = my < 195 ? 0 : 1;
+          int page = row * 4 + col;
+          if (page >= 0 && page < (int)pages) {
+            int object_in_page = progress.editor_scroll_reset ? 0 : app.brush % PAGE_ITEMS;
+            app.edit_page = page;
+            app.brush = page * PAGE_ITEMS + object_in_page;
+            if (app.brush >= (int)palette_count) app.brush = (int)palette_count - 1;
+          }
+        }
+      }
+#ifdef __EMSCRIPTEN__
+      else if (my >= 0 && my <= 44 && mx >= 252 && mx <= 315) {
+        mouse_ui_press = true;
+        if (my <= 22) {
+          app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
+          mouse_last_cell_x = mouse_last_cell_y = -1;
+        } else {
+          h |= K_EXE;
+          mouse_last_cell_x = mouse_last_cell_y = -1;
+        }
+      }
 #endif
-      if (my >= 0 && my < 150) {
+      if (!mouse_ui_press && my >= 0 && my < 150) {
         editor_mouse_cell(mx, my, &app.cur_x, &app.cur_y);
         place();
         mouse_last_cell_x = app.cur_x;
