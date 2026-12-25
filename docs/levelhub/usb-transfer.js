@@ -41,7 +41,7 @@
     for (const [name, data] of files) {
       const n = new TextEncoder().encode(name);
       if (!n.length || n.length > 32 || !(data instanceof Uint8Array)) throw new Error('Virtual Calculator file is invalid.');
-      const rawLength = n.length + 1 + data.length, granule = /\\.ndl$/i.test(name) ? 512 : 1;
+      const rawLength = n.length + 1 + data.length, granule = name.toLowerCase().endsWith('.ndl') ? 512 : 1;
       const total = Math.ceil((2 + rawLength) / granule) * granule;
       const record = new Uint8Array(2 + total);
       wr16(record, 0, total); record.set(n, 2); record[2 + n.length] = 0; record.set(data, 3 + n.length);
@@ -101,7 +101,7 @@
     status('Connected: ' + (calc.model || 'NumWorks') + (calc.software ? ' · Epsilon ' + calc.software : '') + '. Choose a slot.');
   }
   async function connect() {
-    if (busy || calc) return;
+    if (busy || calc || virtualMode) return;
     if (!window.isSecureContext || !navigator.usb) {
       status('USB needs a secure browser page with WebUSB support. Open this page in Chrome or Edge on a computer.');
       return;
