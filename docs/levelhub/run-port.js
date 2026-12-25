@@ -308,9 +308,9 @@
     frame.addEventListener('load', () => {
       try {
         frame.contentDocument.addEventListener('keydown', handlePortEscape, true);
-        /* Backspace is the editor's Delete brush. Prevent the browser's Back
-           navigation from consuming it before SDL receives the key event. */
+        /* Prevent browser history navigation and forward Backspace to SDL's focused canvas. */
         frame.contentDocument.addEventListener('keydown', preventPortBackspaceNavigation, true);
+        frame.contentDocument.addEventListener('pointerdown', focusPortCanvas, true);
       } catch (_) { /* The game frame is expected to be same-origin; parent handling remains available. */ }
       if (frame.contentWindow && nativeTop10Loaded) frame.contentWindow.postMessage({ type: 'NUMDASH_RUNPORT_TOP10', entries: nativeTop10Entries }, location.origin);
       if (level && bytes && frame.contentWindow) {
@@ -362,73 +362,103 @@
   openButton.addEventListener('click', () => showScreen(true));
   $('closeRunPort').addEventListener('click', () => showScreen(false));
   const gameStage = $('runPortGameStage');
-  let lastFullscreenEscape = 0;
+  function syncPortFullscreen() {
+    const active = document.fullscreenElement === gameStage;
+    gameStage.classList.toggle('runport-stage-fullscreen', active);
+    $('runPortFullscreen').textContent = active ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
+    if (fullscreenExitButton) fullscreenExitButton.hidden = !active;
+  }
   function exitPortFullscreen() {
-    gameStage.classList.remove('runport-stage-fullscreen');
-    lastFullscreenEscape = 0;
-    $('runPortFullscreen').textContent = 'FULLSCREEN';
+    if (document.fullscreenElement === gameStage && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    syncPortFullscreen();
   }
   function handlePortEscape(event) {
-    if (event.key !== 'Escape' || screen.hidden) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
-    if (gameStage.classList.contains('runport-stage-fullscreen')) {
-      const now = Date.now();
-      if (now - lastFullscreenEscape <= 500) {
-        exitPortFullscreen();
+    /* Escape now follows the browser's native fullscreen behavior. The game
+       back arrows and the fullscreen exit button are clickable. */
+    if (event.key === 'Escape' && screen.hidden) return;
+  }
+  function focusPortCanvas() {
+    if (!runtimeFrame || !runtimeFrame.isConnected) return;
+    try {
+      const doc = runtimeFrame.contentDocument;
+      const canvas = doc && doc.querySelector('canvas');
+      if (canvas) {
+        if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0');
+        canvas.focus({ preventScroll: true });
       } else {
-        lastFullscreenEscape = now;
+        runtimeFrame.focus();
+        runtimeFrame.contentWindow && runtimeFrame.contentWindow.focus();
       }
-    }
+    } catch (_) { /* Focus may be restricted until the game is clicked. */ }
+  }
+  function dispatchPortBackspace() {
+    try {
+      const doc = runtimeFrame && runtimeFrame.contentDocument;
+      const win = runtimeFrame && runtimeFrame.contentWindow;
+      if (!doc || !win) return;
+      const canvas = doc.querySelector('canvas');
+      const target = canvas || doc.activeElement || doc.body;
+      if (canvas && !canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0');
+      if (canvas && doc.activeElement !== canvas) canvas.focus({ preventScroll: true });
+      target.dispatchEvent(new win.KeyboardEvent('keydown', {
+        key: 'Backspace', code: 'Backspace', keyCode: 8, which: 8,
+        bubbles: true, cancelable: true
+      }));
+      target.dispatchEvent(new win.KeyboardEvent('keyup', {
+        key: 'Backspace', code: 'Backspace', keyCode: 8, which: 8,
+        bubbles: true, cancelable: true
+      }));
+    } catch (_) { /* Physical Backspace remains available when the canvas is focused. */ }
   }
   function preventPortBackspaceNavigation(event) {
-    if (event.key === 'Backspace' && !screen.hidden) event.preventDefault();
+    if (event.key !== 'Backspace' || screen.hidden) return;
+    event.preventDefault();
+    const doc = runtimeFrame && runtimeFrame.contentDocument;
+    const canvas = doc && doc.querySelector('canvas');
+    if (canvas && event.target !== canvas) {
+      focusPortCanvas();
+      dispatchPortBackspace();
+    }
   }
   function forwardPortBackspace(event) {
     if (event.key !== 'Backspace' || screen.hidden || !runtimeFrame || !runtimeFrame.isConnected) return;
     const target = event.target;
     if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ''))) return;
     event.preventDefault();
-    /* If focus is still on the host page, relay Backspace into the same-origin
-       game document so SDL sees K_ERASE just as it does when the iframe owns focus. */
-    try {
-      const doc = runtimeFrame.contentDocument;
-      if (!doc || !doc.body) return;
-      const forwarded = new runtimeFrame.contentWindow.KeyboardEvent(event.type, {
-        key: 'Backspace', code: 'Backspace', keyCode: 8, which: 8,
-        bubbles: true, cancelable: true
-      });
-      doc.body.dispatchEvent(forwarded);
-    } catch (_) { /* The game can still receive the key normally when focused. */ }
+    dispatchPortBackspace();
   }
-  $('runPortFullscreen').addEventListener('click', () => {
+  fullscreenExitButton = document.createElement('button');
+  fullscreenExitButton.type = 'button';
+  fullscreenExitButton.className = 'runport-fullscreen-exit';
+  fullscreenExitButton.textContent = 'EXIT FULLSCREEN';
+  fullscreenExitButton.hidden = true;
+  fullscreenExitButton.addEventListener('click', exitPortFullscreen);
+  gameStage.appendChild(fullscreenExitButton);
+  $('runPortFullscreen').addEventListener('click', async () => {
     if (!runtimeFrame || !runtimeFrame.isConnected) {
       setSaveStatus('Launch NumDash before entering fullscreen.');
       return;
     }
-    const entering = !gameStage.classList.contains('runport-stage-fullscreen');
-    gameStage.classList.toggle('runport-stage-fullscreen', entering);
-    lastFullscreenEscape = 0;
-    $('runPortFullscreen').textContent = entering ? 'EXIT FULLSCREEN (ESC ×2)' : 'FULLSCREEN';
-    if (entering) {
-      // Move keyboard focus straight into the game when fullscreen is enabled.
-      // The iframe is same-origin, so focus its document/window as well.
-      window.requestAnimationFrame(() => {
-        if (!runtimeFrame || !runtimeFrame.isConnected) return;
-        try {
-          runtimeFrame.focus();
-          runtimeFrame.contentWindow.focus();
-          const gameDocument = runtimeFrame.contentDocument;
-          if (gameDocument) {
-            const active = gameDocument.activeElement;
-            if (active && typeof active.blur === 'function') active.blur();
-            gameDocument.body && gameDocument.body.focus && gameDocument.body.focus();
-          }
-        } catch (_) { /* Keep fullscreen usable if browser focus is restricted. */ }
-      });
+    if (document.fullscreenElement === gameStage) {
+      exitPortFullscreen();
+      return;
+    }
+    if (!gameStage.requestFullscreen) {
+      setSaveStatus('Fullscreen is not supported by this browser.');
+      return;
+    }
+    try {
+      await gameStage.requestFullscreen({ navigationUI: 'hide' });
+      syncPortFullscreen();
+      focusPortCanvas();
+    } catch (error) {
+      setSaveStatus('Could not enter fullscreen: ' + (error.message || String(error)));
     }
   });
+  document.addEventListener('fullscreenchange', syncPortFullscreen);
+  gameStage.addEventListener('pointerdown', () => window.setTimeout(focusPortCanvas, 0));
   $('runPortGameStage').addEventListener('click', async event => {
     const button = event.target.closest('#runPortLaunchGame');
     if (!button) return;
