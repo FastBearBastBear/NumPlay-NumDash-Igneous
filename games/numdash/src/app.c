@@ -183,9 +183,28 @@ void app_dialog_info(const char *title, const char *text) { dialog_open(DLG_INFO
 
 void app_tick(uint32_t keys) {
   app.ticks++;
-  /* A mouse click acts like Enter outside the editor; the editor handles
-     placement itself so a single click cannot place an object twice. */
-  if (app.screen != SCR_EDITOR && (platform_pointer(NULL, NULL) & 1u)) keys |= K_OK;
+  /* Convert a new left-click into the same logical controls used by keys.
+     Screen-specific hit testing keeps clicks on arrows/buttons distinct from
+     clicks on the main play surface. */
+  static bool pointer_was_down;
+  int pointer_x = 0, pointer_y = 0;
+  uint32_t pointer_buttons = platform_pointer(&pointer_x, &pointer_y);
+  bool pointer_down = (pointer_buttons & 1u) != 0;
+  if (pointer_down && !pointer_was_down) {
+    if (app.dialog) {
+      if (app.dialog == DLG_QUIT && pointer_y >= 140 && pointer_y <= 170) {
+        dialog_sel = pointer_x >= 160 ? 1 : 0;
+        keys |= K_OK;
+      } else keys |= K_OK;
+    } else if (app.screen == SCR_EDITOR) {
+      /* The editor handles its own placement and toolbar hit testing. */
+    } else if (app.screen == SCR_PLAY) {
+      keys |= K_OK;
+    } else {
+      keys |= menu_pointer(pointer_x, pointer_y);
+    }
+  }
+  pointer_was_down = pointer_down;
   uint32_t hit = keys & ~app.prev_keys;
   const uint32_t arrows = K_LEFT | K_RIGHT | K_UP | K_DOWN;
   static uint32_t held_since;
