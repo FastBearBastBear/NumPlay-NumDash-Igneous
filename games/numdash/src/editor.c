@@ -1623,10 +1623,10 @@ void creator_draw(void) {
     bool rated = slot >= 16 || (progress.custom_official_mask & (1u << slot)) != 0;
     int edit_style = app.creator_page >= 2 ? (app.creator_page == 3 ? BTN_BLACK : BTN_YELLOW) : (app.creator_page ? BTN_RED : BTN_GREEN);
     int play_style = app.creator_page >= 2 ? (app.creator_page == 3 ? BTN_RED : BTN_CHERRI) : (app.creator_page ? BTN_PURPLE : BTN_CYAN);
-    int edit_y = app.creator_page >= 2 ? y + 2 : y + 9;
-    int play_y = app.creator_page >= 2 ? y + 17 : y + 28;
-    int button_h = app.creator_page >= 2 ? 13 : 17;
-    int button_x = x + (app.creator_page >= 2 ? 125 : 127);
+    int edit_y = app.creator_page >= 2 ? y + 8 : y + 9;
+    int play_y = app.creator_page >= 2 ? y + 23 : y + 28;
+    int button_h = app.creator_page >= 2 ? 14 : 17;
+    int button_x = x + (app.creator_page >= 2 ? 120 : 127);
     int button_w = 38;
     ui_text_button(button_x, edit_y, button_w, button_h, rated ? T("VIEW") : T("EDIT"), edit_style,
                    selected && app.sel == 0 ? 1.12f : 1);
