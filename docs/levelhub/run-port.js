@@ -90,8 +90,8 @@
         if (runtimeFrame && saveOwnerId !== nextUserId) {
           runtimeFrame.remove();
           runtimeFrame = null;
-          const stage = $('runPortGameStage');
-          if (stage) stage.innerHTML = '<div class="runport-stage-inner"><h3>RUN PORT</h3><p>The account changed. Launch the game again to load the newly signed-in account\'s save.</p></div>';
+          resetGameStage();
+          setSaveStatus('Account changed. The next launch will load the newly signed-in account’s save.');
         }
         session = nextSession;
         window.setTimeout(() => activateAccountSave().catch(error =>
@@ -120,7 +120,14 @@
       .select('save_data,schema_version,updated_at')
       .eq('user_id', userId)
       .maybeSingle();
-    if (result.error) throw result.error;
+    if (result.error) {
+      if (!local) throw result.error;
+      saveData = local.data;
+      saveUpdatedAt = Number(local.updatedAt) || Date.now();
+      applyGameStorageToLocal();
+      setSaveStatus('Offline: using this account’s cached save. Cloud sync will retry when connected.');
+      return saveData;
+    }
     const cloud = result.data ? {
       data: result.data.save_data || EMPTY_SAVE(),
       updatedAt: Date.parse(result.data.updated_at) || 0
@@ -128,19 +135,22 @@
     if (local && (!cloud || Number(local.updatedAt) > cloud.updatedAt)) {
       saveData = local.data;
       saveUpdatedAt = Number(local.updatedAt) || Date.now();
-      await writeCloudSave();
+      try { await writeCloudSave(); }
+      catch (_) { setSaveStatus('Using the newer local save; cloud sync will retry when connected.'); }
     } else if (cloud) {
       saveData = cloud.data;
       saveUpdatedAt = cloud.updatedAt;
       writeLocal(accountSaveKey(userId), saveData, saveUpdatedAt);
     } else {
-      saveData = local ? local.data : EMPTY_SAVE();
-      saveUpdatedAt = local ? Number(local.updatedAt) || Date.now() : Date.now();
+      saveData = EMPTY_SAVE();
+      saveUpdatedAt = Date.now();
       writeLocal(accountSaveKey(userId), saveData, saveUpdatedAt);
-      await writeCloudSave();
+      try { await writeCloudSave(); }
+      catch (_) { setSaveStatus('Local account save created; cloud sync will retry when connected.'); }
     }
     applyGameStorageToLocal();
-    setSaveStatus('Cloud save synced for this account.');
+    if (!/retry when connected|Offline:/.test($('runPortSaveStatus').textContent))
+      setSaveStatus('Cloud save synced for this account.');
     return saveData;
   }
 
