@@ -148,6 +148,132 @@ static color_t bg_col, g1_col, line_col;
 static int ground_top, ceil_bottom, floor_bottom;
 static bool draw_gfx_grounds;
 
+#define MAX_HITBOXES 900
+typedef struct {
+  float x, y, hw, hh, angle, radius;
+  uint8_t hit, shape, orient;
+} Hitbox;
+static Hitbox hitboxes[MAX_HITBOXES];
+static int nhitboxes;
+
+static void scene_add_hitbox(const Level *L, const RObj *o, float x, float y) {
+  if (!O.show_hitboxes || nhitboxes >= MAX_HITBOXES) return;
+  const ObjDef *d = &objdefs[o->type];
+  if (d->hit == HIT_NONE) return;
+  Hitbox *b = &hitboxes[nhitboxes];
+  memset(b, 0, sizeof(*b));
+  b->hit = d->hit;
+  b->shape = d->shape;
+  b->x = x;
+  b->y = y;
+  float sx, sy;
+  obj_scale_xy(L, o, &sx, &sy);
+  if (d->shape == SHAPE_CIRCLE) {
+    b->radius = d->w10 * 0.1f * scale_of(L, o);
+  } else if (d->shape == SHAPE_SLOPE) {
+    float w = d->w10 * 0.1f * fabsf(sx);
+    float h = d->h10 * 0.1f * fabsf(sy);
+    int xf = obj_xf(o);
+    if (xf < 0) xf = 0;
+    int quarter = xf & 3, flip_x = (xf >> 2) & 1, flip_y = (xf >> 3) & 1;
+    if (quarter & 1) { float t = w; w = h; h = t; }
+    quarter += flip_x && flip_y ? 2 : flip_x ? 1 : flip_y ? 3 : 0;
+    b->hw = w * 0.5f;
+    b->hh = h * 0.5f;
+    b->orient = (uint8_t)(quarter & 3);
+  } else {
+    obj_hitbox(o, &b->hw, &b->hh);
+    if (obj_scale(o)) {
+      if (obj_rot(o) & 256) { float t = sx; sx = sy; sy = t; }
+      b->hw *= fabsf(sx);
+      b->hh *= fabsf(sy);
+    }
+    /* Free-angle hazards and function objects use an oriented-box test;
+       solids keep the axis-aligned dimensions used by solid(). */
+    if (d->hit != HIT_SOLID && obj_xf(o) < 0) {
+      obj_scale_xy(L, o, &sx, &sy);
+      b->hw = d->w10 * 0.05f * fabsf(sx);
+      b->hh = d->h10 * 0.05f * fabsf(sy);
+      b->angle = obj_rot(o) * (6.2831853f / 1024);
+    }
+  }
+  if (d->hx2) {
+    float off = d->hx2 * 0.5f;
+    float a = obj_rot(o) * (6.2831853f / 1024);
+    if (obj_flips(o) & 1) off = -off;
+    b->x += off * cosf(a);
+    b->y -= off * sinf(a);
+  }
+  nhitboxes++;
+}
+
+static color_t scene_hitbox_color(unsigned hit) {
+  if (hit == HIT_HAZARD) return rgb(255, 35, 35);
+  if (hit == HIT_SOLID) return rgb(30, 145, 255);
+  return rgb(35, 255, 100);
+}
+
+static void scene_world_line(float x0, float y0, float x1, float y1, color_t c) {
+  int ax = (int)floorf(wx_to_sx(G, x0) + 0.5f), ay = (int)floorf(wy_to_sy(G, y0) + 0.5f);
+  int bx = (int)floorf(wx_to_sx(G, x1) + 0.5f), by = (int)floorf(wy_to_sy(G, y1) + 0.5f);
+  int dx = abs(bx - ax), sx = ax < bx ? 1 : -1;
+  int dy = -abs(by - ay), sy = ay < by ? 1 : -1, err = dx + dy;
+  for (;;) {
+    if (ay >= gfx_y0 && ay < gfx_y1) gfx_blend(ax, ay, 1, 1, c, 245);
+    if (ax == bx && ay == by) break;
+    int e2 = 2 * err;
+    if (e2 >= dy) { err += dy; ax += sx; }
+    if (e2 <= dx) { err += dx; ay += sy; }
+  }
+}
+
+static void scene_world_box(float x, float y, float hw, float hh, float angle, color_t c) {
+  float ca = cosf(angle), sa = sinf(angle);
+  float lx[4] = {-hw, hw, hw, -hw}, ly[4] = {-hh, -hh, hh, hh};
+  float px[4], py[4];
+  for (int k = 0; k < 4; k++) {
+    px[k] = x + lx[k] * ca - ly[k] * sa;
+    py[k] = y + lx[k] * sa + ly[k] * ca;
+  }
+  for (int k = 0; k < 4; k++) scene_world_line(px[k], py[k], px[(k + 1) & 3], py[(k + 1) & 3], c);
+}
+
+static float scene_player_half(const Player *p) {
+  if (p->mode == MODE_WAVE) return p->mini ? 3.0f : 5.0f;
+  if (p->mode == MODE_SPIDER) return p->mini ? 8.1f : 13.5f;
+  return p->mini ? 9.0f : 15.0f;
+}
+
+static void scene_draw_hitboxes(void) {
+  for (int i = 0; i < nhitboxes; i++) {
+    const Hitbox *b = &hitboxes[i];
+    color_t c = scene_hitbox_color(b->hit);
+    if (b->shape == SHAPE_CIRCLE) {
+      gfx_ring((int)(wx_to_sx(G, b->x) * 16), (int)(wy_to_sy(G, b->y) * 16),
+               (int)(b->radius * PX * 16), 16, c, 245, BLEND_NORMAL);
+    } else if (b->shape == SHAPE_SLOPE) {
+      float x[3], y[3], hw = b->hw, hh = b->hh;
+      switch (b->orient & 3) {
+        case 0: x[0] = b->x - hw; y[0] = b->y - hh; x[1] = b->x + hw; y[1] = b->y - hh; x[2] = b->x + hw; y[2] = b->y + hh; break;
+        case 1: x[0] = b->x - hw; y[0] = b->y + hh; x[1] = b->x - hw; y[1] = b->y - hh; x[2] = b->x + hw; y[2] = b->y - hh; break;
+        case 2: x[0] = b->x - hw; y[0] = b->y + hh; x[1] = b->x + hw; y[1] = b->y + hh; x[2] = b->x + hw; y[2] = b->y - hh; break;
+        default: x[0] = b->x - hw; y[0] = b->y - hh; x[1] = b->x + hw; y[1] = b->y - hh; x[2] = b->x - hw; y[2] = b->y + hh; break;
+      }
+      for (int k = 0; k < 3; k++) scene_world_line(x[k], y[k], x[(k + 1) % 3], y[(k + 1) % 3], c);
+    } else {
+      scene_world_box(b->x, b->y, b->hw, b->hh, b->angle, c);
+    }
+  }
+  /* The player has one shared non-rotating collision box, not separate
+     head/body/feet boxes. Draw both bodies independently in dual mode. */
+  float ph = scene_player_half(&G->p);
+  scene_world_box(G->p.x, G->p.y, ph, ph, 0, rgb(30, 145, 255));
+  if (G->dual) {
+    ph = scene_player_half(&G->p2);
+    scene_world_box(G->p2.x, G->p2.y, ph, ph, 0, rgb(30, 145, 255));
+  }
+}
+
 color_t scene_channel(const Game *g, int ch) { return rgb(g->ch[ch].cur[0], g->ch[ch].cur[1], g->ch[ch].cur[2]); }
 
 static int fade_at(const Level *L, float x) {
@@ -543,6 +669,7 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
   G = g;
   O = *o;
   nitems = 0;
+  nhitboxes = 0;
   const Level *L = g->L;
   bg_col = scene_channel(g, CH_BG);
   g1_col = scene_channel(g, CH_G1);
@@ -616,6 +743,8 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
       turned.ys = (turned.ys & ~(1023u << 20)) | ((unsigned)((int)obj_rot(ob) + turn + 4096) & 1023) << 20;
       ob = &turned;
     }
+    if (O.show_hitboxes && !(ob->paint && (st_flags(obj_style(L, ob)) & STF_NOTOUCH) && !o->editor))
+      scene_add_hitbox(L, ob, obx, oby);
     if (obx < cam_x - 90 || obx >= cam_x + VIEW_W + 90) continue;
     if ((d->special == SP_COIN || d->special == SP_KEY) && game_used(g, ob, i)) continue;
     /* low detail: no decoration, but for the pixel art Dash is built of (Geometry Dash's own low detail mode only
@@ -1146,6 +1275,7 @@ void scene_draw(void) {
     scene_ground(g1_col, line_col, G->ground_x, ceil_bottom, true, true);
   }
   fx_draw();
+  if (O.show_hitboxes) scene_draw_hitboxes();
 #if ND_EXTRA_LEVELS
   /* a mirror portal's flip: the view turns over about its centre (the hud stays) */
   if (G->mirror_t > 0 && !O.editor) {
