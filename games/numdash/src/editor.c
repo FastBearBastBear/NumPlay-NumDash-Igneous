@@ -764,7 +764,7 @@ static const KeyLabel keys_right[] = {
     {181, 62, "OK", T("USE THE MODE")},        {198, 62, T("BACK"), T("SAVE, LEAVE")},
     {166, 95, "VAR", T("SAVE")},               {181, 95, T("TOOLBOX"), T("NEXT BLOCK")},
     {196, 95, T("BACKSPACE"), T("DELETE")},    {177, 164, "+", T("NEXT BLOCK")},
-    {195, 164, "-", T("PREV BLOCK")},          {195, 178, "EXE", T("PLAYTEST")},
+    {195, 164, "-", T("PREV BLOCK")},          {195, 178, "EXE", T("PLAYTEST")},       {198, 118, "SHIFT + 9", T("HITBOXES")},
 };
 
 static void thin_line(int x0, int y0, int x1, int y1, color_t c, unsigned a) {
@@ -1209,7 +1209,7 @@ void editor_draw(void) {
     }
   }
   if (app.dirty) gfx_text(FONT_SMALL, 6, y1, T("UNSAVED"), rgb(255, 220, 120), rgb(255, 180, 60), 230);
-  if (app.show_hitboxes) gfx_text(FONT_SMALL, 6, y1, T("Hitboxes"), rgb(80, 190, 255), rgb(80, 190, 255), 230);
+  if (app.show_hitboxes) gfx_text(FONT_SMALL, 6, y1 + 12, T("Hitboxes"), rgb(80, 190, 255), rgb(80, 190, 255), 230);
   gfx_text_right(FONT_SMALL, 314, y0, T("EXE: PLAYTEST"), 0xffff, 0xffff, 200);
   if (view_only) gfx_text_right(FONT_SMALL, 314, y1, T("LN: BACKGROUND"), rgb(255, 220, 120), rgb(255, 180, 60), 200);
   else gfx_text_right(FONT_SMALL, 314, y1, T("LN: SETTINGS"), 0xffff, 0xffff, 200);
