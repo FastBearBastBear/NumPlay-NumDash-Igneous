@@ -206,6 +206,11 @@ void app_tick(uint32_t keys) {
       keys |= menu_pointer(pointer_x, pointer_y);
     }
   }
+  /* Keep the jump input asserted for the full mouse hold during gameplay.
+     Menus, pause controls, and end-screen actions remain edge-triggered clicks. */
+  if (pointer_down && app.screen == SCR_PLAY && !app.paused && !app.end_menu &&
+      !(pointer_y <= 42 && pointer_x >= 270))
+    keys |= K_OK;
   pointer_was_down = pointer_down;
   uint32_t hit = keys & ~app.prev_keys;
   const uint32_t arrows = K_LEFT | K_RIGHT | K_UP | K_DOWN;
