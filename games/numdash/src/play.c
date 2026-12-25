@@ -348,7 +348,7 @@ void play_tick(void) {
     app.pause_t = 0;
     return;
   }
-  if (app_hit(K_PAGE9) && (app.keys & K_SHIFT)) {
+  if (app_hit(K_HITBOXES)) {
     app.show_hitboxes = !app.show_hitboxes;
     if (app.show_hitboxes) hitboxes_used_this_attempt = true;
   }
