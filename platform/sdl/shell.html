@@ -15,7 +15,7 @@
 </head>
 <body>
 <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
-<p><kbd>Arrows</kbd> move · <kbd>Enter</kbd> OK · <kbd>Space</kbd> EXE · <kbd>Esc</kbd> Back · <kbd>Home</kbd> save and quit</p>
+<p><kbd>Arrows</kbd> move · <kbd>Enter</kbd> confirm · <kbd>Space</kbd> test / jump · <kbd>End</kbd> back · <kbd>Home</kbd> exit</p>
 <script>
   /* Run Port shares the parent Hub's authenticated save namespace. */
   if (window.parent && window.parent !== window) {
@@ -50,7 +50,7 @@
     launch();
   });
   addEventListener('keydown', function (e) {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab', 'Backspace'].indexOf(e.key) >= 0) e.preventDefault();
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab', 'Backspace', 'End', 'Home'].indexOf(e.key) >= 0) e.preventDefault();
   });
 </script>
 {{{ SCRIPT }}}
