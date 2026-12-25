@@ -73,12 +73,18 @@ static void palette_rebuild(void) {
     unsigned type = editor_types[i];
     if (palette_original_tail_object(type)) continue;
     if (palette_invisible(type) || palette_fake(type)) continue;
+    /* Slopes are grouped after the saw/blade hazards instead of their
+       original positions in the base object list. */
+    if (type == OT_GRID_SLOPE || type == OT_GRID_WSLOPE || type == OT_BLOCK_WSLOPE) continue;
     if (!progress.more_deco_blocks && palette_deco_block(type)) continue;
     palette_append(type);
     /* Keep every saw/blade hazard immediately after Mirror OFF. */
     if (type == OT_MIRROR_OFF) {
       for (unsigned j = 0; j < sizeof(palette_sawblade_types) / sizeof(palette_sawblade_types[0]); j++)
         palette_append(palette_sawblade_types[j]);
+      palette_append(OT_GRID_SLOPE);
+      palette_append(OT_GRID_WSLOPE);
+      palette_append(OT_BLOCK_WSLOPE);
     }
   }
   for (unsigned i = 0; i < EDITOR_TYPES; i++)
