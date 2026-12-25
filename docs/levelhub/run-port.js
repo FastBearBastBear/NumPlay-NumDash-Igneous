@@ -268,9 +268,11 @@
       '<button class="green" id="runPortLaunchGame" type="button">PLAY BUILT-IN LEVELS</button></div>';
   }
   function showScreen(show) {
-    if (!show && runtimeFrame) {
-      runtimeFrame.remove();
-      runtimeFrame = null;
+    if (!show) {
+      if (runtimeFrame) {
+        runtimeFrame.remove();
+        runtimeFrame = null;
+      }
       selectedPublishedLevel = null;
       resetGameStage();
       window.numdashRunPortSave.flush().catch(error =>
