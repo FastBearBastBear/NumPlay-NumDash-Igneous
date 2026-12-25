@@ -547,39 +547,6 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
     <div class="runport-grid">
       <aside class="runport-panel">
         <h3>LEVEL SELECT</h3>
-        <div class="runport-tabs">
-          <button class="blue runport-tab-active" id="runPortBuiltInTab" type="button">BUILT-IN</button>
-          <button class="purple" id="runPortPublishedTab" type="button">PUBLISHED</button>
-        </div>
-        <div id="runPortBuiltInPanel"><div class="runport-empty">The browser game includes all built-in NumDash levels and Igneous features. Launch the game to access them.</div></div>
-        <div id="runPortPublishedPanel" hidden>
-          <div class="runport-search">
-            <input class="field" id="runPortSearch" type="search" placeholder="Search level name or ID">
-            <button class="blue" id="runPortSearchButton" type="button">SEARCH</button>
-          </div>
-          <div class="runport-level-list" id="runPortPublishedLevels"><div class="runport-empty">Loading published levels…</div></div>
-          <div class="runport-pages">
-            <button class="gray" id="runPortPrev" type="button">PREVIOUS</button>
-            <span id="runPortPageLabel">PAGE 1</span>
-            <button class="gray" id="runPortNext" type="button">NEXT</button>
-          </div>
-        </div>
-      </aside>
-      <section class="runport-panel">
-        <div class="runport-stage-heading"><h3>NUMDASH</h3><button class="gray" id="runPortFullscreen" type="button">FULLSCREEN</button></div>
-        <div class="runport-stage" id="runPortGameStage">
-          <div class="runport-stage-inner">
-            <h3>RUN PORT</h3>
-            <p>Play the built-in levels or choose a published community level.</p>
-            <button class="green" id="runPortLaunchGame" type="button">PLAY BUILT-IN LEVELS</button>
-          </div>
-        </div>
-        <div class="runport-tabs">
-          <button class="goldbtn runport-tab-active" id="runPortCalclistTab" type="button">TOP 10</button>
-          <button class="gray" id="runPortImpossibleTab" type="button">TOP 10</button>
-          <span id="runPortTop10Title">TOP 10 — THE CALCLIST</span>
-        </div>
-        <div class="runport-top10-list" id="runPortTop10List"><div class="runport-empty">Loading list…</div></div>
       </section>
     </div>
   </div>
@@ -736,7 +703,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
 
 
 
-<script src="run-port.js?v=20261225-6"></script>
+<script src="run-port.js?v=20261225-7"></script>
 <script>
 /* Persist the selected menu density. Compact is the default. */
 (()=>{
