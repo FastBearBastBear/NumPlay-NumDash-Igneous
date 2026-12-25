@@ -312,7 +312,9 @@
     activeTab = tab;
     if (tab === 'builtin') {
       selectedPublishedLevel = null;
-      resetGameStage();
+      /* Keep the running WASM iframe attached. Replacing its DOM node while
+         switching tabs tears down the Emscripten main loop; the same game
+         instance must survive Built-in -> Published -> Built-in navigation. */
     }
     $('runPortBuiltInPanel').hidden = tab !== 'builtin';
     $('runPortPublishedPanel').hidden = tab !== 'published';
