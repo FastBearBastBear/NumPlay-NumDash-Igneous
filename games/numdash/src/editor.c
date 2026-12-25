@@ -899,10 +899,16 @@ void editor_tick(void) {
           }
         } else if (mx >= 270 && my <= 211) {
           unsigned pages = palette_pages();
-          int col = clampi((mx - 270) / 10, 0, 3);
-          int row = my < 195 ? 0 : 1;
-          int page = row * 4 + col;
-          if (page >= 0 && page < (int)pages) {
+          int dot_cols = ((int)pages + 1) / 2;
+          int dot_x0 = 286 - (dot_cols - 1) * 10 / 2;
+          int row = my < 195 ? 0 : 1, col = 0, best = 1000;
+          for (int d = 0; d < dot_cols; d++) {
+            int distance = mx - (dot_x0 + d * 10);
+            if (distance < 0) distance = -distance;
+            if (distance < best) { best = distance; col = d; }
+          }
+          int page = row * dot_cols + col;
+          if (page >= 0 && page < (int)pages && best <= 7) {
             int object_in_page = progress.editor_scroll_reset ? 0 : app.brush % PAGE_ITEMS;
             app.edit_page = page;
             app.brush = page * PAGE_ITEMS + object_in_page;
