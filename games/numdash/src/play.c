@@ -51,8 +51,8 @@ static color_t white_if_black(color_t c) { return c == 0 ? 0xffff : c; }
 
 static unsigned level_coins(void) { return app.L.coin_count; }
 
-/* Noclip is a learning aid only. Once used at any point in this play
-   session, neither Normal nor Practice completion percentages may change. */
+/* Noclip and hitbox visualization are learning aids only. Using either
+   during an attempt prevents that attempt from changing completion records. */
 static bool run_disqualified(void) {
   if (app.noclip || app.g.noclip) {
     app.noclip_used = true;
