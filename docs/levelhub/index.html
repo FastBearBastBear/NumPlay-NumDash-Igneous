@@ -487,9 +487,95 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 }
 
 </style>
+
+<style id="runPortStyles">
+#runPortScreen[hidden]{display:none!important}
+#runPortScreen{position:fixed;z-index:1000;inset:0;overflow:auto;background:radial-gradient(ellipse at 50% -20%,#39424a 0,#17191d 58%);padding:18px;color:var(--text)}
+.runport-shell{max-width:1240px;margin:0 auto}
+.runport-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #51545a;padding:4px 0 14px;margin-bottom:16px}
+.runport-top h2{margin:0;font-size:22px;letter-spacing:.1em;color:#f2d7a7}
+.runport-top .runport-save-status{margin-left:auto;color:#b9afa1;font-size:12px}
+.runport-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.7fr);gap:16px}
+.runport-panel{background:linear-gradient(#302b24,#24211d);border:2px solid var(--edge);border-radius:12px;padding:14px;box-shadow:0 5px 0 #100f0e;min-width:0}
+.runport-panel h3{margin:0 0 12px;font-size:14px;letter-spacing:.1em;color:#f2d7a7}
+.runport-search{display:flex;gap:7px;margin-bottom:10px}
+.runport-search input{flex:1;width:100%;min-width:0}
+.runport-level-list{display:grid;gap:7px}
+.runport-level-row{display:flex;align-items:center;gap:10px;text-align:left;width:100%;background:linear-gradient(135deg,#514332,#342b22);border:1px solid #806548;border-radius:8px;padding:8px 10px;min-height:48px}
+.runport-level-row strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.runport-level-row small{display:block;color:#c9bda9;font-size:10px}
+.runport-level-row .runport-id{margin-left:auto;color:#b9afa1;font-size:10px;white-space:nowrap}
+.runport-pages,.runport-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.runport-pages span{color:#c9bda9;font-size:12px}
+.runport-stage{min-height:360px;display:grid;place-items:center;text-align:center;border:2px solid #53616c;border-radius:10px;background:linear-gradient(145deg,#122b3e,#1b4658 55%,#17232d);padding:24px}
+.runport-stage-inner{max-width:520px}
+.runport-stage h3{font-size:20px;color:#fff;margin:0 0 12px}
+.runport-stage p{color:#d0dbe0}
+.runport-stage .runport-not-ready{font-size:11px;color:#f2d7a7;letter-spacing:.05em}
+.runport-top10-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.runport-top10-entry{display:flex;align-items:center;gap:8px;background:#35312b;border:1px solid #6a5946;border-radius:8px;padding:8px;min-width:0}
+.runport-top10-entry .rank{font-weight:900;color:#f2d7a7;min-width:20px}
+.runport-top10-entry .entry-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.runport-top10-entry button{padding:6px 8px;font-size:9px}
+.runport-top10-entry.impossible{border-color:#252525;background:#191919}
+.runport-top10-entry.impossible .view-edit{background:#050505;color:#fff}
+.runport-top10-entry.impossible .play{background:#c92f35;color:#fff}
+.runport-tab-active{outline:2px solid #f2d7a7;outline-offset:1px}
+.runport-empty{padding:18px;text-align:center;color:#b9afa1;background:#1c1d20;border-radius:8px}
+@media(max-width:850px){.runport-grid{grid-template-columns:1fr}.runport-stage{min-height:260px}}
+@media(max-width:560px){#runPortScreen{padding:10px}.runport-top h2{font-size:18px}.runport-top .runport-save-status{width:100%;margin-left:0}.runport-top10-list{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-<header><div class="hub-screen-nav"><button class="purple hidden" id="openBatchUpload" type="button">BATCH UPLOAD</button><button class="purple" id="openAccountInbox" type="button">INBOX</button><button class="purple" id="openCalclistScreen" type="button">THE CALCLIST</button><button class="purple" id="openImpossibleScreen" type="button">IMPOSSIBLE CALCLIST</button></div><div class="brand"><div class="logo">N</div><div><h1>NUMDASH LEVEL HUB</h1><small>BUILD · PLAY · SHARE</small></div></div><button class="blue" id="importBtn">IMPORT LEVEL</button></header>
+<header><div class="hub-screen-nav"><button class="purple hidden" id="openBatchUpload" type="button">BATCH UPLOAD</button><button class="purple" id="openAccountInbox" type="button">INBOX</button><button class="purple" id="openCalclistScreen" type="button">THE CALCLIST</button><button class="purple" id="openImpossibleScreen" type="button">IMPOSSIBLE CALCLIST</button><button class="green" id="openRunPort" type="button">RUN PORT</button></div><div class="brand"><div class="logo">N</div><div><h1>NUMDASH LEVEL HUB</h1><small>BUILD · PLAY · SHARE</small></div></div><button class="blue" id="importBtn">IMPORT LEVEL</button>
+</header>
+<section id="runPortScreen" hidden aria-label="Run Port">
+  <div class="runport-shell">
+    <div class="runport-top">
+      <button class="gray" id="closeRunPort" type="button">BACK TO LEVEL HUB</button>
+      <h2>RUN PORT</h2>
+      <span class="runport-save-status" id="runPortSaveStatus">Checking account save…</span>
+    </div>
+    <div class="runport-grid">
+      <aside class="runport-panel">
+        <h3>LEVEL SELECT</h3>
+        <div class="runport-tabs">
+          <button class="blue runport-tab-active" id="runPortBuiltInTab" type="button">BUILT-IN</button>
+          <button class="purple" id="runPortPublishedTab" type="button">PUBLISHED</button>
+        </div>
+        <div id="runPortBuiltInPanel"><div class="runport-empty">Built-in levels will be supplied by the browser game build. This includes the full NumDash level set.</div></div>
+        <div id="runPortPublishedPanel" hidden>
+          <div class="runport-search">
+            <input class="field" id="runPortSearch" type="search" placeholder="Search level name or ID">
+            <button class="blue" id="runPortSearchButton" type="button">SEARCH</button>
+          </div>
+          <div class="runport-level-list" id="runPortPublishedLevels"><div class="runport-empty">Loading published levels…</div></div>
+          <div class="runport-pages">
+            <button class="gray" id="runPortPrev" type="button">PREVIOUS</button>
+            <span id="runPortPageLabel">PAGE 1</span>
+            <button class="gray" id="runPortNext" type="button">NEXT</button>
+          </div>
+        </div>
+      </aside>
+      <section class="runport-panel">
+        <h3>NUMDASH</h3>
+        <div class="runport-stage" id="runPortGameStage">
+          <div class="runport-stage-inner">
+            <h3>RUN PORT</h3>
+            <p>The browser version will run NumDash with its built-in levels and Igneous features.</p>
+            <p class="runport-not-ready">BROWSER GAME RUNTIME NOT CONNECTED YET</p>
+          </div>
+        </div>
+        <div class="runport-tabs">
+          <button class="goldbtn runport-tab-active" id="runPortCalclistTab" type="button">TOP 10</button>
+          <button class="gray" id="runPortImpossibleTab" type="button">TOP 10</button>
+          <span id="runPortTop10Title">THE CALCLIST</span>
+        </div>
+        <div class="runport-top10-list" id="runPortTop10List"><div class="runport-empty">Loading list…</div></div>
+      </section>
+    </div>
+  </div>
+</section>
 <main>
 <div class="menu-size-toolbar"><label for="menuSizeSelect">MENU SIZE</label><select class="field" id="menuSizeSelect" aria-label="Menu size"><option value="expanded">EXPANDED</option><option value="moderate">MODERATE</option><option value="compact" selected>COMPACT</option></select></div>
 <section class="section" id="onlineAccount" style="margin-bottom:16px"><h2>ONLINE ACCOUNT</h2><div class="cloudbar"><div class="cloudbar" id="authOptions"><input id="authEmail" class="field" type="email" placeholder="Email address"><input id="authPassword" class="field" type="password" placeholder="Password"><button class="blue" id="signIn">SIGN IN</button><button class="green" id="signUp">CREATE ACCOUNT</button><button class="gray" id="googleSignIn">SIGN IN WITH GOOGLE</button></div><button class="gray hidden" id="signOut">SIGN OUT</button></div><p class="status" id="accountStatus">Connecting to the online service…</p><div class="cloudbar"><button class="purple" id="submitCloud" disabled>SUBMIT SELECTED LEVEL</button><button class="gray" id="refreshCloud" disabled>REFRESH COMMUNITY</button></div><div class="clouditem hidden" id="publishForm" style="margin-top:12px"><h3>REVIEW PUBLISH DETAILS</h3><p>These names are shown publicly on the community level page. Your signed-in account remains the private uploader/owner.</p><label for="publishName">LEVEL NAME</label><input class="field" id="publishName" maxlength="80" style="width:100%" placeholder="Level name"><label for="publishCreator">DISPLAYED CREATOR NAME</label><input class="field" id="publishCreator" maxlength="32" style="width:100%" placeholder="Creator name"><label for="publishDescription">LEVEL DESCRIPTION</label><textarea class="field" id="publishDescription" rows="4" style="width:100%;resize:vertical" placeholder="Describe your level for players browsing the community."></textarea><div class="actions"><button class="green" id="confirmPublish">SUBMIT FOR MODERATION</button><button class="gray" id="cancelPublish">CANCEL</button></div><p class="status" id="publishStatus"></p></div></section>
@@ -642,6 +728,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
 
 
 
+<script src="run-port.js?v=20261225-1"></script>
 <script>
 /* Persist the selected menu density. Compact is the default. */
 (()=>{
