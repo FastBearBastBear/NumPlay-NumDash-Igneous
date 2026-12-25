@@ -63,6 +63,7 @@
     try {
       const api = window.numdashRunPortSave;
       if (!api || !api.isSignedIn || !api.isSignedIn()) throw new Error('Sign in to connect your account’s Virtual Calculator.');
+      if (api.isGameActive && api.isGameActive()) throw new Error('Close Run Port before connecting its save as the Virtual Calculator.');
       virtualFiles(); virtualMode = true; snapshot = { files: true };
       status('Connected: Virtual Calculator · using this account’s Run Port save.');
     } catch (error) { status(error.message || 'Could not connect to Virtual Calculator.'); }
