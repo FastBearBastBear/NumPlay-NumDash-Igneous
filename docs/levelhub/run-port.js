@@ -271,6 +271,7 @@
     if (!show && runtimeFrame) {
       runtimeFrame.remove();
       runtimeFrame = null;
+      selectedPublishedLevel = null;
       resetGameStage();
       window.numdashRunPortSave.flush().catch(error =>
         setSaveStatus('Save sync delayed; local save retained. ' + (error.message || String(error))));
