@@ -308,6 +308,9 @@
     frame.addEventListener('load', () => {
       try {
         frame.contentDocument.addEventListener('keydown', handlePortEscape, true);
+        /* Backspace is the editor's Delete brush. Prevent the browser's Back
+           navigation from consuming it before SDL receives the key event. */
+        frame.contentDocument.addEventListener('keydown', preventPortBackspaceNavigation, true);
       } catch (_) { /* The game frame is expected to be same-origin; parent handling remains available. */ }
       if (frame.contentWindow && nativeTop10Loaded) frame.contentWindow.postMessage({ type: 'NUMDASH_RUNPORT_TOP10', entries: nativeTop10Entries }, location.origin);
       if (level && bytes && frame.contentWindow) {
@@ -379,6 +382,26 @@
       }
     }
   }
+  function preventPortBackspaceNavigation(event) {
+    if (event.key === 'Backspace' && !screen.hidden) event.preventDefault();
+  }
+  function forwardPortBackspace(event) {
+    if (event.key !== 'Backspace' || screen.hidden || !runtimeFrame || !runtimeFrame.isConnected) return;
+    const target = event.target;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ''))) return;
+    event.preventDefault();
+    /* If focus is still on the host page, relay Backspace into the same-origin
+       game document so SDL sees K_ERASE just as it does when the iframe owns focus. */
+    try {
+      const doc = runtimeFrame.contentDocument;
+      if (!doc || !doc.body) return;
+      const forwarded = new runtimeFrame.contentWindow.KeyboardEvent(event.type, {
+        key: 'Backspace', code: 'Backspace', keyCode: 8, which: 8,
+        bubbles: true, cancelable: true
+      });
+      doc.body.dispatchEvent(forwarded);
+    } catch (_) { /* The game can still receive the key normally when focused. */ }
+  }
   $('runPortFullscreen').addEventListener('click', () => {
     if (!runtimeFrame || !runtimeFrame.isConnected) {
       setSaveStatus('Launch NumDash before entering fullscreen.');
@@ -418,6 +441,8 @@
     }
   });
   document.addEventListener('keydown', handlePortEscape, true);
+  document.addEventListener('keydown', forwardPortBackspace, true);
+  document.addEventListener('keyup', forwardPortBackspace, true);
 
   function setLevelTab(tab) {
     activeTab = tab;
