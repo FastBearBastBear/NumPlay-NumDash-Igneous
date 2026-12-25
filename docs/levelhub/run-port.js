@@ -11,7 +11,6 @@
   let activeTab = 'builtin';
   let page = 0;
   let searchTerm = '';
-  let listType = 'calclist';
   let selectedPublishedLevel = null;
   let saveTimer = null;
   let saveData = {};
@@ -207,6 +206,7 @@
     const entry = saveData.publishedLevels[levelId] ||
       (saveData.publishedLevels[levelId] = { bestPercent: 0, attempts: 0, coins: [] });
     entry.bestPercent = Math.max(Number(entry.bestPercent) || 0, Math.max(0, Math.min(100, Number(percent) || 0)));
+    if (Number(percent) >= 100) entry.earnedStars = Math.max(Number(entry.earnedStars) || 0, Number(entry.availableStars) || 0);
     const coins = new Set(Array.isArray(entry.coins) ? entry.coins : []);
     for (let i = 0; i < 3; i++) if ((Number(coinMask) || 0) & (1 << i)) coins.add(i);
     entry.coins = Array.from(coins).sort((a, b) => a - b);
@@ -300,7 +300,6 @@
         return activateAccountSave();
       }).catch(error => setSaveStatus('Account/save setup failed: ' + (error.message || String(error))));
       if (activeTab === 'published') loadPublished();
-      loadTop10();
       loadNativeTop10().catch(error => setSaveStatus('Could not load native Top 10 pages: ' + (error.message || String(error))));
     }
   }
@@ -365,11 +364,19 @@
     if (!rows.length) {
       host.innerHTML = '<div class="runport-empty">No published levels found.</div>';
     } else {
-      host.innerHTML = rows.map(row => (
-        '<button type="button" class="runport-level-row" data-level-id="' + escapeHtml(row.id) + '">' +
-          '<span><strong>' + escapeHtml(row.name) + '</strong><small>' + escapeHtml(row.creator_name || 'Unknown creator') + '</small></span>' +
-          '<span class="runport-id">ID ' + escapeHtml(row.level_number) + '</span></button>'
-      )).join('');
+      host.innerHTML = rows.map(row => {
+        const saved = saveData.publishedLevels && saveData.publishedLevels[row.id] || {};
+        const stars = Number(row.official_stars) || 0;
+        const earned = Math.min(stars, Number(saved.earnedStars) || 0);
+        const best = Math.max(0, Math.min(100, Number(saved.bestPercent) || 0));
+        const coins = new Set(Array.isArray(saved.coins) ? saved.coins : []).size;
+        return '<button type="button" class="runport-level-row" data-level-id="' + escapeHtml(row.id) + '">' +
+          '<span class="runport-slot-main"><strong>' + escapeHtml(row.name) + '</strong>' +
+          '<small>' + escapeHtml(row.creator_name || 'Unknown creator') + ' · ID ' + escapeHtml(row.level_number) + '</small>' +
+          '<small class="runport-slot-stats">' + (stars ? '★ ' + earned + '/' + stars : '★ N/A') +
+          '　' + best + '%　' + coins + '/3 COINS　' + (Number(saved.attempts) || 0) + ' ATTEMPTS</small></span>' +
+          '<span class="runport-slot-play">PLAY</span></button>';
+      }).join('');
       host.querySelectorAll('[data-level-id]').forEach(button => {
         button.addEventListener('click', () => {
           selectedPublishedLevel = rows.find(row => row.id === button.dataset.levelId) || null;
@@ -381,8 +388,12 @@
           const key = selectedPublishedLevel.id;
           if (!saveData.publishedLevels) saveData.publishedLevels = {};
           if (!saveData.publishedLevels[key]) {
-            saveData.publishedLevels[key] = { bestPercent: 0, attempts: 0, coins: [] };
+            saveData.publishedLevels[key] = { bestPercent: 0, attempts: 0, coins: [], earnedStars: 0, availableStars: Number(selectedPublishedLevel.official_stars) || 0 };
             queueSave(saveData);
+          } else {
+            const entry = saveData.publishedLevels[key];
+            entry.availableStars = Number(selectedPublishedLevel.official_stars) || 0;
+            if (Number(entry.bestPercent) >= 100) entry.earnedStars = Math.max(Number(entry.earnedStars) || 0, entry.availableStars);
           }
         });
       });
@@ -467,67 +478,6 @@
     if (runtimeFrame && runtimeFrame.contentWindow) runtimeFrame.contentWindow.postMessage({ type: 'NUMDASH_RUNPORT_TOP10', entries }, location.origin);
   }
 
-  async function loadTop10() {
-    const host = $('runPortTop10List');
-    if (!host) return;
-    host.innerHTML = '<div class="runport-empty">Loading TOP 10…</div>';
-    try {
-      const sb = ensureClient();
-      const entriesResult = await sb.from('calclist_entries')
-        .select('level_id,position')
-        .eq('list_type', listType)
-        .order('position', { ascending: true })
-        .limit(10);
-      if (entriesResult.error) throw entriesResult.error;
-      const entries = entriesResult.data || [];
-      const ids = entries.map(entry => entry.level_id);
-      let levelsById = {};
-      if (ids.length) {
-        const levelsResult = await sb.from('levels')
-          .select('id,name,level_number,creator_name,storage_path')
-          .in('id', ids)
-          .eq('status', 'published');
-        if (levelsResult.error) throw levelsResult.error;
-        levelsById = Object.fromEntries((levelsResult.data || []).map(level => [level.id, level]));
-      }
-      const impossible = listType === 'impossible';
-      const rows = entries.map((entry, index) => {
-        const level = levelsById[entry.level_id];
-        const name = level ? level.name : 'Unavailable level';
-        const cls = impossible ? ' impossible' : '';
-        const viewClass = 'view-edit';
-        const playClass = 'play';
-        return '<div class="runport-top10-entry' + cls + '">' +
-          '<span class="rank">' + (index + 1) + '</span>' +
-          '<span class="entry-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</span>' +
-          '<button class="' + viewClass + '" type="button" disabled>VIEW/EDIT</button>' +
-          '<button class="' + playClass + '" type="button" data-play-level="' + escapeHtml(level ? level.id : '') + '"' + (level && level.storage_path ? '' : ' disabled') + '>PLAY</button></div>';
-      });
-      while (rows.length < 10) {
-        rows.push('<div class="runport-top10-entry' + (impossible ? ' impossible' : '') + '">' +
-          '<span class="rank">' + (rows.length + 1) + '</span><span class="entry-name">—</span>' +
-          '<button class="view-edit" type="button" disabled>VIEW/EDIT</button>' +
-          '<button class="play" type="button" disabled>PLAY</button></div>');
-      }
-      host.innerHTML = rows.join('');
-      host.querySelectorAll('[data-play-level]').forEach(button => {
-        button.addEventListener('click', async () => {
-          const level = levelsById[button.dataset.playLevel];
-          if (!level || !level.storage_path) return;
-          button.disabled = true;
-          try {
-            selectedPublishedLevel = level;
-            await launchGame(level);
-          } catch (error) {
-            setSaveStatus('Could not launch TOP 10 level: ' + (error.message || String(error)));
-            button.disabled = false;
-          }
-        });
-      });
-    } catch (error) {
-      host.innerHTML = '<div class="runport-empty">Could not load this TOP 10: ' + escapeHtml(error.message || String(error)) + '</div>';
-    }
-  }
 
   // Establish the existing Hub account session immediately, not only after the
   // player opens Run Port, so save calls from the future WASM runtime can work.
