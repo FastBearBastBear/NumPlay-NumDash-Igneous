@@ -789,14 +789,20 @@ void editor_tick(void) {
     int px = 0, py = 0;
     bool down = (platform_pointer(&px, &py) & 1u) != 0;
     if (down && !modal_pointer_was_down) {
-      if (save_confirm_open) {
+      if (view_only && !settings_open) {
+        if (py < 48 && px < 55) app.hit |= K_BACK;
+        else if (py < 48 && px > 250) app.hit |= K_EXE;
+        else if (py >= 35 && py < 65 && px > 250) app.hit |= K_PROPS;
+      } else if (save_confirm_open) {
         if (py >= 125 && py <= 185) save_confirm_sel = py >= 157 ? 2 : px < 160 ? 0 : 1;
         app.hit |= K_OK;
       } else if (keys_open) {
         keys_open = false;
         if (!(progress.options & OPT_KEYS_SEEN)) { progress.options |= OPT_KEYS_SEEN; app_save_progress(); }
       } else if (settings_open) {
-        if (py >= 45 && py <= 180) {
+        if (view_only) {
+          settings_open = false;
+        } else if (py >= 45 && py <= 180) {
           settings_sel = clampi((py - 56 + 11) / 22, 0, 5);
           app.hit |= (px >= 155 && px <= 225) ? K_RIGHT : K_OK;
         } else if (py >= 178 && py <= 205) {
@@ -805,6 +811,8 @@ void editor_tick(void) {
         } else if (py >= 205 && px < 70) app.hit |= K_BACK;
       }
     }
+    if (down) { mouse_left_was_down = true; mouse_ui_press = true; }
+    else { mouse_left_was_down = false; mouse_ui_press = false; }
     modal_pointer_was_down = down;
   }
 #endif
