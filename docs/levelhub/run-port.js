@@ -473,7 +473,6 @@
   });
   document.addEventListener('keydown', handlePortEscape, true);
   document.addEventListener('keydown', forwardPortBackspace, true);
-  document.addEventListener('keyup', forwardPortBackspace, true);
 
   function setLevelTab(tab) {
     activeTab = tab;
