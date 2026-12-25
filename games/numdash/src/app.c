@@ -199,7 +199,7 @@ void app_tick(uint32_t keys) {
     } else if (app.screen == SCR_EDITOR) {
       /* The editor handles its own placement and toolbar hit testing. */
     } else if (app.screen == SCR_PLAY) {
-      keys |= K_OK;
+      keys |= play_pointer(pointer_x, pointer_y);
     } else {
       keys |= menu_pointer(pointer_x, pointer_y);
     }
