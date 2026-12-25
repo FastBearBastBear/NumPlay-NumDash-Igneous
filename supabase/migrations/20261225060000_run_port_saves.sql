@@ -22,4 +22,6 @@ create policy "Players can update their own Run Port save"
   on public.run_port_saves for update to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+revoke all on table public.run_port_saves from anon;
+revoke delete, references, trigger, truncate on table public.run_port_saves from authenticated;
 grant select, insert, update on public.run_port_saves to authenticated;
