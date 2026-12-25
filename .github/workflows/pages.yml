@@ -9,6 +9,8 @@ on:
       - "**/*.md"
       - "*.md"
       - "docs/**"
+      - "games/numdash/**"
+      - "platform/**"
       - "customize/**"
       - "tools/badges.py"
       - ".github/workflows/pages.yml"
