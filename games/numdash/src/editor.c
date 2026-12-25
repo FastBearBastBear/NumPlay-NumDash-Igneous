@@ -635,6 +635,10 @@ void editor_tick(void) {
     return;
   }
   uint32_t h = app.hit;
+  if ((h & K_PAGE9) && (app.keys & K_SHIFT)) {
+    app.show_hitboxes = !app.show_hitboxes;
+    return;
+  }
   if (view_only) {
     if (h & K_BACK) { app.testing = false; app_go(SCR_CREATOR); return; }
     if (h & K_PROPS) { settings_open = true; settings_sel = 0; return; }
@@ -733,6 +737,7 @@ void editor_frame(float dt) {
   opts.p2 = app_p2();
   opts.editor = true;
   opts.hide_player = true;
+  opts.show_hitboxes = app.show_hitboxes;
   opts.time = app.t;
   scene_prepare(g, &opts);
 }
@@ -1204,6 +1209,7 @@ void editor_draw(void) {
     }
   }
   if (app.dirty) gfx_text(FONT_SMALL, 6, y1, T("UNSAVED"), rgb(255, 220, 120), rgb(255, 180, 60), 230);
+  if (app.show_hitboxes) gfx_text(FONT_SMALL, 6, y1, T("Hitboxes"), rgb(80, 190, 255), rgb(80, 190, 255), 230);
   gfx_text_right(FONT_SMALL, 314, y0, T("EXE: PLAYTEST"), 0xffff, 0xffff, 200);
   if (view_only) gfx_text_right(FONT_SMALL, 314, y1, T("LN: BACKGROUND"), rgb(255, 220, 120), rgb(255, 180, 60), 200);
   else gfx_text_right(FONT_SMALL, 314, y1, T("LN: SETTINGS"), 0xffff, 0xffff, 200);
