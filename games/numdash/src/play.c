@@ -67,7 +67,7 @@ static void flush_jumps(void) {
   unsigned j = app.g.jumps >= jumps_counted ? app.g.jumps - jumps_counted : 0;
   jumps_counted = app.g.jumps;
   app.session_jumps += j;
-  if (!app.testing) {
+  if (!app.testing && !app.runport_external) {
     progress.lv[app.level].jumps += j;
     progress.jumps += j;
   }
@@ -105,10 +105,11 @@ static void begin_attempt(bool first) {
   app.attempt_x = first ? VIEW_W / 2 : app.g.p.x + 150;
   app.attempt_y = app.g.cam_y + 150;
   jumps_counted = app.g.jumps;
-  if (!app.testing) {
+  if (!app.testing && !app.runport_external) {
     progress.lv[app.level].attempts++;
     progress.attempts++;
   }
+  if (app.runport_external) platform_runport_attempt(app.runport_level_id);
   fx_reset();
   app.death_t = 0;
   app.auto_check_t = 0;
@@ -118,13 +119,7 @@ static void begin_attempt(bool first) {
   app.g.noclip_deaths = app.noclip_deaths;
 }
 
-bool play_start(int level, bool practice, bool testing) {
-  app.level = level;
-  app.practice = practice;
-  app.practice_used = practice;
-  app.testing = testing;
-  bool ok = level < LEVEL_COUNT ? level_load_builtin(&app.L, (unsigned)level) : editor_load_slot(level - LEVEL_COUNT, &app.L);
-  if (!ok) return false;
+static void play_reset_loaded(void) {
   app.attempt = 0;
   app.noclip = false;
   app.noclip_used = false;
@@ -139,11 +134,30 @@ bool play_start(int level, bool practice, bool testing) {
   popup = POP_NONE;
   shake_t = 0;
   shake_applied = false;
-  if (level < LEVEL_COUNT && !testing) progress.last_level = (uint8_t)level;
   begin_attempt(true);
-  /* The Play-button press may still be held when gameplay starts. Do not
-     treat that same press as the first jump. */
+  /* The launch press may still be held when gameplay starts. */
   wait_for_jump_release = true;
+}
+
+bool play_start(int level, bool practice, bool testing) {
+  app.runport_external = false;
+  app.level = level;
+  app.practice = practice;
+  app.practice_used = practice;
+  app.testing = testing;
+  bool ok = level < LEVEL_COUNT ? level_load_builtin(&app.L, (unsigned)level) : editor_load_slot(level - LEVEL_COUNT, &app.L);
+  if (!ok) return false;
+  if (level < LEVEL_COUNT && !testing) progress.last_level = (uint8_t)level;
+  play_reset_loaded();
+  return true;
+}
+
+bool play_start_loaded(void) {
+  if (!app.runport_external || !level_valid(&app.L)) return false;
+  app.practice = false;
+  app.practice_used = false;
+  app.testing = false;
+  play_reset_loaded();
   return true;
 }
 
@@ -159,6 +173,11 @@ static void place_checkpoint(void) {
 
 static void leave_level(void) {
   flush_jumps();
+  if (app.runport_external) {
+    app.runport_external = false;
+    app_go(SCR_MENU);
+    return;
+  }
   if (!app.testing) app_save_progress();
   app_go(app.testing ? SCR_EDITOR : app.level < LEVEL_COUNT ? SCR_SELECT : SCR_CREATOR);
 }
@@ -183,7 +202,10 @@ static void on_death(void) {
   bool assisted_disqualified_run = run_disqualified();
   flush_jumps();
   death_len = progress.fast_reset ? 0.3f : 1.0f;
-  if (!app.testing) {
+  if (app.runport_external) {
+    if (!assisted_disqualified_run && !app.practice)
+      platform_runport_result(app.runport_level_id, (unsigned)pct, 0);
+  } else if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (!assisted_disqualified_run && app.practice) {
       if (pct > s->practice) s->practice = (uint8_t)pct;
@@ -240,7 +262,10 @@ static void on_complete(void) {
     (app.g.coins & (uint8_t)((1u << app.L.coin_count) - 1));
   stars_new = false;
   stars_new_gold = false;
-  if (!app.testing) {
+  if (app.runport_external) {
+    if (!assisted_disqualified_run && !app.practice_used)
+      platform_runport_result(app.runport_level_id, 100, coins_run);
+  } else if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (app.practice) {
       if (!assisted_disqualified_run) s->practice = 100;
@@ -485,7 +510,7 @@ void play_frame(float dt) {
   opts.time = g->tick / (float)ND_HZ;
   opts.checkpoints = app.checkpoints;
   opts.checkpoint_count = app.practice ? app.checkpoint_count : 0;
-  opts.coins_saved = app.testing ? 0 : progress.lv[app.level].coins;
+  opts.coins_saved = (app.testing || app.runport_external) ? 0 : progress.lv[app.level].coins;
   scene_prepare(g, &opts);
 }
 
@@ -540,7 +565,8 @@ static void pause_draw(void) {
   ui_dim(70);
   ui_window_dark(10, 8, 300, 224, 130);
   ui_title(FONT_BIG, 160, 34, app.L.name);
-  const LevelStat *s = &progress.lv[app.level];
+  static const LevelStat no_saved_stats = {0};
+  const LevelStat *s = app.runport_external ? &no_saved_stats : &progress.lv[app.level];
   ui_title(FONT_SMALL, 160, 56, T("NORMAL MODE"));
   ui_progress_bar(160, 67, 210, 14, app.testing ? 0 : s->normal, rgb(0, 255, 0), true);
   ui_title(FONT_SMALL, 160, 90, T("PRACTICE MODE"));
