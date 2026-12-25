@@ -10,7 +10,7 @@ enum { K_LEFT = 1, K_RIGHT = 2, K_UP = 4, K_DOWN = 8, K_OK = 16, K_EXE = 32,
        K_COPY = 65536, K_PROPS = 131072, K_REDO = 262144, K_CHECKPOINT_DELETE = 524288,
        K_PAGE1 = 1048576, K_PAGE2 = 2097152, K_PAGE3 = 4194304, K_PAGE4 = 8388608,
        K_PAGE5 = 16777216, K_PAGE6 = 33554432, K_PAGE7 = 67108864, K_PAGE8 = 134217728,
-       K_PAGE9 = 268435456, K_HITBOXES = 536870912 };
+       K_PAGE9 = 268435456, K_HITBOXES = 536870912, K_NOCLIP = 1073741824 };
 
 bool platform_init(void);
 void platform_close(void);
@@ -20,6 +20,8 @@ bool platform_begin(void);
 int platform_end(void);
 /* Keys held now, plus keys pressed and released since the previous call. */
 uint32_t platform_keys(void);
+/* Logical 320x240 mouse coordinates; bit 0 = left held, bit 1 = right held. */
+uint32_t platform_pointer(int *x, int *y);
 uint32_t platform_millis(void);
 void platform_sleep(unsigned ms);
 uint32_t platform_random(void);
