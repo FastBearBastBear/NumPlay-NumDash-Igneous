@@ -377,7 +377,7 @@ void play_tick(void) {
     app.show_hitboxes = !app.show_hitboxes;
     if (app.show_hitboxes) hitboxes_used_this_attempt = true;
   }
-  if (app_hit(K_ERASE)) {
+  if (app_hit(K_ERASE | K_NOCLIP)) {
     app.noclip = !app.noclip;
     if (app.noclip) {
       app.noclip_used = true;
