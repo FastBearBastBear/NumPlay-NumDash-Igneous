@@ -34,6 +34,8 @@ static bool palette_original_blockset_decoration(unsigned type) {
   return type >= OT_BLACK_T && type <= OT_METAL_SLAB2;
 }
 static bool palette_deco_block(unsigned type) {
+  /* Grid slopes are functional base tiles, not optional deco blocks. */
+  if (type == OT_GRID_SLOPE || type == OT_GRID_WSLOPE) return false;
   if (palette_invisible(type) || palette_fake(type)) return false;
   if (type <= OT_TOUCH && !palette_original_blockset_decoration(type)) return false;
   return objdefs[type].special == SP_NONE;
