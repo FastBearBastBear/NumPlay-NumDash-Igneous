@@ -225,6 +225,41 @@ static unsigned start_speed_position(unsigned speed) {
   return 0;
 }
 
+static LObj published_level_objs[CUSTOM_MAX];
+static char published_level_name[64];
+
+bool editor_load_published(const uint8_t *bytes, size_t len, Level *L, const char *name) {
+  CustomMeta m = {0};
+  if (!bytes || !L || !custom_decode(bytes, len, published_level_objs, CUSTOM_MAX, &m)) return false;
+  size_t name_len = name ? strlen(name) : 0;
+  if (name_len >= sizeof(published_level_name)) name_len = sizeof(published_level_name) - 1;
+  if (name_len) memcpy(published_level_name, name, name_len);
+  published_level_name[name_len] = 0;
+  memset(L, 0, sizeof(*L));
+  L->name = published_level_name;
+  uint8_t bg[3], g1[3];
+  unsigned theme = m.theme < THEME_COUNT ? m.theme : 0;
+  theme_colors(theme < THEME_STATIC_COUNT ? theme : 0, bg, g1);
+  unsigned end = m.count ? published_level_objs[m.count - 1].x + 300u : 0;
+  if (end < 900) end = 900;
+  if (end > 64000) end = 64000;
+  L->end_x = (uint16_t)end;
+  L->wall_x = (uint16_t)end;
+  memcpy(L->colors[CH_BG], bg, 3);
+  memcpy(L->colors[CH_G1], g1, 3);
+  if (theme >= THEME_STATIC_COUNT) theme_animation(L, theme);
+  memset(L->colors[CH_LINE], 255, 3);
+  memset(L->colors[CH_OBJ], 255, 3);
+  L->bpm = 120;
+  L->stars = m.stars_enabled ? m.stars : 0;
+  L->start_mode = (m.flags & 7) <= MODE_SWING ? (m.flags & 7) : MODE_CUBE;
+  L->start_mini = (m.flags >> 3) & 1;
+  L->start_dual = (m.flags >> 4) & 1;
+  L->start_speed = (m.flags >> 5) & 7;
+  level_load_flat(L, published_level_objs, m.count);
+  return level_valid(L);
+}
+
 static void fill_level(Level *L, int slot, const CustomMeta *m, unsigned n) {
   memset(L, 0, sizeof(*L));
   uint8_t bg[3], g1[3];
