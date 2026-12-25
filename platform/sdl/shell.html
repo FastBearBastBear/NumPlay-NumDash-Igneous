@@ -17,6 +17,15 @@
 <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
 <p><kbd>Arrows</kbd> move · <kbd>Enter</kbd> OK · <kbd>Space</kbd> EXE · <kbd>Esc</kbd> Back · <kbd>Home</kbd> save and quit</p>
 <script>
+  /* Run Port shares the parent Hub's authenticated save namespace. */
+  if (window.parent && window.parent !== window) {
+    try {
+      if (window.parent.numdashRunPortStorageKey)
+        window.numdashRunPortStorageKey = key => window.parent.numdashRunPortStorageKey(key);
+      if (window.parent.numdashRunPortOnStorageChanged)
+        window.numdashRunPortOnStorageChanged = value => window.parent.numdashRunPortOnStorageChanged(value);
+    } catch (e) { /* standalone browser builds retain their own local save */ }
+  }
   var Module = { canvas: document.getElementById('canvas') };
   Module.canvas.focus();
   addEventListener('keydown', function (e) {
