@@ -4,6 +4,9 @@
 #include <math.h>
 #include <string.h>
 #include "../../common/np_text.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 App app;
 Progress progress;
@@ -52,9 +55,10 @@ static void enter(Screen s) {
   app.sel = 0;
   app.row = 0;
   app.press_id = -1;
-  if (s == SCR_PLAY && !play_start(app.level, app.practice, app.testing)) {
+  if (s == SCR_PLAY && !(app.runport_external ? play_start_loaded() : play_start(app.level, app.practice, app.testing))) {
     app_notice(T("LEVEL DATA INVALID"));
-    s = app.screen = app.testing ? SCR_EDITOR : app.level < LEVEL_COUNT ? SCR_SELECT : SCR_CREATOR;
+    s = app.screen = app.runport_external ? SCR_MENU : app.testing ? SCR_EDITOR : app.level < LEVEL_COUNT ? SCR_SELECT : SCR_CREATOR;
+    app.runport_external = false;
   }
   if (s == SCR_EDITOR) editor_open(app.slot);
   else if (s != SCR_PLAY) menu_enter(s);
@@ -65,6 +69,24 @@ void app_go(Screen s) {
   app.next = s;
   app.fading_out = true;
 }
+
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
+void np_runport_play_level(const uint8_t *bytes, int len, const char *name, const char *level_id) {
+  if (!app.running || app.fading_out || app.screen == SCR_PLAY || !bytes || len <= 0) return;
+  if (!editor_load_published(bytes, (size_t)len, &app.L, name)) {
+    app_notice(T("PUBLISHED LEVEL FILE INVALID"));
+    return;
+  }
+  app.runport_external = true;
+  app.level = LEVEL_COUNT + CUSTOM_SLOTS - 1; /* valid sentinel; external stats stay in the Hub save */
+  app.practice = false;
+  app.testing = false;
+  strncpy(app.runport_level_id, level_id ? level_id : "", sizeof(app.runport_level_id) - 1);
+  app.runport_level_id[sizeof(app.runport_level_id) - 1] = 0;
+  app_go(SCR_PLAY);
+}
+#endif
 
 void app_init(void) {
   memset(&app, 0, sizeof(app));
