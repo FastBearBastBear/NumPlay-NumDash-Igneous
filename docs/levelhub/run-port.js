@@ -121,11 +121,13 @@
       .eq('user_id', userId)
       .maybeSingle();
     if (result.error) {
-      if (!local) throw result.error;
-      saveData = local.data;
-      saveUpdatedAt = Number(local.updatedAt) || Date.now();
+      saveData = local ? local.data : EMPTY_SAVE();
+      saveUpdatedAt = local ? (Number(local.updatedAt) || Date.now()) : Date.now();
+      if (!local) writeLocal(accountSaveKey(userId), saveData, saveUpdatedAt);
       applyGameStorageToLocal();
-      setSaveStatus('Offline: using this account’s cached save. Cloud sync will retry when connected.');
+      setSaveStatus(local
+        ? 'Offline: using this account’s cached save. Cloud sync will retry when connected.'
+        : 'Offline: started a new local save for this account. Cloud sync will retry when connected.');
       return saveData;
     }
     const cloud = result.data ? {
