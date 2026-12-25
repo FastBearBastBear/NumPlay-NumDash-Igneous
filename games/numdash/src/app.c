@@ -178,6 +178,9 @@ void app_dialog_info(const char *title, const char *text) { dialog_open(DLG_INFO
 
 void app_tick(uint32_t keys) {
   app.ticks++;
+  /* A mouse click acts like Enter outside the editor; the editor handles
+     placement itself so a single click cannot place an object twice. */
+  if (app.screen != SCR_EDITOR && (platform_pointer(NULL, NULL) & 1u)) keys |= K_OK;
   uint32_t hit = keys & ~app.prev_keys;
   const uint32_t arrows = K_LEFT | K_RIGHT | K_UP | K_DOWN;
   static uint32_t held_since;
