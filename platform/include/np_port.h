@@ -14,6 +14,8 @@
 uint8_t *np_storage(uint32_t *size);
 /* a record was written or removed: keep the buffer */
 void np_storage_changed(void);
+/* Logical 320x240 pointer position; bit 0 = left held, bit 1 = right held. */
+uint32_t np_pointer(int *x, int *y);
 
 /* a slow target: games draw less (the NumWorks N0110 and N0115 answer true) */
 bool np_slow(void);
