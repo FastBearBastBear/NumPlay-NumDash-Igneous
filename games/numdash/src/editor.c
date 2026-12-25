@@ -85,7 +85,7 @@ static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
-static bool mouse_left_was_down, mouse_right_was_down, mouse_save_press;
+static bool mouse_left_was_down, mouse_right_was_down, mouse_ui_press;
 static uint32_t mouse_left_started;
 static int mouse_last_x, mouse_last_y, mouse_last_cell_x = -1, mouse_last_cell_y = -1;
 static bool page_warning_open;
@@ -734,9 +734,12 @@ void editor_tick(void) {
     }
     if (left && !mouse_left_was_down) {
       mouse_left_started = platform_millis();
-      mouse_save_press = my >= 0 && my <= 31 && mx >= 252 && mx <= 315;
-      if (mouse_save_press) {
+      mouse_ui_press = my >= 0 && my <= 44 && mx >= 252 && mx <= 315;
+      if (mouse_ui_press && my <= 22) {
         app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
+        mouse_last_cell_x = mouse_last_cell_y = -1;
+      } else if (mouse_ui_press) {
+        h |= K_EXE;
         mouse_last_cell_x = mouse_last_cell_y = -1;
       } else if (my >= 0 && my < 150) {
         app.cur_x = clampi((int)((mx + app.edit_cam_x) / 30.0f), 0, 2100);
@@ -745,7 +748,7 @@ void editor_tick(void) {
         mouse_last_cell_x = app.cur_x;
         mouse_last_cell_y = app.cur_y;
       }
-    } else if (left && !mouse_save_press && my >= 0 && my < 150) {
+    } else if (left && !mouse_ui_press && my >= 0 && my < 150) {
       uint32_t held_ms = platform_millis() - mouse_left_started;
       int cell_x = clampi((int)((mx + app.edit_cam_x) / 30.0f), 0, 2100);
       int cell_y = clampi((int)((my + app.edit_cam_y) / 30.0f), 0, 39);
@@ -765,7 +768,7 @@ void editor_tick(void) {
     }
     if (!left) {
       mouse_last_cell_x = mouse_last_cell_y = -1;
-      mouse_save_press = false;
+      mouse_ui_press = false;
     }
     mouse_left_was_down = left;
     mouse_right_was_down = right;
@@ -917,7 +920,7 @@ static void keys_draw(void) {
   static const char *const left[] = {
     "1  LEFT ARROW - MOVE LEFT", "2  RIGHT ARROW - MOVE RIGHT",
     "3  UP ARROW - MOVE / JUMP", "4  DOWN ARROW - MOVE DOWN",
-    "5  ENTER / CLICK - CONFIRM", "6  SPACE - TEST / JUMP",
+    "5  ENTER / CLICK - CONFIRM", "6  TEST BUTTON - PLAYTEST / JUMP",
     "7  END - BACK / PAUSE", "8  HOME - EXIT",
     "9  TAB - NEXT OBJECT", "10  SHIFT - ROTATE",
     "11  BACKSPACE - ERASE / N - NOCLIP", "12  SAVE BUTTON - SAVE",
