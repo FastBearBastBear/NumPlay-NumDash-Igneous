@@ -1011,7 +1011,7 @@ void editor_tick(void) {
   }
   app.edit_page = app.brush / PAGE_ITEMS;
   if (h & (K_SHIFT | K_ROTATE_CW)) app.rotate = (app.rotate + 1) & 3;
-  if (h & K_ROTATE_CCW) app.rotate = (app.rotate + 3) & 3;
+  if ((h & K_ROTATE_CCW) == K_ROTATE_CCW) app.rotate = (app.rotate + 3) & 3;
   if (h & K_CHECK) app.edit_mode = (app.edit_mode + 1) % 3;
   if (h & (K_OK)) {
     if (app.edit_mode == MODE_BUILD) place();
@@ -1019,10 +1019,10 @@ void editor_tick(void) {
     else erase();
   }
   if (h & K_ERASE) erase();
-  if (h & K_UNDO) undo_last();
+  if ((h & K_UNDO) && !(h & K_SAVE)) undo_last();
   if (h & K_REDO) redo_last();
   if (h & K_COPY) pick();
-  if (h & K_SAVE) app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
+  if ((h & K_SAVE) && !(h & K_UNDO)) app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
   if (h & K_PROPS) { settings_open = true; settings_sel = 0; clear_armed = reset_armed = 0; }
 }
 
