@@ -1010,7 +1010,8 @@ void editor_tick(void) {
     app.edit_mode = MODE_BUILD;
   }
   app.edit_page = app.brush / PAGE_ITEMS;
-  if (h & K_SHIFT) app.rotate = (app.rotate + 1) & 3;
+  if (h & (K_SHIFT | K_ROTATE_CW)) app.rotate = (app.rotate + 1) & 3;
+  if (h & K_ROTATE_CCW) app.rotate = (app.rotate + 3) & 3;
   if (h & K_CHECK) app.edit_mode = (app.edit_mode + 1) % 3;
   if (h & (K_OK)) {
     if (app.edit_mode == MODE_BUILD) place();
