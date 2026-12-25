@@ -367,19 +367,17 @@
   }
   function handlePortEscape(event) {
     if (event.key !== 'Escape' || screen.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
     if (gameStage.classList.contains('runport-stage-fullscreen')) {
       const now = Date.now();
       if (now - lastFullscreenEscape <= 500) {
-        event.preventDefault();
-        event.stopPropagation();
-        if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
         exitPortFullscreen();
       } else {
         lastFullscreenEscape = now;
       }
-      return;
     }
-    showScreen(false);
   }
   $('runPortFullscreen').addEventListener('click', () => {
     if (!runtimeFrame || !runtimeFrame.isConnected) {
