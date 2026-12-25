@@ -105,6 +105,7 @@ void menu_enter(Screen s);
 void menu_tick(void);
 void menu_frame(float dt);
 void menu_draw(void);
+uint32_t menu_pointer(int x, int y);
 
 /* editor.c */
 void editor_open(int slot);
