@@ -120,6 +120,11 @@ bool editor_set_top10_level(unsigned list, unsigned position, const uint8_t *byt
   return runport_top10_ready[list][position];
 }
 static unsigned creator_top10_list(void) { return app.creator_page == 3 ? 1u : 0u; }
+static const CustomMeta *creator_slot_meta(int slot) {
+  if (slot >= 16 && slot < 26 && app.creator_page >= 2)
+    return &runport_top10_meta[creator_top10_list()][slot - 16];
+  return &custom_meta[slot];
+}
 static const char *creator_slot_name(int slot) {
   if (slot >= 16 && slot < 26) {
     unsigned list = creator_top10_list(), pos = (unsigned)(slot - 16);
@@ -398,7 +403,7 @@ void editor_open(int slot) {
   /* A previous slot's failed save must not leave the next editor session red. */
   storage_full = false;
   if (!app.testing) {
-    app.creator_page = slot < 16 ? slot / 8 : 2;
+    app.creator_page = slot < 16 ? slot / 8 : (app.creator_page == 3 ? 3 : 2);
     editor_load_slot(slot, &edit_level);
     app.cur_x = 7;
     app.cur_y = 0;
@@ -1547,7 +1552,7 @@ void creator_tick(void) {
     if (app.sel == 0) {
       app.testing = false;
       app_go(SCR_EDITOR);
-    } else if (!custom_meta[app.slot].exists || !custom_meta[app.slot].count) {
+    } else if (!creator_slot_meta(app.slot)->exists || !creator_slot_meta(app.slot)->count) {
       app_notice(T("THIS LEVEL IS EMPTY"));
     } else {
       app.level = LEVEL_COUNT + app.slot;
@@ -1577,7 +1582,7 @@ void creator_draw(void) {
     color_t c = row & 1 ? rgb(161, 88, 44) : rgb(194, 114, 62);
     gfx_fill(x, y, 148, card_h, c);
     gfx_fill(x, y + card_h - 1, 148, 1, rgb(120, 60, 30));
-    const CustomMeta *m = &custom_meta[slot];
+    const CustomMeta *m = creator_slot_meta(slot);
     gfx_text(FONT_SMALL, x + 5, y + (app.creator_page >= 2 ? 11 : 13), creator_slot_name(slot), 0xffff, 0xffff, 256);
     if (app.creator_page < 2) {
       bool official = (progress.custom_official_mask & (1u << slot)) != 0;
