@@ -203,7 +203,7 @@ static const struct {
   {SDL_SCANCODE_DELETE, eadk_key_backspace}, {SDL_SCANCODE_V, eadk_key_var}, {SDL_SCANCODE_X, eadk_key_xnt},
   {SDL_SCANCODE_0, eadk_key_zero}, {SDL_SCANCODE_1, eadk_key_one}, {SDL_SCANCODE_2, eadk_key_two},
   {SDL_SCANCODE_3, eadk_key_three}, {SDL_SCANCODE_4, eadk_key_four}, {SDL_SCANCODE_5, eadk_key_five},
-  {SDL_SCANCODE_6, eadk_key_six}, {SDL_SCANCODE_7, eadk_key_seven}, {SDL_SCANCODE_8, eadk_key_eight},
+  {SDL_SCANCODE_6, eadk_key_power}, {SDL_SCANCODE_7, eadk_key_seven}, {SDL_SCANCODE_8, eadk_key_eight},
   {SDL_SCANCODE_9, eadk_key_nine}, {SDL_SCANCODE_KP_0, eadk_key_zero}, {SDL_SCANCODE_KP_1, eadk_key_one},
   {SDL_SCANCODE_KP_2, eadk_key_two}, {SDL_SCANCODE_KP_3, eadk_key_three}, {SDL_SCANCODE_KP_4, eadk_key_four},
   {SDL_SCANCODE_KP_5, eadk_key_five}, {SDL_SCANCODE_KP_6, eadk_key_six}, {SDL_SCANCODE_KP_7, eadk_key_seven},
