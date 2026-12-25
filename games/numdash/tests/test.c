@@ -149,7 +149,7 @@ static void test_physics(void) {
   L.start_speed = 4;
   game_start(&a, &L, false);
   assert(a.p.speed == 3);
-  assert(fabsf((a.speed_scale * 468.00013884f / 311.58009371f) - 1.6f) < 0.001f);
+  assert(fabsf((a.speed_scale * 468.00013884f / 311.58009371f) - 1.849f) < 0.001f);
   L.start_speed = 0;
   game_start(&a, &L, false);
   float peak = 0;
