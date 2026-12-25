@@ -193,6 +193,26 @@
     }, 900);
   }
 
+  window.numdashRunPortOnGameAttempt = levelId => {
+    if (!levelId) return;
+    if (!saveData.publishedLevels) saveData.publishedLevels = {};
+    const entry = saveData.publishedLevels[levelId] ||
+      (saveData.publishedLevels[levelId] = { bestPercent: 0, attempts: 0, coins: [] });
+    entry.attempts = (Number(entry.attempts) || 0) + 1;
+    queueSave(saveData);
+  };
+  window.numdashRunPortOnGameResult = (levelId, percent, coinMask) => {
+    if (!levelId) return;
+    if (!saveData.publishedLevels) saveData.publishedLevels = {};
+    const entry = saveData.publishedLevels[levelId] ||
+      (saveData.publishedLevels[levelId] = { bestPercent: 0, attempts: 0, coins: [] });
+    entry.bestPercent = Math.max(Number(entry.bestPercent) || 0, Math.max(0, Math.min(100, Number(percent) || 0)));
+    const coins = new Set(Array.isArray(entry.coins) ? entry.coins : []);
+    for (let i = 0; i < 3; i++) if ((Number(coinMask) || 0) & (1 << i)) coins.add(i);
+    entry.coins = Array.from(coins).sort((a, b) => a - b);
+    queueSave(saveData);
+  };
+
   window.numdashRunPortSave = Object.freeze({
     load: () => saveData,
     save: queueSave,
@@ -203,12 +223,50 @@
     }
   });
 
+  async function launchGame(level = null) {
+    const sb = ensureClient();
+    const { data, error } = await sb.auth.getSession();
+    if (error) throw error;
+    session = data.session;
+    await activateAccountSave();
+    let bytes = null;
+    if (level) {
+      if (!level.storage_path) throw new Error('The published level file is unavailable.');
+      const signed = await sb.storage.from('levels').createSignedUrl(level.storage_path, 60);
+      if (signed.error || !signed.data || !signed.data.signedUrl)
+        throw new Error(signed.error ? signed.error.message : 'Could not prepare the published level download.');
+      const response = await fetch(signed.data.signedUrl);
+      if (!response.ok) throw new Error('The published level download failed (' + response.status + ').');
+      bytes = new Uint8Array(await response.arrayBuffer());
+      if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
+      window.numdashValidateLevelBytes(bytes);
+    }
+    const stage = $('runPortGameStage');
+    const frame = document.createElement('iframe');
+    frame.title = 'NumDash Run Port';
+    frame.allow = 'fullscreen';
+    frame.setAttribute('allowfullscreen', '');
+    frame.addEventListener('load', () => {
+      if (level && bytes && frame.contentWindow) {
+        frame.contentWindow.postMessage({
+          type: 'NUMDASH_RUNPORT_PLAY',
+          bytes,
+          name: level.name || 'Published Level',
+          id: level.id
+        }, location.origin);
+      }
+    }, { once: true });
+    frame.src = 'run-port/game/numdash.html';
+    stage.replaceChildren(frame);
+    runtimeFrame = frame;
+  }
+
   function resetGameStage() {
     const stage = $('runPortGameStage');
     if (!stage) return;
     stage.innerHTML = '<div class="runport-stage-inner"><h3>RUN PORT</h3>' +
       '<p>The browser version runs the NumDash game with its built-in levels and Igneous features.</p>' +
-      '<p class="runport-not-ready">BROWSER GAME RUNTIME IS BUILT DURING SITE DEPLOYMENT</p>' +
+      '<p class="runport-not-ready">Play the built-in levels or choose a published community level.</p>' +
       '<button class="green" id="runPortLaunchGame" type="button">PLAY BUILT-IN LEVELS</button></div>';
   }
   function showScreen(show) {
@@ -239,19 +297,7 @@
     if (!button) return;
     button.disabled = true;
     try {
-      const sb = ensureClient();
-      const { data, error } = await sb.auth.getSession();
-      if (error) throw error;
-      session = data.session;
-      await activateAccountSave();
-      const stage = $('runPortGameStage');
-      const frame = document.createElement('iframe');
-      frame.title = 'NumDash Run Port';
-      frame.src = 'run-port/game/numdash.html';
-      frame.allow = 'fullscreen';
-      frame.setAttribute('allowfullscreen', '');
-      stage.replaceChildren(frame);
-      runtimeFrame = frame;
+      await launchGame(selectedPublishedLevel);
     } catch (error) {
       setSaveStatus('Could not launch NumDash: ' + (error.message || String(error)));
       button.disabled = false;
@@ -294,7 +340,7 @@
           $('runPortGameStage').innerHTML =
             '<div class="runport-stage-inner"><h3>' + escapeHtml(selectedPublishedLevel.name) + '</h3>' +
             '<p>By ' + escapeHtml(selectedPublishedLevel.creator_name || 'Unknown creator') + '</p>' +
-            '<p class="runport-not-ready">LEVEL SELECTED · BROWSER GAME RUNTIME NOT CONNECTED YET</p></div>';
+            '<button class="green" id="runPortLaunchGame" type="button">PLAY THIS LEVEL</button></div>';
           const key = selectedPublishedLevel.id;
           if (!saveData.publishedLevels) saveData.publishedLevels = {};
           if (!saveData.publishedLevels[key]) {
@@ -318,7 +364,7 @@
       const sb = ensureClient();
       const term = searchTerm.trim();
       let query = sb.from('levels')
-        .select('id,level_number,name,creator_name,description,official_stars,difficulty_override', { count: 'exact' })
+        .select('id,level_number,name,creator_name,description,official_stars,difficulty_override,storage_path', { count: 'exact' })
         .eq('status', 'published')
         .order('level_number', { ascending: false });
       if (term) {
@@ -379,7 +425,7 @@
       let levelsById = {};
       if (ids.length) {
         const levelsResult = await sb.from('levels')
-          .select('id,name,level_number,creator_name')
+          .select('id,name,level_number,creator_name,storage_path')
           .in('id', ids)
           .eq('status', 'published');
         if (levelsResult.error) throw levelsResult.error;
@@ -396,7 +442,7 @@
           '<span class="rank">' + (index + 1) + '</span>' +
           '<span class="entry-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</span>' +
           '<button class="' + viewClass + '" type="button" disabled>VIEW/EDIT</button>' +
-          '<button class="' + playClass + '" type="button" disabled>PLAY</button></div>';
+          '<button class="' + playClass + '" type="button" data-play-level="' + escapeHtml(level ? level.id : '') + '"' + (level && level.storage_path ? '' : ' disabled') + '>PLAY</button></div>';
       });
       while (rows.length < 10) {
         rows.push('<div class="runport-top10-entry' + (impossible ? ' impossible' : '') + '">' +
@@ -405,6 +451,20 @@
           '<button class="play" type="button" disabled>PLAY</button></div>');
       }
       host.innerHTML = rows.join('');
+      host.querySelectorAll('[data-play-level]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const level = levelsById[button.dataset.playLevel];
+          if (!level || !level.storage_path) return;
+          button.disabled = true;
+          try {
+            selectedPublishedLevel = level;
+            await launchGame(level);
+          } catch (error) {
+            setSaveStatus('Could not launch TOP 10 level: ' + (error.message || String(error)));
+            button.disabled = false;
+          }
+        });
+      });
     } catch (error) {
       host.innerHTML = '<div class="runport-empty">Could not load this TOP 10: ' + escapeHtml(error.message || String(error)) + '</div>';
     }
