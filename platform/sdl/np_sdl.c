@@ -33,7 +33,7 @@ static SDL_Texture *tex;
 static uint16_t fb[EADK_SCREEN_WIDTH * EADK_SCREEN_HEIGHT];
 static bool dirty, quitting, headless, started;
 static bool tapped[SDL_SCANCODE_COUNT];
-static uint64_t t0, last_present;
+static uint64_t t0;
 
 /* ---- scripted keys and pictures (tests) ---- */
 static const struct {
@@ -135,11 +135,10 @@ static void start(void) {
 }
 
 static void present(void) {
-#ifdef __EMSCRIPTEN__
-  emscripten_sleep(0); /* (the page gets its turn: the game's loop never returns, Asyncify lets it pause) */
-#endif
-  last_present = SDL_GetTicks();
   if (!dirty || headless) return;
+#ifdef __EMSCRIPTEN__
+  emscripten_sleep(0); /* (yield once after a complete frame, not during strip uploads) */
+#endif
   dirty = false;
   SDL_UpdateTexture(tex, NULL, fb, EADK_SCREEN_WIDTH * 2);
   SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
@@ -156,7 +155,6 @@ static void pump(void) {
     if (e.type == SDL_EVENT_KEY_DOWN) tapped[e.key.scancode] = true; /* (a tap shorter than a frame still counts) */
   }
   script_shots(SDL_GetTicks() - t0);
-  if (SDL_GetTicks() - last_present >= 16) present();
 }
 
 /* ---- the screen ---- */
@@ -169,7 +167,6 @@ void eadk_display_push_rect(eadk_rect_t r, const eadk_color_t *px) {
       if (r.x + x < EADK_SCREEN_WIDTH) fb[sy * EADK_SCREEN_WIDTH + r.x + x] = px[y * r.width + x];
   }
   dirty = true;
-  if (SDL_GetTicks() - last_present >= 16) pump();
 }
 void eadk_display_push_rect_uniform(eadk_rect_t r, eadk_color_t c) {
   start();
@@ -185,8 +182,9 @@ void eadk_display_pull_rect(eadk_rect_t r, eadk_color_t *px) {
     }
 }
 bool eadk_display_wait_for_vblank(void) {
+  /* Poll input here, but don't display the old/partially updated frame.
+     The completed frame is presented by the frame-end sleep. */
   pump();
-  present();
   return true;
 }
 
