@@ -63,6 +63,9 @@ jobs:
       - name: Build NumDash only
         run: make -C games/numdash build
 
+      - name: Validate installable NWA package
+        run: make -C games/numdash check
+
       - uses: actions/upload-artifact@v4
         with:
           name: nwa
