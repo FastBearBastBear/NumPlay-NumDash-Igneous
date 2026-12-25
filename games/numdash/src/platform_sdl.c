@@ -6,6 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+void platform_runport_attempt(const char *id) { (void)id; }
+void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
+  (void)id; (void)percent; (void)coins;
+}
+
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *texture;
@@ -49,10 +54,16 @@ uint32_t platform_random(void) { return (uint32_t)rand() ^ ((uint32_t)rand() << 
 static uint32_t captured, held;
 static const struct { int key; uint32_t bit; } keymap[] = {
   {SDL_SCANCODE_LEFT, K_LEFT}, {SDL_SCANCODE_RIGHT, K_RIGHT}, {SDL_SCANCODE_UP, K_UP}, {SDL_SCANCODE_DOWN, K_DOWN},
-  {SDL_SCANCODE_SPACE, K_OK}, {SDL_SCANCODE_RETURN, K_EXE}, {SDL_SCANCODE_ESCAPE, K_BACK}, {SDL_SCANCODE_HOME, K_HOME},
+  {SDL_SCANCODE_RETURN, K_OK}, {SDL_SCANCODE_ESCAPE, K_BACK}, {SDL_SCANCODE_END, K_BACK}, {SDL_SCANCODE_HOME, K_HOME},
   {SDL_SCANCODE_TAB, K_TOOL}, {SDL_SCANCODE_LSHIFT, K_SHIFT}, {SDL_SCANCODE_RSHIFT, K_SHIFT},
-  {SDL_SCANCODE_BACKSPACE, K_ERASE}, {SDL_SCANCODE_S, K_SAVE}, {SDL_SCANCODE_Z, K_UNDO}, {SDL_SCANCODE_0, K_CHECK},
-  {SDL_SCANCODE_EQUALS, K_PLUS}, {SDL_SCANCODE_MINUS, K_MINUS}, {SDL_SCANCODE_X, K_COPY}, {SDL_SCANCODE_L, K_PROPS}};
+  {SDL_SCANCODE_BACKSPACE, K_ERASE}, {SDL_SCANCODE_COMMA, K_UNDO}, {SDL_SCANCODE_PERIOD, K_REDO},
+  {SDL_SCANCODE_E, K_ROTATE_CW}, {SDL_SCANCODE_Q, K_ROTATE_CCW},
+  {SDL_SCANCODE_Z, K_CHECK}, {SDL_SCANCODE_X, K_CHECKPOINT_DELETE | K_COPY},
+  {SDL_SCANCODE_EQUALS, K_PLUS}, {SDL_SCANCODE_KP_PLUS, K_PLUS}, {SDL_SCANCODE_MINUS, K_MINUS}, {SDL_SCANCODE_KP_MINUS, K_MINUS},
+  {SDL_SCANCODE_SLASH, K_PROPS}, {SDL_SCANCODE_GRAVE, K_PROPS}, {SDL_SCANCODE_H, K_HITBOXES}, {SDL_SCANCODE_N, K_NOCLIP},
+  {SDL_SCANCODE_1, K_PAGE1}, {SDL_SCANCODE_2, K_PAGE2}, {SDL_SCANCODE_3, K_PAGE3},
+  {SDL_SCANCODE_4, K_PAGE4}, {SDL_SCANCODE_5, K_PAGE5}, {SDL_SCANCODE_6, K_PAGE6},
+  {SDL_SCANCODE_7, K_PAGE7}, {SDL_SCANCODE_8, K_PAGE8}, {SDL_SCANCODE_9, K_PAGE9}};
 uint32_t platform_keys(void) {
   SDL_Event e;
   while (SDL_PollEvent(&e)) {
@@ -68,6 +79,17 @@ uint32_t platform_keys(void) {
   uint32_t out = held | captured;
   captured = 0;
   return out;
+}
+
+uint32_t platform_pointer(int *x, int *y) {
+  int mx = 0, my = 0;
+  uint32_t buttons = SDL_GetMouseState(&mx, &my);
+  float lx = 0, ly = 0;
+  SDL_RenderWindowToLogical(renderer, mx, my, &lx, &ly);
+  if (x) *x = (int)lx;
+  if (y) *y = (int)ly;
+  return ((buttons & SDL_BUTTON_LMASK) ? 1u : 0u) |
+         ((buttons & SDL_BUTTON_RMASK) ? 2u : 0u);
 }
 
 void platform_frame_begin(bool vsync) { (void)vsync; }

@@ -5,10 +5,13 @@
 #include <stdint.h>
 #include "level.h"
 
-#define CUSTOM_SLOTS 3
+#define CUSTOM_SLOTS 26
+#define PROGRESS_CUSTOM_SLOTS 3
 #define LEVEL_SLOTS (LEVEL_COUNT + CUSTOM_SLOTS)
 enum { OPT_PERCENT = 1, OPT_BAR = 2, OPT_FPS = 4, OPT_AUTOCHECK = 8, OPT_LOWDETAIL = 16, OPT_NOSHAKE = 32,
-       OPT_KEYS_SEEN = 64 /* the editor's key guide was shown */ };
+       OPT_KEYS_SEEN = 64, /* the editor's key guide was shown */
+       OPT_CHERRI = 128, /* alternate Geometry Dash icon set */
+       OPT_FLASH_NOCLIP = 256 /* flash red when noclip prevents a death */ };
 
 typedef struct {
   uint8_t normal, practice, coins;   /* best percentages, coin bits */
@@ -18,16 +21,36 @@ typedef struct {
 typedef struct {
   LevelStat lv[LEVEL_SLOTS];
   uint32_t attempts, jumps;          /* totals */
+  uint32_t practice_attempts;       /* practice-mode attempts */
   uint8_t color1, color2, options, last_level;
+  bool editor_scroll_reset, flash_noclip, fast_reset;
+  bool more_deco_blocks;            /* show decorative editor block families */
+  uint32_t custom_star_claimed;      /* requested Silver Star claims */
+  uint8_t custom_stars;               /* earned Silver Stars */
+  uint32_t custom_gold_claimed;       /* official Gold Star claims */
+  uint8_t custom_gold_stars;          /* earned Gold Stars */
+  uint32_t custom_official_mask;      /* official rating present per custom slot */
+  uint8_t custom_official_stars[CUSTOM_SLOTS];
+  uint8_t custom_best_count[CUSTOM_SLOTS];
+  uint8_t custom_best_history[CUSTOM_SLOTS][100]; /* normal-mode new-best percentages, in order */
+  bool custom_page2_warned;          /* Page 2 storage warning was acknowledged */
+  bool custom_page3_warned;          /* Calclist Top 10 page warning was acknowledged */
+  bool cherri_unlocked;               /* secret setting unlocked in built-in level select */
 } Progress;
 
 typedef struct {
   uint16_t count, end_x;
-  uint8_t theme, flags;
+  uint16_t theme;
+  uint8_t flags;
+  uint8_t stars;
+  bool stars_enabled;
   bool exists;
 } CustomMeta;
 
 void progress_defaults(Progress *p);
+/* Official ratings are separate from editable NDL requested ratings. A zero
+   rating clears the official assignment; valid official ratings are 1..255. */
+bool progress_set_official_rating(Progress *p, unsigned slot, unsigned stars);
 /* Serialised progress record: fixed size so it never moves other records. */
 #define PROGRESS_BYTES 192
 void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]);

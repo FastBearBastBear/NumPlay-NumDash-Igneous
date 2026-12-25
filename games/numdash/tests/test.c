@@ -23,6 +23,9 @@ bool platform_storage_unpin(void) { return unpin_ok; }
 bool platform_init(void) { return true; }
 void platform_close(void) {}
 uint32_t platform_keys(void) { return 0; }
+uint32_t platform_pointer(int *x, int *y) { if (x) *x = 0; if (y) *y = 0; return 0; }
+void platform_runport_attempt(const char *id) { (void)id; }
+void platform_runport_result(const char *id, unsigned percent, unsigned coins) { (void)id; (void)percent; (void)coins; }
 uint32_t platform_millis(void) { return 0; }
 void platform_sleep(unsigned ms) { (void)ms; }
 uint32_t platform_random(void) { return 12345; }
@@ -101,6 +104,53 @@ static void test_physics(void) {
   memset(&L, 0, sizeof(L));
   level_load_flat(&L, objs, 0);
   L.end_x = L.wall_x = 60000;
+  /* Every editor starting mode must initialize the actual player mode.
+     Flying modes get their portal band; ball and spider use the shorter band. */
+  static const uint8_t start_modes[8] = {
+    MODE_CUBE, MODE_SHIP, MODE_BALL, MODE_UFO,
+    MODE_WAVE, MODE_ROBOT, MODE_SPIDER, MODE_SWING
+  };
+  for (unsigned mode = 0; mode < 8; mode++) {
+    L.start_mode = start_modes[mode];
+    game_start(&a, &L, false);
+    assert(a.p.mode == start_modes[mode]);
+    if (a.p.mode == MODE_BALL || a.p.mode == MODE_SPIDER) {
+      assert(a.p.band_h == 240);
+      if (a.p.mode == MODE_BALL) {
+        assert(fabsf(a.p.ground_y) < 0.01f);
+        assert(fabsf(a.p.y - 15.0f) < 0.01f);
+      }
+      assert(fabsf((a.p.ceiling_y - a.p.ground_y) - 240.0f) < 0.01f);
+    } else if (a.p.mode == MODE_SHIP || a.p.mode == MODE_UFO ||
+               a.p.mode == MODE_WAVE || a.p.mode == MODE_SWING) {
+      assert(a.p.band_h == 300);
+      assert(fabsf((a.p.ceiling_y - a.p.ground_y) - 300.0f) < 0.01f);
+    } else {
+      assert(a.p.ceiling_y > 900000);
+    }
+  }
+  /* Custom starts preserve the requested size, dual state and speed. */
+  L.start_mode = MODE_CUBE;
+  L.start_mini = 1;
+  L.start_dual = 1;
+  L.start_speed = 1;
+  game_start(&a, &L, false);
+  assert(a.p.mini && a.dual && a.p2.second && a.p2.upside);
+  assert(fabsf(a.p.y - 9.0f) < 0.01f);
+  assert(a.p.speed == 1);
+  assert(fabsf(a.speed_scale - 1.0f) < 0.001f);
+  L.start_mini = L.start_dual = 0;
+  for (unsigned speed = 0; speed < 4; speed++) {
+    L.start_speed = (uint8_t)speed;
+    game_start(&a, &L, false);
+    assert(a.p.speed == speed);
+    assert(fabsf(a.speed_scale - 1.0f) < 0.001f);
+  }
+  L.start_speed = 4;
+  game_start(&a, &L, false);
+  assert(a.p.speed == 3);
+  assert(fabsf((a.speed_scale * 468.00013884f / 311.58009371f) - 1.849f) < 0.001f);
+  L.start_speed = 0;
   game_start(&a, &L, false);
   float peak = 0;
   for (int i = 0; i < 240; i++) {
@@ -219,7 +269,7 @@ static void test_storage(void) {
   /* a save from the 7-level release: the custom slots' stats move up */
   memset(prog, 0, sizeof(prog));
   memcpy(prog, "NDS1", 4);
-  prog[8] = 1; prog[9] = 7; prog[10] = CUSTOM_SLOTS;
+  prog[8] = 1; prog[9] = 7; prog[10] = PROGRESS_CUSTOM_SLOTS;
   prog[12 + 12 * 2] = 77;             /* level 3 */
   prog[12 + 12 * 8] = 42;             /* custom slot 2 */
   prog[12 + 12 * 10 + 11] = 8;        /* last played: custom slot 2 */
@@ -232,15 +282,16 @@ static void test_storage(void) {
 
 static void test_custom(void) {
   static LObj a[CUSTOM_MAX], b[CUSTOM_MAX];
-  static uint8_t buf[16 + CUSTOM_MAX * 8];
+  static uint8_t buf[17 + CUSTOM_MAX * 8];
   unsigned n = 0, x = 15;
   for (unsigned i = 0; i < 600; i++) {
     x += (i * 7) % 3 == 0 ? 30 : 0;
-    a[n++] = (LObj){(uint16_t)x, (int16_t)(15 + (i % 9) * 30 - (i % 4 == 0 ? 13 : 0)), (uint8_t)(1 + i % (OT_LOBJ - 1)), (uint8_t)(i & 3)};
+    uint16_t type = i % 3 ? (uint16_t)(1 + i % (OT_LOBJ - 1)) : OT_WAVE_PORTAL;
+    a[n++] = (LObj){(uint16_t)x, (int16_t)(15 + (i % 9) * 30 - (i % 4 == 0 ? 13 : 0)), type, (uint8_t)(i & 3)};
   }
-  CustomMeta m = {(uint16_t)n, 9000, 3, 1, true}, m2;
+  CustomMeta m = {(uint16_t)n, 9000, 3, 1, 1, true, true}, m2;
   size_t len = custom_encode(a, n, &m, buf, sizeof(buf));
-  assert(len > 16 && len < n * 5 + 16);
+  assert(len > 17 && len < n * 6 + 17);
   assert(custom_decode(buf, len, b, CUSTOM_MAX, &m2));
   assert(m2.count == n && m2.theme == 3 && m2.flags == 1 && m2.end_x == 9000);
   assert(!memcmp(a, b, n * sizeof(LObj)));
@@ -249,7 +300,23 @@ static void test_custom(void) {
     assert(!custom_decode(buf, len, b, CUSTOM_MAX, &m2));
     buf[i] ^= 4;
   }
+  /* NDL3 preserves theme indices above 255 (the expanded animation list). */
+  m.theme = 298;
+  len = custom_encode(a, n, &m, buf, sizeof(buf));
+  assert(len > 17 && custom_decode(buf, len, b, CUSTOM_MAX, &m2));
+  assert(m2.theme == 298 && m2.flags == 1);
+  m.theme = 3;
   assert(!custom_encode(a, n, &m, buf, 64));
+
+  /* NDL1 saves used one byte for the object type and remain readable. */
+  uint8_t old[20] = {0};
+  memcpy(old, "NDL1", 4);
+  old[8] = 4; old[10] = 1; old[12] = 120;
+  old[16] = 15; old[17] = 30; old[18] = OT_BLOCK; old[19] = 0;
+  uint32_t crc = nd_crc32(old + 8, sizeof(old) - 8);
+  for (int i = 0; i < 4; i++) old[4 + i] = (uint8_t)(crc >> (8 * i));
+  assert(custom_decode(old, sizeof(old), b, CUSTOM_MAX, &m2));
+  assert(m2.count == 1 && b[0].type == OT_BLOCK && b[0].x == 15 && b[0].y == 15);
 }
 
 /* Builds a save of the previous NumDash release (format NDASH003). */
@@ -314,9 +381,9 @@ static void test_extra_saves(void) {
   uint8_t nds[PROGRESS_BYTES];
   memset(nds, 0, sizeof(nds));
   memcpy(nds, "NDS1", 4);
-  nds[8] = 2; nds[9] = 12; nds[10] = CUSTOM_SLOTS;
+  nds[8] = 2; nds[9] = 12; nds[10] = PROGRESS_CUSTOM_SLOTS;
   uint8_t *q = nds + 12;
-  for (int i = 0; i < 12 + CUSTOM_SLOTS; i++, q += 11) {
+  for (int i = 0; i < 12 + PROGRESS_CUSTOM_SLOTS; i++, q += 11) {
     q[0] = (uint8_t)(i * 7 % 101); q[1] = (uint8_t)(i * 13 % 101); q[2] = (uint8_t)(i % 8);
     q[3] = (uint8_t)(i + 1); q[7] = (uint8_t)(2 * i + 1);
   }
@@ -325,12 +392,12 @@ static void test_extra_saves(void) {
   for (int k = 0; k < 4; k++) nds[4 + k] = (uint8_t)(sum >> (8 * k));
   assert(storage_put(store, sizeof(store), "numdash.nds", nds, sizeof(nds), 1));
   static LObj objs[3] = {{30, 0, OT_BLOCK, 0}, {60, 0, OT_SPIKE, 0}, {90, 30, OT_PAD_Y, 0}};
-  CustomMeta m = {3, 400, 2, 0, true};
+  CustomMeta m = {3, 400, 2, 0, 0, false, true};
   assert(save_write_custom(1, objs, 3, &m));
   Progress p;
   CustomMeta metas[CUSTOM_SLOTS];
   assert(save_load_all(&p, metas));
-  for (int i = 0; i < 12 + CUSTOM_SLOTS; i++) {
+  for (int i = 0; i < 12 + PROGRESS_CUSTOM_SLOTS; i++) {
     const LevelStat *s = &p.lv[i < 12 ? i : i - 12 + LEVEL_COUNT];
     assert(s->normal == i * 7 % 101 && s->practice == i * 13 % 101 && s->coins == i % 8 && s->attempts == (uint32_t)i + 1 &&
            s->jumps == (uint32_t)(2 * i + 1));
@@ -342,18 +409,22 @@ static void test_extra_saves(void) {
   p.lv[LEVEL_BASE + 2].normal = 64;
   p.lv[LEVEL_BASE + 2].coins = 5;
   p.lv[LEVEL_COUNT - 1].attempts = 4242;
+  p.lv[LEVEL_COUNT + 3].normal = 71; p.lv[LEVEL_COUNT + 3].attempts = 3131;
+  p.lv[LEVEL_COUNT + 4].normal = 82; p.lv[LEVEL_COUNT + 4].attempts = 5151;
   assert(save_write_progress(&p));
   size_t len;
   const uint8_t *d = storage_read(store, sizeof(store), "numdash.nds", &len);
   assert(d && len == PROGRESS_BYTES && !memcmp(d, nds, PROGRESS_BYTES));
   assert(storage_read(store, sizeof(store), "numdash.ndx", &len) && len == EXTRA_BYTES);
   assert(save_load_all(&p, metas) && p.lv[LEVEL_BASE + 2].normal == 64 && p.lv[LEVEL_BASE + 2].coins == 5 &&
-         p.lv[LEVEL_COUNT - 1].attempts == 4242 && p.last_level == LEVEL_COUNT + 1 && metas[1].exists);
+         p.lv[LEVEL_COUNT - 1].attempts == 4242 && p.lv[LEVEL_COUNT + 3].normal == 71 &&
+          p.lv[LEVEL_COUNT + 3].attempts == 3131 && p.lv[LEVEL_COUNT + 4].normal == 82 &&
+          p.lv[LEVEL_COUNT + 4].attempts == 5151 && p.last_level == LEVEL_COUNT + 1 && metas[1].exists);
   /* the last level played is one of the new ones: numdash.nds says level 1 */
   p.last_level = LEVEL_COUNT - 1;
   assert(save_write_progress(&p));
   d = storage_read(store, sizeof(store), "numdash.nds", &len);
-  assert(d[12 + (12 + CUSTOM_SLOTS) * 11 + 11] == 0);
+  assert(d[12 + (12 + PROGRESS_CUSTOM_SLOTS) * 11 + 11] == 0);
   Progress r;
   assert(save_load_all(&r, metas) && r.last_level == LEVEL_COUNT - 1);
   /* NumPlay's NumDash played another level since: it wins */

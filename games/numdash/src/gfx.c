@@ -532,7 +532,7 @@ static inline __attribute__((always_inline)) void ex_span(uint16_t *p, int n, in
 typedef struct { float sc, cs, sn, cx, cy; int bx, by, bw, bh; } ExGeom;
 /* gfx_sprite_ex's transform and the box of the turned sprite (its flips do
    not change the box). */
-static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, ExGeom *g) {
+static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, float yscale, ExGeom *g) {
   /* (the last turn's cosine and sine are kept: sprites in a row often turn alike) */
   static int last_ang16 = 0;
   static float last_cs = 1, last_sn = 0;
@@ -545,7 +545,7 @@ static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, 
   float corners[4][2] = {{-ax, -ay}, {w - ax, -ay}, {-ax, h - ay}, {w - ax, h - ay}};
   float mnx = 1e9f, mny = 1e9f, mxx = -1e9f, mxy = -1e9f;
   for (int k = 0; k < 4; k++) {
-    float px_ = corners[k][0] * sc, py_ = corners[k][1] * sc;
+    float px_ = corners[k][0] * sc, py_ = corners[k][1] * sc * yscale;
     float rx = px_ * cs - py_ * sn + cx, ry = px_ * sn + py_ * cs + cy;
     if (rx < mnx) mnx = rx; if (rx > mxx) mxx = rx; if (ry < mny) mny = ry; if (ry > mxy) mxy = ry;
   }
@@ -555,25 +555,44 @@ static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, 
 }
 void gfx_sprite_ex_rows(int spr, int x16, int y16, int ang16, int scale256, int *y0, int *y1) {
   ExGeom g;
-  ex_geom(sprite_def(spr), x16, y16, ang16, scale256, &g);
+  ex_geom(sprite_def(spr), x16, y16, ang16, scale256, 1.f, &g);
   *y0 = g.by;
   *y1 = g.by + g.bh;
 }
 
-void gfx_sprite_ex(int spr, int x16, int y16, int ang16, int scale256, int flips, color_t tint, unsigned alpha, int mode) {
+/* PF_QUAD sprites are drawn four times, mirrored about their shared anchor.
+   Their union can be taller than the unflipped source rectangle when its
+   anchor is off-centre. Include all four mirrored bounds for strip culling. */
+void gfx_sprite_ex_quad_rows(int spr, int x16, int y16, int ang16, int scale256, int *y0, int *y1) {
+  const Sprite *s = sprite_def(spr);
+  int lo = 32767, hi = -32768;
+  for (int q = 0; q < 4; q++) {
+    Sprite mirrored = *s;
+    if (q == 1 || q == 2) mirrored.ax = (int16_t)(s->w - s->ax);
+    if (q >= 2) mirrored.ay = (int16_t)(s->h - s->ay);
+    ExGeom g;
+    ex_geom(&mirrored, x16, y16, ang16, scale256, 1.f, &g);
+    if (g.by < lo) lo = g.by;
+    if (g.by + g.bh > hi) hi = g.by + g.bh;
+  }
+  *y0 = lo;
+  *y1 = hi;
+}
+
+static void gfx_sprite_ex_scaled(int spr, int x16, int y16, int ang16, int scale256, float yscale, int flips, color_t tint, unsigned alpha, int mode) {
   if (spr < 0 || !alpha || scale256 <= 0) return;
   const Sprite *s = sprite_def(spr);
   ExGeom g;
-  ex_geom(s, x16, y16, ang16, scale256, &g);
+  ex_geom(s, x16, y16, ang16, scale256, yscale, &g);
   const float sc = g.sc, cs = g.cs, sn = g.sn, cx = g.cx, cy = g.cy;
   const float w = s->w, h = s->h, ax = s->ax, ay = s->ay;
   int bx = g.bx, by = g.by, bw = g.bw, bh = g.bh;
   if (!clip_rect(&bx, &by, &bw, &bh)) return;
   Sampler sm;
   sampler_init(&sm, spr, tint, 256);
-  float inv = 1.f / sc;
+  float inv = 1.f / sc, inv_y = inv / yscale;
   /* u = (dx*cs + dy*sn)*inv + ax - .5, v = (-dx*sn + dy*cs)*inv + ay - .5 */
-  float dudx = cs * inv, dvdx = -sn * inv, dudy = sn * inv, dvdy = cs * inv;
+  float dudx = cs * inv, dvdx = -sn * inv_y, dudy = sn * inv, dvdy = cs * inv_y;
   float u0 = ax - .5f, v0 = ay - .5f;
   if (flips & XF_FLIPX) { dudx = -dudx; dudy = -dudy; if (!(flips & XF_ANCHOR)) u0 = w - 1 - u0; }
   if (flips & XF_FLIPY) { dvdx = -dvdx; dvdy = -dvdy; if (!(flips & XF_ANCHOR)) v0 = h - 1 - v0; }
@@ -610,6 +629,14 @@ void gfx_sprite_ex(int spr, int x16, int y16, int ang16, int scale256, int flips
       else ex_span(p, n, u, v, sdu, sdv, &sm, W, H, al, 2, BLEND_NORMAL);
     }
   }
+}
+
+void gfx_sprite_ex(int spr, int x16, int y16, int ang16, int scale256, int flips, color_t tint, unsigned alpha, int mode) {
+  gfx_sprite_ex_scaled(spr, x16, y16, ang16, scale256, 1.f, flips, tint, alpha, mode);
+}
+void gfx_sprite_ex_y(int spr, int x16, int y16, int ang16, int scale256, int yscale256, int flips, color_t tint, unsigned alpha, int mode) {
+  if (yscale256 <= 0) return;
+  gfx_sprite_ex_scaled(spr, x16, y16, ang16, scale256, yscale256 / 256.f, flips, tint, alpha, mode);
 }
 
 /* ---------------------------------------------------------------- text */

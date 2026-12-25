@@ -1,14 +1,34 @@
 name: Pages
 
-# Builds the site (mason363.github.io/NumPlay: the README and docs, with Jekyll, as GitHub Pages
-# did on its own) and deploys it, with the README's downloads, stars and version badges made from
-# GitHub's numbers (tools/badges.py), and NumPlay Studio (customize/) with the kit Build leaves on
-# the branch "kit". On each push to main, every six hours so the numbers stay fresh, and after each
-# release or new kit (Build starts it).
-
+# Build and deploy the site only when site content changes. Scheduled runs keep
+# repository badges fresh; releases and manual runs remain supported.
 on:
   push:
-    branches: [main]
+    branches: [main, add-blue-orb-editor]
+    paths:
+      - "**/*.md"
+      - "*.md"
+      - "docs/**"
+      - "games/numdash/**"
+      - "platform/**"
+      - "customize/**"
+      - "tools/badges.py"
+      - ".github/workflows/pages.yml"
+      - "**/*.html"
+      - "**/*.css"
+      - "**/*.js"
+      - "**/*.json"
+      - "**/*.yml"
+      - "**/*.yaml"
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.jpeg"
+      - "**/*.gif"
+      - "**/*.svg"
+      - "**/*.webp"
+      - "CNAME"
+      - "_config.yml"
+      - ".nojekyll"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -20,7 +40,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -33,7 +53,7 @@ jobs:
         run: |
           stars=$(gh api "repos/$GITHUB_REPOSITORY" --jq .stargazers_count)
           downloads=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].assets[].download_count' | awk '{s += $1} END {print s + 0}')
-          version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || printf "unreleased")
           python3 tools/badges.py --downloads "$downloads" --stars "$stars" --version "$version" --out docs/badges
           cat docs/badges/*.json
       - name: NumPlay Studio's kit
@@ -41,6 +61,22 @@ jobs:
           mkdir -p customize/kit
           if git fetch -q --depth 1 origin kit; then git archive FETCH_HEAD | tar -x -C customize/kit; ls customize/kit
           else echo "(no kit yet)"; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install level-generation dependency
+        run: pip install numpy pillow zopfli
+      - name: Regenerate NumDash artwork, levels and object definitions
+        run: make -C games/numdash assets levels
+      - name: Set up Emscripten for Run Port
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 4.0.23
+      - name: Build browser NumDash
+        run: |
+          make -C games/numdash port TARGET=web
+          mkdir -p docs/levelhub/run-port/game
+          cp games/numdash/build/web/numdash.html games/numdash/build/web/numdash.js games/numdash/build/web/numdash.wasm docs/levelhub/run-port/game/
       - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
         with:

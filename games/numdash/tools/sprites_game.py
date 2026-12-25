@@ -528,6 +528,24 @@ def ship_layers():
 
 # ---------------------------------------------------------------- registry
 
+
+# ---------------------------------------------------------------- Cherri icon set
+# These are small, full-colour pixel sprites supplied for the Cherri preset.
+# Keep the PNGs at native resolution; the asset packer quantizes them to PAL4.
+from pathlib import Path
+from PIL import Image
+
+
+def cherri_bitmap(filename):
+    path = Path(__file__).resolve().parent / 'cherri' / filename
+    rgba = np.asarray(Image.open(path).convert('RGBA'), dtype=np.float32) / 255.0
+    h, w = rgba.shape[:2]
+    art = Art(w, h)
+    art.rgb = np.repeat(np.repeat(rgba[..., :3], SS, axis=0), SS, axis=1)
+    art.a = np.repeat(np.repeat(rgba[..., 3], SS, axis=0), SS, axis=1)
+    return art
+
+
 def game_sprites():
     """Ordered list of (name, art, fmt)."""
     out = []
@@ -592,4 +610,10 @@ def game_sprites():
     bp, bs = ball_layers()
     add('ball1_p', bp, 'LA44')
     add('ball1_s', bs, 'LA44')
+    add('cherri_swing41', cherri_bitmap('cherri_swing41.png'), 'PAL4')
+    add('cherri_wave17', cherri_bitmap('cherri_wave17.png'), 'PAL4')
+    add('cherri_ufo37', cherri_bitmap('cherri_ufo37.png'), 'PAL4')
+    add('cherri_ball1', cherri_bitmap('cherri_ball1.png'), 'PAL4')
+    add('cherri_ship47', cherri_bitmap('cherri_ship47.png'), 'PAL4')
+    add('cherri_cube98', cherri_bitmap('cherri_cube98.png'), 'PAL4')
     return out

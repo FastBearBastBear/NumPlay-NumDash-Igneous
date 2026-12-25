@@ -684,24 +684,26 @@ def beast_jaw(top):
     return a
 
 
-def speed_portal(n, col, flip=False):
-    """Speed portals: n chevrons (the slow one points back)."""
+def speed_portal(n, col, flip=False, width_scale=1.0):
+    """Geometry Dash-style speed arrows with a dark lower face and bright upper face."""
     light, dark = col
     w = 22 + 13 * (n - 1)
-    a = Art(px(w + 4) + 2, px(48) + 2)
+    a = Art(px(w * width_scale + 4) + 2, px(48) + 2)
     for k in range(n):
         x0 = -w / 2 + 13 * k
         if flip:
             pts = [(x0 + 18, 22), (x0 + 8, 0), (x0 + 18, -22), (x0 + 8, -22), (x0 - 2, 0), (x0 + 8, 22)]
         else:
             pts = [(x0, 22), (x0 + 10, 0), (x0, -22), (x0 + 10, -22), (x0 + 20, 0), (x0 + 10, 22)]
-        m = a.poly_mask(pts)
+        pts = [(x * width_scale, y) for x, y in pts]
+        shape = a.poly_mask(pts)
         a.paint(np.clip(stroke_mask(a, pts, 3.0), 0, 1), BLACK, 1.0)
-        a.paint(m, dark, 1.0)
-        inner = a.poly_mask([(p[0] + (1.6 if not flip else -1.6), p[1] * 0.8) for p in pts])
-        a.paint(inner, light, 0.9)
+        a.paint(shape, dark, 1.0)
+        # The original portal artwork uses a clean horizontal colour split:
+        # brighter upper facet and darker lower facet, without an inset border.
+        upper = shape * (a.grid()[1] >= 0)
+        a.paint(upper, light, 1.0)
     return a
-
 
 def key_art(detail=False):
     a = Art(px(28) + 2, px(22) + 2)
@@ -957,10 +959,11 @@ def deadlocked_sprites():
     eye = Art(px(12) + 2, px(12) + 2)
     eye.paint(eye.ellipse_mask(0, 0, 5.5, 5.5), WHITE, 1.0)
     add('beast_eye', eye, 'A4')
-    add('speed0', speed_portal(1, (hexc('ffe060'), hexc('ff9c00')), True), 'PAL4')
-    add('speed1', speed_portal(1, (hexc('a0f4ff'), hexc('10b0ff'))), 'PAL4')
-    add('speed2', speed_portal(2, (hexc('b0ff90'), hexc('20c020'))), 'PAL4')
-    add('speed3', speed_portal(3, (hexc('ffb0ff'), hexc('e030e0'))), 'PAL4')
+    add('speed0', speed_portal(1, (hexc('ffdf00'), hexc('ff7800')), True), 'PAL4')
+    add('speed1', speed_portal(1, (hexc('00b8f0'), hexc('087da8'))), 'PAL4')
+    add('speed2', speed_portal(2, (hexc('50e52c'), hexc('159b08'))), 'PAL4')
+    add('speed3', speed_portal(3, (hexc('ff79e5'), hexc('c92ab4'))), 'PAL4')
+    add('speed4', speed_portal(4, (hexc('f51d1d'), hexc('b50000'))), 'PAL4')
     for st in ('wave', 'robot', 'dual', 'single', 'tele', 'tele_exit'):
         add('portal_%s_back' % st, mode_portal_art(st, 'back'), 'PAL4')
         add('portal_%s_front' % st, mode_portal_art(st, 'front'), 'PAL4')

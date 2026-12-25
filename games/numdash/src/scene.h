@@ -6,7 +6,7 @@
 typedef struct {
   color_t p1, p2;          /* icon colours */
   uint8_t icon_cube, icon_ship;
-  bool practice, show_percent, show_bar, hide_player, paused, editor, low_detail;
+  bool practice, show_percent, show_bar, hide_player, paused, editor, low_detail, show_hitboxes;
   unsigned attempt;
   float attempt_x, attempt_y; /* world position of the "Attempt N" label */
   uint8_t coins_saved;     /* coins collected on an earlier run: drawn faded */

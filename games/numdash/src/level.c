@@ -286,6 +286,7 @@ bool level_load_builtin(Level *L, unsigned index) {
   memcpy(L->colors[CH_OBJ], d->obj, 3);
   L->bpm = d->bpm;
   L->start_mode = d->start_mode;
+  L->start_speed = 1; /* Built-in levels begin at Normal speed, not enum value 0 (Slow). */
   L->difficulty = d->difficulty;
   L->stars = d->stars;
   L->coin_count = d->coin_count;
@@ -327,7 +328,7 @@ bool level_valid(const Level *L) {
     if (!L->flat || L->flat_count > CUSTOM_MAX) return false;
     for (unsigned i = 0; i < L->flat_count; i++) {
       const LObj *o = &L->flat[i];
-      if (!o->type || o->type >= OT_LOBJ || o->y < -600 || o->y > 3000 || (o->xf & 0xf0) || (i && o->x < L->flat[i - 1].x))
+      if (!o->type || o->type >= OT_COUNT || o->y < -600 || o->y > 3000 || (o->xf & 0xf0) || (i && o->x < L->flat[i - 1].x))
         return false;
     }
   }

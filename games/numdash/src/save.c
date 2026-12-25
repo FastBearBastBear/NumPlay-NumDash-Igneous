@@ -24,15 +24,137 @@ static void wr32(uint8_t *p, uint32_t v) { wr16(p, v & 0xffff); wr16(p + 2, v >>
 
 /* ------------------------------------------------------------ progress */
 
+bool progress_set_official_rating(Progress *p, unsigned slot, unsigned stars) {
+  if (!p || slot >= CUSTOM_SLOTS || stars > 255) return false;
+  uint32_t bit = (uint32_t)(1u << slot);
+  if (!stars) {
+    p->custom_official_mask &= ~bit;
+    p->custom_official_stars[slot] = 0;
+  } else {
+    p->custom_official_mask |= bit;
+    p->custom_official_stars[slot] = (uint8_t)stars;
+  }
+  return true;
+}
+
 void progress_defaults(Progress *p) {
   memset(p, 0, sizeof(*p));
   p->color1 = 0;
   p->color2 = 3;
   p->options = OPT_PERCENT | OPT_BAR;
+  p->editor_scroll_reset = true;
+  p->flash_noclip = true;
+  p->fast_reset = false;
 }
 
-/* Layout version 1 used 12 bytes per level; version 2 drops the spare byte
-   so that twelve levels and the custom slots fit the same 192 bytes. */
+/* numdash.nds remains compatible with the original three custom slots. The
+   other 23 custom slots and extended rating/claim state live in numdash.ndc. */
+/* NDC6 adds ten Top 10 slots and widens the per-slot rating/claim masks. */
+#define CUSTOM_EXTRA_BYTES (16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 40 + CUSTOM_SLOTS * 101)
+#define CUSTOM_EXTRA_V5_BYTES (16 + (16 - PROGRESS_CUSTOM_SLOTS) * 11 + 24)
+static void custom_extra_encode(const Progress *p, uint8_t out[CUSTOM_EXTRA_BYTES]) {
+  memset(out, 0, CUSTOM_EXTRA_BYTES);
+  memcpy(out, "NDC7", 4);
+  out[8] = 7;
+  wr32(out + 12, p->practice_attempts);
+  uint8_t *q = out + 16;
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < CUSTOM_SLOTS; i++, q += 11) {
+    const LevelStat *v = &p->lv[LEVEL_COUNT + i];
+    q[0] = v->normal; q[1] = v->practice; q[2] = v->coins;
+    wr32(q + 3, v->attempts); wr32(q + 7, v->jumps);
+  }
+  wr32(q, p->custom_star_claimed);
+  wr32(q + 4, p->custom_gold_claimed);
+  q[8] = p->custom_gold_stars;
+  wr32(q + 9, p->custom_official_mask);
+  memcpy(q + 13, p->custom_official_stars, CUSTOM_SLOTS);
+  q[39] = (p->custom_page2_warned ? 1 : 0) | (p->more_deco_blocks ? 2 : 0) |
+          (p->cherri_unlocked ? 4 : 0) | (p->custom_page3_warned ? 8 : 0);
+  uint8_t *history = q + 40;
+  for (int i = 0; i < CUSTOM_SLOTS; i++, history += 101) {
+    unsigned n = p->custom_best_count[i] > 100 ? 100 : p->custom_best_count[i];
+    history[0] = (uint8_t)n;
+    memcpy(history + 1, p->custom_best_history[i], n);
+  }
+  wr32(out + 4, nd_crc32(out + 8, CUSTOM_EXTRA_BYTES - 8));
+}
+static bool custom_extra_decode(Progress *p, const uint8_t *in, size_t len) {
+  const size_t v1_size = 40, v2_size = 67, v3_size = 71, v4_size = 82;
+  const size_t v5_size = CUSTOM_EXTRA_V5_BYTES;
+  const size_t v6_size = 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 40;
+  const size_t v7_size = CUSTOM_EXTRA_BYTES;
+  bool v1 = len >= v1_size && !memcmp(in, "NDC1", 4) && in[8] == 1 && rd32(in + 4) == nd_crc32(in + 8, v1_size - 8);
+  bool v2 = len >= v2_size && !memcmp(in, "NDC2", 4) && in[8] == 2 && rd32(in + 4) == nd_crc32(in + 8, v2_size - 8);
+  bool v3 = len >= v3_size && !memcmp(in, "NDC3", 4) && in[8] == 3 && rd32(in + 4) == nd_crc32(in + 8, v3_size - 8);
+  bool v4 = len >= v4_size && !memcmp(in, "NDC4", 4) && in[8] == 4 && rd32(in + 4) == nd_crc32(in + 8, v4_size - 8);
+  bool v5 = len >= v5_size && !memcmp(in, "NDC5", 4) && in[8] == 5 && rd32(in + 4) == nd_crc32(in + 8, v5_size - 8);
+  bool v6 = len >= v6_size && !memcmp(in, "NDC6", 4) && in[8] == 6 && rd32(in + 4) == nd_crc32(in + 8, v6_size - 8);
+  bool v7 = len >= v7_size && !memcmp(in, "NDC7", 4) && in[8] == 7 && rd32(in + 4) == nd_crc32(in + 8, v7_size - 8);
+  if (!v1 && !v2 && !v3 && !v4 && !v5 && !v6 && !v7) return false;
+  bool has_practice = v3 || v4 || v5 || v6 || v7;
+  int old_slots = v1 ? 5 : (v2 || v3 || v4) ? 8 : v5 ? 16 : CUSTOM_SLOTS;
+  const uint8_t *q = in + (has_practice ? 16 : 12);
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < old_slots; i++, q += 11)
+    if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
+  p->practice_attempts = has_practice ? rd32(in + 12) : 0;
+  q = in + (has_practice ? 16 : 12);
+  for (int i = PROGRESS_CUSTOM_SLOTS; i < old_slots; i++, q += 11) {
+    LevelStat *v = &p->lv[LEVEL_COUNT + i];
+    v->normal = q[0]; v->practice = q[1]; v->coins = q[2];
+    v->attempts = rd32(q + 3); v->jumps = rd32(q + 7);
+  }
+  if (v4) {
+    q = in + v3_size;
+    p->custom_gold_claimed = q[0];
+    p->custom_gold_stars = q[1];
+    p->custom_official_mask = q[2];
+    memcpy(p->custom_official_stars, q + 3, 8);
+    for (int i = 0; i < 8; i++)
+      if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
+  }
+  if (v5) {
+    q = in + 16 + (16 - PROGRESS_CUSTOM_SLOTS) * 11;
+    p->custom_star_claimed = rd16(q);
+    p->custom_gold_claimed = rd16(q + 2);
+    p->custom_gold_stars = q[4];
+    p->custom_official_mask = rd16(q + 5);
+    memcpy(p->custom_official_stars, q + 7, 16);
+    for (int i = 0; i < 16; i++)
+      if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
+    p->custom_page2_warned = (q[23] & 1) != 0;
+    p->more_deco_blocks = (q[23] & 2) != 0;
+    p->cherri_unlocked = (q[23] & 4) != 0;
+  }
+  if (v6 || v7) {
+    q = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11;
+    p->custom_star_claimed = rd32(q);
+    p->custom_gold_claimed = rd32(q + 4);
+    p->custom_gold_stars = q[8];
+    p->custom_official_mask = rd32(q + 9);
+    memcpy(p->custom_official_stars, q + 13, CUSTOM_SLOTS);
+    for (int i = 0; i < CUSTOM_SLOTS; i++)
+      if ((p->custom_official_mask & (1u << i)) && !p->custom_official_stars[i]) return false;
+    p->custom_page2_warned = (q[39] & 1) != 0;
+    p->more_deco_blocks = (q[39] & 2) != 0;
+    p->cherri_unlocked = (q[39] & 4) != 0;
+    p->custom_page3_warned = (q[39] & 8) != 0;
+  }
+  if (v7) {
+    const uint8_t *history = in + 16 + (CUSTOM_SLOTS - PROGRESS_CUSTOM_SLOTS) * 11 + 40;
+    for (int i = 0; i < CUSTOM_SLOTS; i++, history += 101) {
+      unsigned n = history[0];
+      if (n > 100) return false;
+      for (unsigned j = 0; j < n; j++) {
+        if (!history[j + 1] || history[j + 1] > 100 ||
+            (j && history[j + 1] <= history[j])) return false;
+      }
+      p->custom_best_count[i] = (uint8_t)n;
+      memcpy(p->custom_best_history[i], history + 1, n);
+    }
+  }
+  return true;
+}
+
 #if ND_EXTRA_LEVELS
 /* NumDash.nwa's other levels keep their stats in numdash.ndx: numdash.nds
    stays as NumPlay's NumDash writes it (its twelve levels, then the custom
@@ -44,14 +166,14 @@ static uint8_t main_last(const Progress *p) {
 }
 #endif
 void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]) {
-  _Static_assert(12 + (LEVEL_BASE + CUSTOM_SLOTS) * 11 + 12 <= PROGRESS_BYTES, "progress record too small");
+  _Static_assert(12 + (LEVEL_BASE + PROGRESS_CUSTOM_SLOTS) * 11 + 12 <= PROGRESS_BYTES, "progress record too small");
   memset(out, 0, PROGRESS_BYTES);
   memcpy(out, "NDS1", 4);
   out[8] = 2;
   out[9] = LEVEL_BASE;
-  out[10] = CUSTOM_SLOTS;
+  out[10] = PROGRESS_CUSTOM_SLOTS;
   uint8_t *q = out + 12;
-  for (int i = 0; i < LEVEL_BASE + CUSTOM_SLOTS; i++, q += 11) {
+  for (int i = 0; i < LEVEL_BASE + PROGRESS_CUSTOM_SLOTS; i++, q += 11) {
 #if ND_EXTRA_LEVELS
     const LevelStat *s = &p->lv[i < LEVEL_BASE ? i : i - LEVEL_BASE + LEVEL_COUNT];
 #else
@@ -67,6 +189,10 @@ void progress_encode(const Progress *p, uint8_t out[PROGRESS_BYTES]) {
 #else
   q[8] = p->color1; q[9] = p->color2; q[10] = p->options; q[11] = p->last_level;
 #endif
+  out[189] = (uint8_t)p->custom_star_claimed;
+  out[190] = p->custom_stars;
+  uint8_t settings = p->editor_scroll_reset ? (p->flash_noclip ? 1 : 3) : (p->flash_noclip ? 2 : 4);
+  out[PROGRESS_BYTES - 1] = (uint8_t)(settings + (p->fast_reset ? 4 : 0));
   wr32(out + 4, nd_crc32(out + 8, PROGRESS_BYTES - 8));
 }
 
@@ -75,14 +201,14 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
   /* A save from a release with fewer levels keeps its stats: the custom
      slots follow the built-in levels, so they move up. */
   int levels = in[9], stride = in[8] == 1 ? 12 : 11, a = stride - 8;
-  if (in[8] < 1 || in[8] > 2 || levels == 0 || levels > LEVEL_COUNT || in[10] != CUSTOM_SLOTS ||
-      12 + (levels + CUSTOM_SLOTS) * stride + 12 > PROGRESS_BYTES) return false;
+  if (in[8] < 1 || in[8] > 2 || levels == 0 || levels > LEVEL_COUNT || in[10] != PROGRESS_CUSTOM_SLOTS ||
+      12 + (levels + PROGRESS_CUSTOM_SLOTS) * stride + 12 > PROGRESS_BYTES) return false;
   const uint8_t *q = in + 12;
-  for (int i = 0; i < levels + CUSTOM_SLOTS; i++, q += stride)
+  for (int i = 0; i < levels + PROGRESS_CUSTOM_SLOTS; i++, q += stride)
     if (q[0] > 100 || q[1] > 100 || q[2] > 7) return false;
   progress_defaults(p);
   q = in + 12;
-  for (int i = 0; i < levels + CUSTOM_SLOTS; i++, q += stride) {
+  for (int i = 0; i < levels + PROGRESS_CUSTOM_SLOTS; i++, q += stride) {
     LevelStat *s = &p->lv[i < levels ? i : i - levels + LEVEL_COUNT];
     s->normal = q[0]; s->practice = q[1]; s->coins = q[2];
     s->attempts = rd32(q + a);
@@ -92,6 +218,13 @@ bool progress_decode(Progress *p, const uint8_t *in, size_t len) {
   p->color1 = q[8] < 42 ? q[8] : 0;
   p->color2 = q[9] < 42 ? q[9] : 3;
   p->options = q[10];
+  uint8_t settings = in[PROGRESS_BYTES - 1];
+  p->fast_reset = settings >= 5;
+  if (p->fast_reset) settings = (uint8_t)(settings - 4);
+  p->editor_scroll_reset = settings != 2 && settings != 4;
+  p->flash_noclip = settings != 3 && settings != 4;
+  p->custom_star_claimed = in[189];
+  p->custom_stars = in[190];
   int last = q[11] < levels ? q[11] : q[11] - levels + LEVEL_COUNT;
   p->last_level = q[11] < levels + CUSTOM_SLOTS ? (uint8_t)last : 0;
   return true;
@@ -161,60 +294,72 @@ static bool get_varint(const uint8_t *in, size_t len, size_t *pos, uint32_t *v) 
 }
 
 size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint8_t *out, size_t cap) {
-  if (cap < 16 || count > CUSTOM_MAX) return 0;
-  memcpy(out, "NDL1", 4);
+  if (cap < 19 || count > CUSTOM_MAX || m->stars > 30) return 0;
+  memcpy(out, "NDL4", 4);
   wr16(out + 10, count);
   wr16(out + 12, m->end_x);
-  out[14] = m->theme;
-  out[15] = m->flags;
-  size_t n = 16;
+  wr16(out + 14, m->theme);
+  out[16] = m->flags;
+  out[17] = m->stars_enabled ? 1 : 0;
+  out[18] = m->stars;
+  size_t n = 19;
   int px = 0, py = 0;
   for (unsigned i = 0; i < count; i++) {
     const LObj *o = &objs[i];
-    if (o->x < px) return 0;
+    if (o->x < px || !o->type || o->type >= OT_COUNT || (o->xf & 0xf0)) return 0;
     int dy = o->y - py;
     n = put_varint(out, n, cap, (uint32_t)(o->x - px));
     if (n) n = put_varint(out, n, cap, dy >= 0 ? (uint32_t)dy * 2 : (uint32_t)(-dy) * 2 - 1);
-    if (!n || n + 2 > cap) return 0;
-    out[n++] = o->type;
+    if (!n || n + 3 > cap) return 0;
+    wr16(out + n, o->type);
+    n += 2;
     out[n++] = o->xf;
     px = o->x;
     py = o->y;
   }
-  wr16(out + 8, (unsigned)(n - 16));
+  wr16(out + 8, (unsigned)(n - 19));
   wr32(out + 4, nd_crc32(out + 8, n - 8));
   return n;
 }
 
 bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, CustomMeta *m) {
-  if (len < 16 || memcmp(in, "NDL1", 4)) return false;
-  size_t n = 16 + rd16(in + 8);
+  if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4) && memcmp(in, "NDL3", 4) && memcmp(in, "NDL4", 4))) return false;
+  bool v2 = memcmp(in, "NDL1", 4) != 0;
+  bool v3 = !memcmp(in, "NDL3", 4) || !memcmp(in, "NDL4", 4);
+  bool v4 = !memcmp(in, "NDL4", 4);
+  size_t header = v4 ? 19 : v3 ? 17 : 16;
+  if (len < header) return false;
+  size_t n = header + rd16(in + 8);
   unsigned count = rd16(in + 10);
   if (n > len || rd32(in + 4) != nd_crc32(in + 8, n - 8) || count > CUSTOM_MAX || count > cap) return false;
-  size_t pos = 16;
+  size_t pos = header;
   int x = 0, y = 0;
   for (unsigned i = 0; i < count; i++) {
     uint32_t dx, zy;
-    if (!get_varint(in, n, &pos, &dx) || !get_varint(in, n, &pos, &zy) || pos + 2 > n) return false;
+    if (!get_varint(in, n, &pos, &dx) || !get_varint(in, n, &pos, &zy) || pos + (v2 ? 3 : 2) > n) return false;
     x += (int)dx;
     y += (zy & 1) ? -(int)((zy + 1) / 2) : (int)(zy / 2);
-    uint8_t type = in[pos++], xf = in[pos++];
-    if (x > 0xffff || y < -600 || y > 3000 || !type || type >= OT_LOBJ || (xf & 0xf0)) return false;
+    uint16_t type = v2 ? (uint16_t)rd16(in + pos) : in[pos];
+    pos += v2 ? 2 : 1;
+    uint8_t xf = in[pos++];
+    if (x > 0xffff || y < -600 || y > 3000 || !type || type >= OT_COUNT || (xf & 0xf0)) return false;
     objs[i] = (LObj){(uint16_t)x, (int16_t)y, type, xf};
   }
   if (pos != n) return false;
   m->count = (uint16_t)count;
   m->end_x = (uint16_t)rd16(in + 12);
-  m->theme = in[14];
-  m->flags = in[15];
+  m->theme = v3 ? (uint16_t)rd16(in + 14) : in[14];
+  m->flags = v3 ? in[16] : in[15];
+  m->stars_enabled = v4 && in[17] != 0;
+  m->stars = v4 && in[18] <= 30 ? in[18] : 0;
   m->exists = true;
   return true;
 }
 
 /* ------------------------------------------------------------ legacy saves */
 
-static uint8_t type_for_gd(unsigned id) {
-  for (unsigned t = 1; t < OT_LOBJ; t++) if (objdefs[t].gd_id == id) return (uint8_t)t;
+static uint16_t type_for_gd(unsigned id) {
+  for (unsigned t = 1; t < OT_COUNT; t++) if (objdefs[t].gd_id == id) return (uint16_t)t;
   return 0;
 }
 
@@ -240,16 +385,18 @@ bool legacy_decode(const uint8_t *in, size_t size, Progress *p, LObj *objs, unsi
   if (in[88]) p->options |= OPT_FPS;
   size_t n = 90;
   unsigned used = 0;
-  for (int s = 0; s < CUSTOM_SLOTS; s++) {
+  memset(counts, 0, sizeof(unsigned) * CUSTOM_SLOTS);
+  memset(metas, 0, sizeof(CustomMeta) * CUSTOM_SLOTS);
+  for (int s = 0; s < PROGRESS_CUSTOM_SLOTS; s++) {
     if (n + 6 > size) return false;
     unsigned count = rd16(in + n), length = rd16(in + n + 2);
-    metas[s] = (CustomMeta){0, (uint16_t)length, in[n + 4], 0, count > 0};
+    metas[s] = (CustomMeta){0, (uint16_t)length, in[n + 4], 0, 0, false, count > 0};
     counts[s] = 0;
     n += 6;
     for (unsigned j = 0; j < count; j++, n += stride) {
       if (n + stride > size) return false;
       int x = (int16_t)rd16(in + n), y = (int16_t)rd16(in + n + 2);
-      uint8_t t = type_for_gd(rd16(in + n + 4));
+      uint16_t t = type_for_gd(rd16(in + n + 4));
       if (!t || x < 0 || used >= cap) continue;
       objs[used++] = (LObj){(uint16_t)x, (int16_t)y, t, (uint8_t)(in[n + 6] & 3)};
       counts[s]++;
@@ -382,7 +529,7 @@ static void file_drop(const char *name) { /* (if nothing follows it: nothing mov
 #endif
 
 static const char *slot_name(int slot) {
-  static const char *names[CUSTOM_SLOTS] = {"numdash1.ndl", "numdash2.ndl", "numdash3.ndl"};
+  static const char *names[CUSTOM_SLOTS] = {"numdash1.ndl", "numdash2.ndl", "numdash3.ndl", "numdash4.ndl", "numdash5.ndl", "numdash6.ndl", "numdash7.ndl", "numdash8.ndl", "numdash9.ndl", "numdash10.ndl", "numdash11.ndl", "numdash12.ndl", "numdash13.ndl", "numdash14.ndl", "numdash15.ndl", "numdash16.ndl", "numdash17.ndl", "numdash18.ndl", "numdash19.ndl", "numdash20.ndl", "numdash21.ndl", "numdash22.ndl", "numdash23.ndl", "numdash24.ndl", "numdash25.ndl", "numdash26.ndl"};
   return names[slot];
 }
 
@@ -390,6 +537,9 @@ bool save_write_progress(const Progress *p) {
   uint8_t buf[PROGRESS_BYTES];
   progress_encode(p, buf);
   if (!file_write("numdash.nds", buf, sizeof(buf), 1)) return false;
+  uint8_t custom_extra[CUSTOM_EXTRA_BYTES];
+  custom_extra_encode(p, custom_extra);
+  if (!file_write("numdash.ndc", custom_extra, sizeof(custom_extra), 1)) return false;
 #if ND_EXTRA_LEVELS
   uint8_t ext[EXTRA_BYTES];
   extra_encode(p, ext);
@@ -414,8 +564,8 @@ bool save_read_custom(int slot, LObj *objs, unsigned cap, CustomMeta *m) {
 bool save_load_all(Progress *p, CustomMeta metas[CUSTOM_SLOTS]) {
   progress_defaults(p);
   memset(metas, 0, sizeof(CustomMeta) * CUSTOM_SLOTS);
-  uint8_t d[PROGRESS_BYTES];
-  int32_t len = file_read("numdash.nds", d, sizeof(d));
+  uint8_t d[CUSTOM_EXTRA_BYTES > PROGRESS_BYTES ? CUSTOM_EXTRA_BYTES : PROGRESS_BYTES];
+  int32_t len = file_read("numdash.nds", d, PROGRESS_BYTES);
   if (len >= 0) {
     bool ok = progress_decode(p, d, (size_t)len < sizeof(d) ? (size_t)len : sizeof(d));
 #if ND_EXTRA_LEVELS
@@ -423,6 +573,8 @@ bool save_load_all(Progress *p, CustomMeta metas[CUSTOM_SLOTS]) {
     if (ok && (len = file_read("numdash.ndx", d, EXTRA_BYTES)) >= 0)
       extra_decode(p, d, (size_t)len < EXTRA_BYTES ? (size_t)len : EXTRA_BYTES);
 #endif
+    if (ok && (len = file_read("numdash.ndc", d, CUSTOM_EXTRA_BYTES)) >= 0)
+      custom_extra_decode(p, d, (size_t)len < CUSTOM_EXTRA_BYTES ? (size_t)len : CUSTOM_EXTRA_BYTES);
     for (int s = 0; s < CUSTOM_SLOTS; s++) {
       CustomMeta m;
       if (save_read_custom(s, level_objs, CUSTOM_MAX, &m)) metas[s] = m;
@@ -430,7 +582,17 @@ bool save_load_all(Progress *p, CustomMeta metas[CUSTOM_SLOTS]) {
     return ok;
   }
   len = file_read("numdash.ndd", NULL, 0);
-  if (len < 0) return true;   /* first run */
+  if (len < 0) {
+    /* USB may install custom levels before the game has created numdash.nds.
+       Still load their files and NDC progress on this first-run path. */
+    if ((len = file_read("numdash.ndc", d, CUSTOM_EXTRA_BYTES)) >= 0)
+      custom_extra_decode(p, d, (size_t)len < CUSTOM_EXTRA_BYTES ? (size_t)len : CUSTOM_EXTRA_BYTES);
+    for (int slot = 0; slot < CUSTOM_SLOTS; slot++) {
+      CustomMeta m;
+      if (save_read_custom(slot, level_objs, CUSTOM_MAX, &m)) metas[slot] = m;
+    }
+    return true;
+  }
   unsigned counts[CUSTOM_SLOTS], cap;
   LObj *objs = level_big_scratch(&cap);
   /* The old save goes to the end of the objects' room: they fill it from its start, slower than it is read. */

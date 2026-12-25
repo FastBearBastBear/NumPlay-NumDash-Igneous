@@ -16,6 +16,7 @@ static const float SPEED_MULT[4] = {0.7f, 0.9f, 1.1f, 1.3f};
 /* the physics step: 1/240 s, scaled by a time warp (GD scales dx, dy and
    dvy together) */
 static float TDT = ND_DT;
+static void set_dual_bounds(Game *g);
 static const float CUBE_JUMP[4] = {573.481728f, 603.7217172f, 616.681728f, 606.421728f};
 static const float CUBE_GRAV[4] = {-2747.52f, -2794.1082f, -2786.4f, -2799.36f};
 static const float VEL_THRESH[4] = {101.541492f, 103.485494592f, 103.377492f, 103.809492f};
@@ -103,6 +104,12 @@ static void kill(Game *g, int obj) {
 #ifdef ND_PROBE
   if (nd_noclip) { if (nd_on_kill) nd_on_kill(g, obj); return; }
 #endif
+  if (g->noclip) {
+    if (!g->noclip_contact) g->noclip_deaths++;
+    g->noclip_contact = true;
+    g->noclip_contact_this_step = true;
+    return;
+  }
   if (g->dead) return;
   g->dead = true;
   g->death_obj = obj < 0 ? 0xffff : (uint16_t)obj;
@@ -170,20 +177,63 @@ void game_start(Game *g, const Level *L, bool first_attempt) {
   Player *p = &g->p;
   p->x = 0;
   p->y = 15;
-  p->speed = SPEED_NORMAL;
+  unsigned start_speed = L->start_speed <= 4 ? L->start_speed : 1;
+  p->speed = start_speed < 4 ? (uint8_t)start_speed : SPEED_FASTER;
+  g->speed_scale = start_speed == 4
+    ? (1.849f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER]) : 1.0f;
+  p->mini = L->start_mini != 0;
   p->ceiling_y = 999999;
   p->coyote = 1 << 30;
   p->on_ground = true;
   p->sl_o = p->co_o = -1;
-  if (L->start_mode == MODE_SHIP) {
-    p->mode = MODE_SHIP;
-    set_bounds_for_portal(g, 150, 300);
+  /* Portal bounds are initialized before trig_start(), so establish the
+     default zoom here rather than dividing the starting band by zero. */
+  g->zoom = 1;
+  /* A custom level's start mode is the mode the player actually begins
+     in, not just the label shown by the editor. Set up the same flight band
+     and mode-specific state that the corresponding portal would establish. */
+  p->mode = L->start_mode < 8 ? L->start_mode : MODE_CUBE;
+  switch (p->mode) {
+    case MODE_BALL:
+      /* Keep the shorter ball band anchored to the floor; place its
+         reduced height above the player instead of raising the ground. */
+      set_bounds_for_portal(g, 120, BALL_HEIGHT);
+      p->y = p->ground_y + rest_half(p);
+      p->spin = -BALL_AIR_SPIN;
+      break;
+    case MODE_SPIDER:
+      set_bounds_for_portal(g, 150, BALL_HEIGHT);
+      p->y = p->ground_y + rest_half(p);
+      break;
+    case MODE_SHIP:
+    case MODE_UFO:
+    case MODE_WAVE:
+    case MODE_SWING:
+      set_bounds_for_portal(g, 150, 300);
+      break;
+    case MODE_CUBE:
+    case MODE_ROBOT:
+    default:
+      /* Cube and robot run in the normal open playfield. */
+      p->ground_y = 0;
+      p->ceiling_y = 999999;
+      break;
   }
+  /* Keep every starting mode resting on its floor at the selected size. */
+  p->y = p->ground_y + rest_half(p);
   for (int c = 0; c < CH_COUNT; c++) {
     memcpy(g->ch[c].cur, L->colors[c], 3);
     memcpy(g->ch[c].to, L->colors[c], 3);
   }
   trig_start(g);
+  if (L->start_dual) {
+    g->dual = true;
+    g->dual_y = p->y;
+    g->p2 = *p;
+    g->p2.upside = !p->upside;
+    g->p2.second = true;
+    set_dual_bounds(g);
+  }
   g->attempt_camera = first_attempt;
   g->cam_x = first_attempt ? 15 : p->x - PLAYER_SCREEN_X;
   g->ground_x = g->bg_x = g->cam_x;
@@ -385,7 +435,7 @@ static int sl_count(const Player *p, const Player *old, const SlopeSet *ss) {
 #define SHIP_UFO_EXIT_VY (508.248f / 4)
 static void sl_calc(Game *g, const Player *old, const Slope *s, const SlopeSet *ss, bool hold) {
   Player *p = &g->p;
-  float spd = SPEEDS[p->speed];
+  float spd = SPEEDS[p->speed] * g->speed_scale;
   switch (sl_orient(p, s)) {
     case OR_NU:
       if ((p->mode == MODE_UFO || p->mode == MODE_SHIP) && p->vy < SHIP_UFO_EXIT_VY && hold) p->vy = SHIP_UFO_EXIT_VY;
@@ -536,7 +586,7 @@ static void sl_collide(Game *g, const Player *old, const Slope *s, const SlopeSe
       (up_to_down || next)) {
     if (riding && sl_angle(p, s) < sl_angle(p, &cur)) return;
     float old_vel = (orient == OR_ND || orient == OR_UDD) ? grav(p, old->delta_y) : old->vy * TDT;
-    float ang = atanf(old_vel / (SPEEDS[p->speed] * TDT));
+    float ang = atanf(old_vel / (SPEEDS[p->speed] * g->speed_scale * TDT));
     if (orient >= OR_UDD) ang = -ang;
     bool had = old->sl_o >= 0;
     if (had && riding) had = old->sl_o == p->sl_o;
@@ -899,12 +949,18 @@ static void special(Game *g, unsigned i, const RObj *o, bool hold, float ox, flo
       }
       set_used(g, i);
       break;
-    case SP_SPEED_0: case SP_SPEED_1: case SP_SPEED_2: case SP_SPEED_3:
+    case SP_SPEED_0: case SP_SPEED_1: case SP_SPEED_2: case SP_SPEED_3: case SP_SPEED_4:
       if (used) break;
-      p->speed = (uint8_t)(d->special - SP_SPEED_0);
+      if (d->special == SP_SPEED_4) {
+        p->speed = SPEED_FASTER;
+        g->speed_scale = 1.849f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
+      } else {
+        p->speed = (uint8_t)(d->special - SP_SPEED_0);
+        g->speed_scale = 1.0f;
+      }
       if (g->dual) g->p2.speed = p->speed;
       set_used(g, i);
-      trig_log(g, LOG_SPEED, p->speed, 0);
+      trig_log(g, LOG_SPEED, d->special == SP_SPEED_4 ? 4 : p->speed, 0);
       fx(g, FX_SPEED, p->speed, (int)i, ox, oy);
       break;
     case SP_DUAL_ON:
@@ -1404,7 +1460,7 @@ static void cube_mode(Game *g, bool hold, bool pressed) {
     if (on_slope && sl_orient(p, &sl) == OR_NU) {
       /* a jump off a rising slope gets some of its speed */
       float t = clampf(10 * (p->t_elapsed - (p->sl_o >= 0 ? p->sl_t : p->co_t)), 0.4f, 1.0f);
-      float v = 0.9f * fminf(1.12f / sl_angle(p, &sl), 1.54f) * (sl.h * SPEEDS[p->speed] / sl.w);
+      float v = 0.9f * fminf(1.12f / sl_angle(p, &sl), 1.54f) * (sl.h * SPEEDS[p->speed] * g->speed_scale / sl.w);
       set_velocity(p, 0.25f * t * v + CUBE_JUMP[p->speed], false);
       p->co_ticks = 0;
       p->co_o = -1;
@@ -1492,7 +1548,7 @@ static void wave_mode(Game *g, bool hold) {
   Player *p = &g->p;
   if (p->buffer == BUF_READY) p->buffer = BUF_END;
   p->gravity = 0;
-  p->vy = (hold ? 1.f : -1.f) * SPEEDS[p->speed] * (p->mini ? 2 : 1);
+  p->vy = (hold ? 1.f : -1.f) * SPEEDS[p->speed] * g->speed_scale * (p->mini ? 2 : 1);
 }
 
 /* A press on a floor or ceiling flips gravity, with a small push towards the
@@ -1582,7 +1638,7 @@ static void run_player(Game *g, const Player *old, bool hold, bool pressed) {
   if (p->dash && (!hold || p->mode == MODE_WAVE)) p->dash = false;
   if (p->dash) {
     /* a dash ring: a straight line at its angle while the button is held */
-    p->vy = grav(p, p->dash_slope * SPEEDS[p->speed]);
+    p->vy = grav(p, p->dash_slope * SPEEDS[p->speed] * g->speed_scale);
     p->vel_override = true;
     p->buffer = BUF_END;
   } else if (p->mode == MODE_CUBE) cube_mode(g, hold, pressed);
@@ -1810,7 +1866,7 @@ void game_rotate(Game *g, unsigned travel, unsigned gravity, unsigned flags, flo
   if ((of ^ nf) & 1) {
     /* along GD's own up: +Y for horizontal travel, +X for vertical */
     float m = (flags & 2) ? vmod : 1;
-    float v = (flags & 4) ? m * 54 : 0.9f * SPEEDS[p->speed] * m;
+    float v = (flags & 4) ? m * 54 : 0.9f * SPEEDS[p->speed] * g->speed_scale * m;
     vloc = nf >= 2 ? -v : v;
   } else {
     if ((of ^ nf) & 2) vloc = -vloc;   /* the v axis turned over, the world speed stays */
@@ -1851,7 +1907,7 @@ static void step_body(Game *g, bool hold, bool pressed) {
     p->ceiling_y = p->ground_y + p->band_h / g->zoom;
     g->cam_intended_y = (p->ground_y + p->ceiling_y) / 2 - (VIEW_H / 2 - GROUND_OFFSET);
   }
-  p->x += SPEEDS[p->speed] * TDT;
+  p->x += SPEEDS[p->speed] * g->speed_scale * TDT;
   p->y += grav(p, p->vy) * TDT;
   clamp_ground(g);
   p->frame++;
@@ -1893,6 +1949,7 @@ static bool reads_late(const Player *p) { (void)p; return false; }
 
 void game_step(Game *g, bool hold) {
   if (g->dead || g->complete) return;
+  g->noclip_contact_this_step = false;
 #if ND_EXTRA_LEVELS
   if (g->no_input) hold = false;
   /* the mirror flips over half a second */
@@ -1903,7 +1960,7 @@ void game_step(Game *g, bool hold) {
   float x0 = g->p.x;
   g->tick++;
   TDT = ND_DT * g->time_mod;
-  g->dist += SPEEDS[g->p.speed] * TDT;
+  g->dist += SPEEDS[g->p.speed] * g->speed_scale * TDT;
   bool late = reads_late(&g->p);
   step_body(g, late ? g->hold_prev : hold, late ? pressed_late : pressed);
   if (g->dual && !g->dead && !g->complete) {
@@ -1925,6 +1982,7 @@ void game_step(Game *g, bool hold) {
   g->hold_prev2 = g->hold_prev;
   g->hold_prev = hold;
   g->pressed_prev = pressed;
+  if (!g->noclip_contact_this_step) g->noclip_contact = false;
   if (!g->dead) {
     if (pressed && g->L->ext) trig_tap(g);
     camera(g);
@@ -1940,6 +1998,10 @@ void game_step(Game *g, bool hold) {
 
 void game_save_checkpoint(const Game *g, Checkpoint *c) {
   c->p = g->p;
+  c->speed = g->p.speed;
+  c->mode = g->p.mode;
+  c->mini = g->p.mini;
+  c->speed_scale = g->speed_scale;
   c->cam_x = g->cam_x; c->cam_y = g->cam_y; c->ground_x = g->ground_x; c->bg_x = g->bg_x;
   c->ground_gfx = g->ground_gfx; c->cam_intended_y = g->cam_intended_y;
   memcpy(c->ch, g->ch, sizeof(c->ch));
@@ -1955,6 +2017,7 @@ void game_save_checkpoint(const Game *g, Checkpoint *c) {
   c->p2_y = q->y; c->p2_vy = q->vy; c->p2_rot = q->rot;
 #if ND_EXTRA_LEVELS
   c->mirror = g->mirror;
+  c->mirror_t = g->mirror_t;
 #endif
 }
 
@@ -1968,14 +2031,25 @@ static void trig_rebuild(Game *g, uint32_t ticks) {
   g->rebuilding = true;
   g->p.x = 0;
   g->p.y = 15;
-  unsigned sp = SPEED_NORMAL, li = 0, n = g->nlog;
+  unsigned start_speed = g->L->start_speed <= 4 ? g->L->start_speed : 1;
+  unsigned sp = start_speed < 4 ? start_speed : SPEED_FASTER, li = 0, n = g->nlog;
+  if (start_speed == 4)
+    g->speed_scale = 1.849f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
   for (uint32_t t = 1; t <= ticks; t++) {
     float x0 = g->p.x;
-    g->p.x += SPEEDS[sp] * ND_DT * g->time_mod;
+    g->p.x += SPEEDS[sp] * g->speed_scale * ND_DT * g->time_mod;
     g->tick = t;
     for (; li < n && g->log[li].tick <= t; li++) {
       const LogEntry *e = &g->log[li];
-      if (e->kind == LOG_SPEED) sp = e->arg & 3;
+      if (e->kind == LOG_SPEED) {
+        if (e->arg == 4) {
+          sp = SPEED_FASTER;
+          g->speed_scale = 1.849f * SPEEDS[SPEED_NORMAL] / SPEEDS[SPEED_FASTER];
+        } else {
+          sp = e->arg & 3;
+          g->speed_scale = 1.0f;
+        }
+      }
       else if (e->kind == LOG_TOUCH) trig_touch(g, e->arg);
       else if (e->kind == LOG_TAP) trig_tap(g);
       else if (e->kind == LOG_TOGGLE) trig_toggle_ring(g, (unsigned)e->val);
@@ -2000,6 +2074,10 @@ void game_load_checkpoint(Game *g, const Checkpoint *c) {
   g->nlog = nlog;
   if (L->ext) trig_rebuild(g, c->tick);
   g->p = c->p;
+  g->p.speed = c->speed;
+  g->p.mode = c->mode;
+  g->p.mini = c->mini;
+  g->speed_scale = c->speed_scale;
   if (c->dual) {
     g->dual = true;
     g->dual_y = c->dual_y;
@@ -2024,7 +2102,7 @@ void game_load_checkpoint(Game *g, const Checkpoint *c) {
   g->dist = c->dist;
 #if ND_EXTRA_LEVELS
   g->mirror = c->mirror;
-  g->mirror_t = c->mirror ? 1 : 0;
+  g->mirror_t = c->mirror_t;
 #endif
   /* Objects behind the checkpoint can no longer be reached; they count as
    * used so coins and pads there do not fire again (in world x, so only

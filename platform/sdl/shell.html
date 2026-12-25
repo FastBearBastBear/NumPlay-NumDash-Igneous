@@ -15,12 +15,43 @@
 </head>
 <body>
 <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
-<p><kbd>Arrows</kbd> move · <kbd>Enter</kbd> OK · <kbd>Space</kbd> EXE · <kbd>Esc</kbd> Back · <kbd>Home</kbd> save and quit</p>
+<p><kbd>Arrows</kbd> move · <kbd>Enter</kbd> confirm · <kbd>TEST</kbd> playtest / jump · <kbd>End</kbd> back · <kbd>Home</kbd> exit</p>
 <script>
+  /* Run Port shares the parent Hub's authenticated save namespace. */
+  if (window.parent && window.parent !== window) {
+    try {
+      if (window.parent.numdashRunPortStorageKey)
+        window.numdashRunPortStorageKey = key => window.parent.numdashRunPortStorageKey(key);
+      if (window.parent.numdashRunPortOnStorageChanged)
+        window.numdashRunPortOnStorageChanged = value => window.parent.numdashRunPortOnStorageChanged(value);
+    } catch (e) { /* standalone browser builds retain their own local save */ }
+  }
   var Module = { canvas: document.getElementById('canvas') };
   Module.canvas.focus();
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent || event.origin !== window.location.origin) return;
+    const message = event.data;
+    if (!message || (message.type !== 'NUMDASH_RUNPORT_PLAY' && message.type !== 'NUMDASH_RUNPORT_TOP10')) return;
+    const run = function () {
+      if (!Module.calledRun || typeof Module.ccall !== 'function') { window.setTimeout(run, 50); return; }
+      try {
+        if (message.type === 'NUMDASH_RUNPORT_TOP10') {
+          (message.entries || []).forEach(function (entry) {
+            const bytes = entry.bytes instanceof Uint8Array ? entry.bytes : new Uint8Array(entry.bytes || []);
+            Module.ccall('np_runport_set_top10_level', null, ['number','number','array','number','string'],
+              [entry.list, entry.position, bytes, bytes.length, String(entry.name || '')]);
+          });
+        } else {
+          const bytes = message.bytes instanceof Uint8Array ? message.bytes : new Uint8Array(message.bytes || []);
+          if (bytes.length) Module.ccall('np_runport_play_level', null, ['array','number','string','string'],
+            [bytes, bytes.length, String(message.name || 'Published Level'), String(message.id || '')]);
+        }
+      } catch (error) { console.error('Run Port message failed:', error); }
+    };
+    run();
+  });
   addEventListener('keydown', function (e) {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab', 'Backspace'].indexOf(e.key) >= 0) e.preventDefault();
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab', 'Backspace', 'End', 'Home', 'Escape'].indexOf(e.key) >= 0) e.preventDefault();
   });
 </script>
 {{{ SCRIPT }}}

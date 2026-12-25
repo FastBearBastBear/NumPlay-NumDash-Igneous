@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NumDash Level Hub</title>
+<style>
+:root{color-scheme:dark;--bg:#17191d;--panel:#29251f;--panel2:#383127;--edge:#66513b;--gold:#f4c542;--silver:#c5ccd5;--cyan:#66c9ed;--green:#75c86d;--text:#f5f0e8;--muted:#b9afa1;--red:#e46b62}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#39424a 0,#17191d 55%);color:var(--text);font:15px/1.45 system-ui,Segoe UI,sans-serif}
+header{max-width:1120px;margin:auto;padding:28px 22px 16px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:14px}.logo{width:48px;height:48px;border:3px solid #e5d5b8;border-radius:12px;background:linear-gradient(135deg,#4aa6d3,#215879);display:grid;place-items:center;font-size:27px;font-weight:900;box-shadow:0 4px 0 #111}.brand h1{font-size:25px;line-height:1.1;margin:0;letter-spacing:.06em}.brand small{color:var(--muted);letter-spacing:.12em}
+button,.button{border:0;border-radius:8px;padding:10px 16px;color:#fff;font-weight:800;letter-spacing:.04em;cursor:pointer;box-shadow:0 3px 0 #17130f;transition:transform .12s,filter .12s}button:hover,.button:hover{transform:translateY(-2px);filter:brightness(1.12)}button:active{transform:translateY(1px);box-shadow:none}
+.blue{background:#338ebc}.green{background:#4c9c50}.purple{background:#7954b5}.gray{background:#625d55}.goldbtn{background:#b58b26}.red{background:#b64b45}
+main{max-width:1120px;margin:0 auto;padding:8px 22px 42px}.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#202226;border:1px solid #414247;border-radius:12px;padding:13px;margin-bottom:18px}.toolbar input[type=search]{flex:1;min-width:190px}.field{background:#111519;border:1px solid #55504a;color:var(--text);border-radius:7px;padding:10px 12px;font:inherit;min-width:0}.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.8fr);gap:18px}
+.section{background:linear-gradient(#302b24,#24211d);border:2px solid var(--edge);border-radius:12px;padding:16px;box-shadow:0 5px 0 #100f0e}.section h2{font-size:16px;letter-spacing:.1em;margin:0 0 14px;color:#f2d7a7}.levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.level{display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:center;min-height:86px;background:linear-gradient(135deg,#514332,#342b22);border:1px solid #806548;border-radius:9px;padding:9px}.thumb{height:62px;border-radius:6px;background:linear-gradient(145deg,#173d58,#236b83 58%,#1b2c36);position:relative;overflow:hidden;border:1px solid #8d9da3}.thumb:before{content:"";position:absolute;left:0;right:0;bottom:10px;height:10px;background:#b1a17c;box-shadow:0 10px 0 #776548}.thumb:after{content:"";position:absolute;width:13px;height:13px;left:20px;bottom:22px;background:#f3d36d;transform:rotate(45deg);box-shadow:0 0 12px #f5d36d}.level h3{font-size:13px;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.by{font-size:11px;color:#c9bda9}.level-description{font-size:10px;line-height:1.3;color:#e0d3bf;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.stars{font-size:12px;font-weight:900;margin-top:5px}.silver{color:var(--silver);text-shadow:0 1px 2px #111}.gold{color:var(--gold);text-shadow:0 1px 2px #111}.badge{font-size:9px;padding:2px 6px;border-radius:10px;background:#181818;color:#eee;margin-left:5px;vertical-align:2px;letter-spacing:.06em}.empty{padding:35px 12px;text-align:center;color:var(--muted);border:1px dashed #71614d;border-radius:8px;grid-column:1/-1}
+.panel{display:flex;flex-direction:column;gap:14px}.statrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{padding:12px;border-radius:9px;background:#1c1c1c;border:1px solid #554a3a;text-align:center}.stat strong{display:block;font-size:26px}.stat span{font-size:11px;letter-spacing:.08em;color:var(--muted)}.detail{min-height:200px}.detail h2{margin-bottom:4px}.detail p{color:var(--muted);margin:6px 0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.admin{border-color:#7d4844}.admin h2{color:#f2a49b}.admin label{display:block;font-size:12px;color:var(--muted);margin:9px 0 4px}.admin input,.admin textarea{width:100%}.admin textarea{min-height:64px;resize:vertical}.notice{font-size:11px;color:#c6bba9;background:#1a1917;padding:9px;border-radius:7px;margin-top:10px}.foot{color:#8f887e;text-align:center;font-size:11px;margin-top:22px}.cloudgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.record-box{margin-top:9px;padding:9px;border:1px solid #586b78;border-radius:7px;background:#171f28}.record-box strong{color:#f6d76c}.record-list{margin:6px 0 0;padding-left:20px;font-size:12px}.record-list li{padding:2px 0}.record-form{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.record-form input{min-width:0;flex:1}.record-meta{font-size:11px;color:var(--muted)}.clouditem{background:#22252a;border:1px solid #4b555d;border-radius:8px;padding:12px}.clouditem h3{margin:0 0 3px;font-size:14px}.clouditem p{margin:4px 0;color:var(--muted);font-size:12px}.cloudbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cloudbar .field{flex:1}.status{font-size:12px;color:var(--muted);margin:8px 0}.hidden{display:none!important}@media(max-width:760px){.cloudgrid{grid-template-columns:1fr}}.cloudgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.clouditem{background:#22252a;border:1px solid #4b555d;border-radius:8px;padding:12px}.clouditem h3{margin:0 0 3px;font-size:14px}.clouditem p{margin:4px 0;color:var(--muted);font-size:12px}.cloudbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cloudbar .field{flex:1}.status{font-size:12px;color:var(--muted);margin:8px 0}.hidden{display:none!important}@media(max-width:760px){.cloudgrid{grid-template-columns:1fr}}
+@media(max-width:760px){header{align-items:flex-start;flex-direction:column}.layout{grid-template-columns:1fr}.levels{grid-template-columns:1fr}}@media(min-width:761px){.level{grid-template-columns:58px 1fr}}
+
+.calclist-entry{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;background:linear-gradient(135deg,#514332,#342b22);border:1px solid #806548;border-radius:10px;padding:10px;margin:9px 0}.calclist-rank{font-size:38px;line-height:1;font-weight:950;text-align:center;color:#f4c542;text-shadow:0 3px #241b0f}.calclist-entry img{width:100%;height:94px;object-fit:cover;border-radius:7px;border:1px solid #8d9da3;background:#17191d}.calclist-entry h3{margin:0 0 4px;font-size:16px}.calclist-meta{font-size:12px;color:var(--muted)}.copy-id{display:inline-block;padding:1px 6px;margin-left:4px;font:inherit;font-weight:900;color:#fff;background:#07538e;border:1px solid #8bdcff;border-radius:4px;cursor:pointer}.copy-id:hover{filter:brightness(1.2)}.list-sort{display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px}.sort-arrow{padding:5px 10px;font-size:18px;line-height:1;background:#625d55}.admin-sort{display:flex;gap:5px;margin-top:7px}.admin-sort button{padding:5px 10px;font-size:17px}.calclist-admin-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.calclist-admin-row .clouditem{margin:0}@media(max-width:760px){.calclist-entry{grid-template-columns:54px 1fr}.calclist-entry img{height:80px}.calclist-rank{font-size:32px}}
+
+/* NumDash custom-level-select visual theme */
+:root{
+  color-scheme:dark;
+  --bg:#061629;--panel:#092746;--panel2:#0d3559;--edge:#8bdcff;
+  --gold:#ffe45e;--silver:#d9e2ed;--cyan:#55f4ff;--green:#a8ff45;
+  --text:#f7fbff;--muted:#b9d2e8;--red:#ff777d;
+}
+*{box-sizing:border-box}
+html{background:#061629;overflow-anchor:none}body{overflow-anchor:none}
+body{
+  min-height:100vh;color:var(--text);
+  background:radial-gradient(ellipse at 50% -12%,#1684d0 0,#07518b 24%,#092d50 52%,#061629 82%);
+  font-family:"Arial Narrow","Roboto Condensed","Segoe UI",Arial,sans-serif;
+  font-size:15px;line-height:1.42;letter-spacing:.025em;
+}
+header{max-width:1160px;padding:24px 22px 18px}
+.brand{gap:13px}
+.logo{
+  width:52px;height:52px;border:3px solid #eafaff;border-radius:10px;
+  background:linear-gradient(180deg,#78faff 0%,#13b7e8 48%,#0871c3 100%);
+  color:#fff;text-shadow:0 2px 0 #07518b;font-size:31px;
+  box-shadow:0 4px 0 #031323, inset 0 2px 0 #fff9;
+}
+.brand h1{font-size:clamp(20px,3vw,29px);font-weight:1000;letter-spacing:.085em;text-shadow:0 2px 0 #05213b}
+.brand small{font-size:11px;font-weight:900;color:#c9f7ff;letter-spacing:.2em}
+main{max-width:1160px;padding:8px 22px 48px}
+button,.button{
+  position:relative;border:2px solid #f4fbff;border-radius:7px;
+  padding:9px 15px;color:#fff;font:900 12px/1.2 "Arial Narrow","Roboto Condensed","Segoe UI",Arial,sans-serif;
+  letter-spacing:.075em;text-transform:uppercase;cursor:pointer;
+  box-shadow:0 4px 0 #031323,inset 0 2px 0 #ffffff75;
+  transition:transform .12s,filter .12s,box-shadow .12s;
+}
+button:hover,.button:hover{transform:translateY(-2px);filter:brightness(1.14)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #031323,inset 0 2px 0 #ffffff55}
+button:focus-visible,.field:focus-visible,.level:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.blue{background:linear-gradient(#75eaff,#087ec5 55%,#07538e)}
+.green{background:linear-gradient(#d2ff79,#72d923 55%,#368c14)}
+.purple{background:linear-gradient(#d4a4ff,#8851df 55%,#5930a4)}
+.gray{background:linear-gradient(#c5d7e7,#687f99 55%,#344b66)}
+.goldbtn{background:linear-gradient(#fff18a,#e8ad20 55%,#a56c08);color:#2c2100}
+.red{background:linear-gradient(#ffaaaa,#e64c59 55%,#9e2436)}
+main>.section,.section{
+  position:relative;overflow:hidden;
+  background:linear-gradient(180deg,rgba(15,63,103,.97),rgba(5,30,55,.97));
+  border:2px solid #d5f5ff;border-radius:10px;
+  padding:17px;box-shadow:0 5px 0 #020e1c, inset 0 2px 0 #ffffff25;
+}
+.section:before{
+  content:"";position:absolute;left:10px;right:10px;top:3px;height:2px;
+  background:linear-gradient(90deg,transparent,#bffaff,transparent);opacity:.75;pointer-events:none;
+}
+.section h2{
+  display:flex;align-items:center;gap:9px;margin:0 0 14px;padding:0 0 9px;
+  color:#f5fdff;font-size:16px;font-weight:1000;letter-spacing:.12em;
+  text-shadow:0 2px 0 #05213b;border-bottom:2px solid #53dfff;
+}
+.section h2:before{content:"";display:block;width:7px;height:17px;border-radius:2px;background:linear-gradient(#d6ff6c,#52d91f);box-shadow:0 0 9px #83ff4a}
+.toolbar{
+  background:linear-gradient(180deg,#0e416d,#082947);border:2px solid #bdefff;
+  border-radius:9px;padding:13px;box-shadow:0 4px 0 #020e1c,inset 0 2px 0 #ffffff25;
+}
+.field{
+  min-height:39px;background:linear-gradient(#03172a,#08233b);border:2px solid #6398b9;
+  border-radius:6px;color:#fff;padding:9px 11px;font:700 14px "Arial Narrow","Roboto Condensed","Segoe UI",Arial,sans-serif;
+  letter-spacing:.025em;box-shadow:inset 0 2px 5px #0008;
+}
+.field::placeholder{color:#8eafc9}
+.field:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #55f4ff35,inset 0 2px 5px #0008;outline:none}
+.levels{gap:11px}
+.level,.calclist-entry{
+  background:linear-gradient(145deg,#124d78,#082b4b 62%,#061d35);
+  border:2px solid #6ec9f2;border-radius:8px;padding:10px;
+  box-shadow:0 3px 0 #020f1e,inset 0 2px 0 #ffffff1c;
+  transition:transform .12s,border-color .12s,filter .12s;
+}
+.level{min-height:90px}
+.level:hover,.calclist-entry:hover{transform:translateY(-2px);border-color:#d8fbff;filter:brightness(1.12)}
+.thumb{border:2px solid #b6edff;border-radius:5px;background:linear-gradient(145deg,#0577b8,#13c5d2 58%,#123d72);box-shadow:inset 0 0 14px #001b35}
+.thumb:before{background:#c6f4ff;box-shadow:0 10px 0 #2384aa}
+.thumb:after{background:#fff06a;box-shadow:0 0 12px #fff06a}
+.level h3,.clouditem h3,.calclist-entry h3{font-weight:1000;letter-spacing:.04em;color:#fff}
+.by,.calclist-meta{color:#b9e3f7}
+.stars{letter-spacing:.04em}
+.silver{color:#e1ebf5;text-shadow:0 1px 0 #536d85,0 0 7px #d8f0ff66}
+.gold{color:#ffe45e;text-shadow:0 1px 0 #8b5b08,0 0 7px #ffe45e66}
+.badge{background:#03182a;border:1px solid #6a9ab9;border-radius:4px;color:#d8f5ff;font-weight:900}
+.empty{
+  color:#c2e5f6;background:linear-gradient(135deg,#092947,#061a30);
+  border:2px dashed #5595bb;border-radius:7px;font-weight:800;letter-spacing:.06em;
+}
+.stat{background:linear-gradient(180deg,#12456e,#082641);border:2px solid #6eb9df;border-radius:7px;box-shadow:0 3px 0 #020e1c}
+.stat strong{color:#f4fdff;text-shadow:0 2px 0 #05213b;font-weight:1000}
+.stat span{color:#b9e8fb;font-weight:800}
+.detail{background:linear-gradient(180deg,#0c3558,#061e36);border:2px solid #69bde6;border-radius:8px;padding:14px}
+.detail h2{border:0;padding:0;color:#fff}
+.detail p{color:#c2e1f1}
+.actions{gap:9px}
+.admin{border-color:#ff9b9b;background:linear-gradient(180deg,#4a253e,#211b38)}
+.admin h2{color:#ffd1d1;border-color:#ff8d9b}
+.admin h2:before{background:linear-gradient(#ffc3a3,#ff526f)}
+.admin label{color:#d8eafa;font-weight:800;letter-spacing:.04em}
+.notice{color:#d2ecfa;background:#031a2e;border:1px solid #4b8eb5;border-radius:6px}
+.foot{color:#a6c9df}
+.clouditem{background:linear-gradient(145deg,#12466e,#082641);border:2px solid #579bc2;border-radius:7px;box-shadow:0 3px 0 #020e1c}
+.clouditem p{color:#c0ddec}
+.status{color:#b9e0f3}
+.calclist-entry{grid-template-columns:64px 1fr}
+.calclist-rank{color:#fff06a;text-shadow:0 3px 0 #17395a,0 0 10px #ffe45e66;font-weight:1000}
+.calclist-entry img{border:2px solid #a9eaff;border-radius:5px}
+.sort-arrow{background:linear-gradient(#7aeaff,#087ec5 55%,#07538e);border-color:#e9fbff}
+.admin-sort button{padding:5px 10px}
+.hidden{display:none!important}
+a{color:#8ceeff}
+input[type=checkbox],input[type=radio]{accent-color:#65eaff}
+hr{border:0;border-top:1px solid #4382a9}
+::selection{background:#55dfff;color:#05213b}
+@media(max-width:760px){
+  header{align-items:flex-start;flex-direction:column;padding-top:18px}
+  header .brand{max-width:100%}
+  main{padding-left:14px;padding-right:14px}
+  .layout{grid-template-columns:1fr}
+  .levels,.cloudgrid{grid-template-columns:1fr}
+  .section{padding:13px}
+  .calclist-entry{grid-template-columns:54px 1fr}
+  .calclist-entry img{height:80px}
+  .calclist-rank{font-size:32px}
+}
+
+
+/* Difficulty sprites use their transparent artwork directly, with full labels. */
+.difficulty-wrap{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:max-content;min-width:0;min-height:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.difficulty-wrap img{display:block;width:54px;height:54px;object-fit:contain;background:transparent;border:0;border-radius:0}
+.difficulty-wrap.is-large img{width:68px;height:68px}
+.difficulty-wrap.is-impossible-large img{width:76px;height:76px}
+.difficulty-wrap.is-grandpa-large img{width:84px;height:84px}
+.difficulty-wrap.is-silver img{filter:grayscale(1)}
+.difficulty-label{display:block;max-width:none;font-size:9px;line-height:1.15;font-weight:1000;letter-spacing:.015em;color:#e9faff;text-align:center;text-shadow:0 1px 2px #00182b;white-space:nowrap;overflow:visible;text-overflow:clip}
+.difficulty-inline{display:inline-flex;vertical-align:middle;margin:3px 6px 3px 0}
+.difficulty-admin-button{margin-top:7px}
+@media(max-width:760px){.difficulty-wrap{width:max-content;min-width:0}.difficulty-wrap img{width:50px;height:50px}.difficulty-wrap.is-large img{width:62px;height:62px}.difficulty-wrap.is-impossible-large img{width:70px;height:70px}.difficulty-wrap.is-grandpa-large img{width:78px;height:78px}}
+
+
+/* Admin-only live server storage meter */
+#adminStorageMeter{position:fixed;left:12px;bottom:12px;z-index:1000;width:min(310px,calc(100vw - 24px));padding:12px;background:linear-gradient(180deg,#0d416c,#061d35);border:2px solid #bdefff;border-radius:9px;box-shadow:0 5px 0 #020e1c,0 0 18px #0009;color:#f7fbff;font-size:12px}
+#adminStorageMeter .storage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-weight:1000;letter-spacing:.08em}
+#adminStorageMeter .storage-head button{padding:5px 8px;font-size:10px}
+#adminStorageMeter .storage-total{font-size:19px;font-weight:1000;line-height:1.2}
+#adminStorageMeter .storage-muted{color:#b9d2e8;font-size:10px}
+#adminStorageMeter .storage-track{height:9px;margin:8px 0 5px;background:#03172a;border:1px solid #6398b9;border-radius:8px;overflow:hidden}
+#adminStorageMeter .storage-fill{height:100%;width:0;background:linear-gradient(90deg,#a8ff45,#55f4ff);transition:width .2s}
+#adminStorageMeter .storage-buckets{margin-top:8px;padding-top:6px;border-top:1px solid #4382a9;display:grid;gap:3px}
+#adminStorageMeter .storage-bucket{display:flex;justify-content:space-between;gap:8px;color:#c9e8f8;font-size:10px}
+@media(max-width:600px){#adminStorageMeter{left:8px;bottom:8px;width:min(280px,calc(100vw - 16px));opacity:.96}}
+
+/* Collapsible headers for every Level Hub section. */
+.section.section-collapsible > h2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.section-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:30px;padding:3px 9px;margin-left:auto;background:linear-gradient(#7aeaff,#087ec5 55%,#07538e);border:2px solid #e9fbff;border-radius:6px;color:#fff;font-size:17px;font-weight:1000;line-height:1;box-shadow:0 2px 0 #020e1c;cursor:pointer}
+.section-toggle:hover{filter:brightness(1.15)}
+.section-toggle:focus-visible{outline:2px solid #fff06a;outline-offset:3px}
+.section.section-collapsed > :not(h2){display:none!important}
+
+/* Ordinary sections participate in one continuous document scrollbar.
+   Only the fixed Calclist side rails retain their own scroll areas below. */
+.section.section-collapsible{max-height:none;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+.section.section-collapsible>h2{position:relative;top:auto;z-index:1;padding-top:7px;background:transparent}
+.calclist-columns>.section{max-height:none}
+.community-level-number{margin:0 0 3px!important;color:#fff06a!important;font-size:11px;font-weight:1000;letter-spacing:.09em}
+.community-search-bar{margin:0 0 12px;align-items:center}
+.community-search-bar .field{flex:1;min-width:180px}
+.community-search-count{font-size:11px;font-weight:900;letter-spacing:.06em;color:#b9e8fb;white-space:nowrap}
+.community-search-hidden{display:none!important}
+
+/* User-selectable menu density. Moderate is the default; Expanded preserves the original sizing. */
+.menu-size-toolbar{max-width:1120px;margin:0 auto 12px;padding:0 22px;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.menu-size-toolbar label{font-size:11px;font-weight:900;letter-spacing:.1em;color:#d5c2a4}
+.menu-size-toolbar select{width:150px;padding:7px 10px;font-size:12px;font-weight:800;letter-spacing:.06em}
+body.menu-size-expanded .section.section-collapsible{max-height:none;padding:16px}
+body.menu-size-moderate .section.section-collapsible{max-height:none;padding:13px}
+body.menu-size-moderate .section.section-collapsible>h2{font-size:15px;margin-bottom:10px}
+body.menu-size-compact .section.section-collapsible{max-height:none;padding:9px}
+body.menu-size-compact .section.section-collapsible>h2{font-size:13px;margin-bottom:7px;letter-spacing:.07em}
+body.menu-size-compact .section-toggle{min-width:29px;min-height:26px;padding:2px 7px;font-size:15px}
+.calclist-columns>.section{max-height:none}
+@media(max-width:600px){.menu-size-toolbar{padding:0 12px}.menu-size-toolbar select{width:140px}}
+
+/* Menu density changes typography, card layout and controls as well as spacing.
+   Keep interactive targets comfortably usable in every mode. */
+body.menu-size-expanded .section.section-collapsible button:not(.section-toggle){min-height:44px;padding:10px 15px;font-size:12px}
+body.menu-size-expanded .section.section-collapsible .clouditem{padding:13px}
+body.menu-size-expanded .section.section-collapsible .clouditem h3{font-size:15px}
+body.menu-size-moderate .section.section-collapsible button:not(.section-toggle){min-height:42px;padding:9px 13px;font-size:12px}
+body.menu-size-moderate .section.section-collapsible .clouditem{padding:11px}
+body.menu-size-moderate .section.section-collapsible .clouditem h3{font-size:14px}
+body.menu-size-compact .section.section-collapsible button:not(.section-toggle){min-height:40px;padding:8px 11px;font-size:11px;letter-spacing:.045em}
+body.menu-size-compact .section.section-collapsible .field{min-height:40px;padding:8px 9px;font-size:13px}
+body.menu-size-compact .section.section-collapsible p,
+body.menu-size-compact .section.section-collapsible .status,
+body.menu-size-compact .section.section-collapsible .notice{font-size:11px;line-height:1.4}
+body.menu-size-compact .section.section-collapsible .clouditem{padding:9px}
+body.menu-size-compact .section.section-collapsible .clouditem h3{font-size:13px}
+body.menu-size-compact .section.section-collapsible .clouditem p{font-size:11px}
+body.menu-size-compact .section.section-collapsible .calclist-entry{grid-template-columns:48px 1fr;gap:9px;padding:8px}
+body.menu-size-compact .section.section-collapsible .calclist-rank{font-size:29px}
+body.menu-size-compact .section.section-collapsible .calclist-entry h3{font-size:14px}
+body.menu-size-compact .section.section-collapsible .calclist-meta{font-size:11px}
+.storage-head-actions{display:flex;align-items:center;gap:6px}
+#adminStorageMeter .storage-head .storage-collapse-toggle{min-width:40px;min-height:40px;padding:7px 10px;font-size:18px}
+#adminStorageMeter.storage-collapsed{width:min(310px,calc(100vw - 24px))}
+#adminStorageMeter.storage-collapsed>:not(.storage-head){display:none!important}
+#adminStorageMeter.storage-collapsed .storage-head{margin-bottom:0}
+@media(max-width:600px){
+  #adminStorageMeter .storage-head .storage-collapse-toggle{min-width:42px;min-height:42px}
+  #adminStorageMeter .storage-head .storage-refresh{min-height:42px}
+}
+
+/* Calclists stay in fixed side rails while the main pages scroll in the center. */
+.calclist-columns{display:contents}
+.calclist-columns>.section{position:fixed;z-index:30;top:112px;bottom:14px;width:clamp(205px,19vw,285px);min-width:0;margin:0!important;overflow-y:auto;overscroll-behavior:contain;padding:13px}
+#calclistPublic{left:12px}
+#impossiblePublic{right:12px}
+.calclist-columns .calclist-entry{grid-template-columns:44px minmax(0,1fr);gap:7px;padding:7px}
+.calclist-columns .calclist-entry img{height:62px}
+.calclist-columns .calclist-rank{font-size:26px}
+main{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225px,21vw,310px)}
+header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225px,21vw,310px)}
+#onlineAccount{overflow:visible}
+#onlineAccount > h2{display:block}
+#accountInbox.inbox-screen{display:none!important;position:fixed;inset:0;z-index:2000;overflow-y:auto;margin:0!important;padding:24px max(18px,calc((100vw - 900px)/2));border-radius:0;background:linear-gradient(180deg,#0e416d,#061629);box-shadow:none}#accountInbox.inbox-screen.is-open{display:block!important}
+#accountInbox.inbox-screen:before{display:none}
+#openAccountInbox{position:fixed;top:14px;left:14px;z-index:100;box-shadow:0 4px 0 #031323,0 0 12px #001a2b}
+#closeAccountInbox{margin-left:auto}
+@media(max-width:1100px){
+  main,header{margin-left:auto;margin-right:auto;max-width:900px}
+  .calclist-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 14px 18px;overflow:visible}
+  .calclist-columns>.section{position:static;width:auto;max-height:none;overflow:visible}
+  .calclist-columns .calclist-entry{grid-template-columns:54px minmax(0,1fr)}
+  .calclist-columns .calclist-entry img{height:80px}
+}
+@media(max-width:760px){
+  .calclist-columns{grid-template-columns:1fr}
+  #openAccountInbox{top:10px;left:10px;padding:7px 9px;font-size:10px}
+  header{padding-top:62px}
+  #accountInbox.inbox-screen.is-open{padding:14px}
+}
+.calclist-level-pick{display:block;width:100%;text-align:left;cursor:pointer;background:linear-gradient(145deg,#12466e,#082641);border:2px solid #579bc2;padding:11px;min-height:72px;text-transform:none;letter-spacing:.025em}.calclist-level-pick h3{margin:0 0 4px}.calclist-level-pick p{margin:0 0 5px}.calclist-level-pick.is-selected{border-color:#ffe45e;box-shadow:0 0 0 2px #ffe45e55,0 3px 0 #020e1c}.calclist-level-pick strong{color:#ffe45e;font-size:11px}
+ .moderation-search{display:block;width:100%;margin:8px 0 12px}\n
+/* Calclist cards: preserve the complete level artwork and use a tighter,
+   consistently compact layout in both public and Impossible lists. */
+.calclist-columns .calclist-entry{
+  grid-template-columns:40px minmax(0,1fr)!important;
+  gap:6px!important;
+  padding:6px!important;
+  margin:6px 0!important;
+  min-width:0;
+}
+.calclist-columns .calclist-entry img{
+  display:block;
+  width:100%;
+  height:auto!important;
+  max-height:104px;
+  object-fit:contain!important;
+  object-position:center;
+  background:transparent;
+}
+.calclist-columns .calclist-entry h3{font-size:13px!important;line-height:1.2;margin:0 0 2px!important}
+.calclist-columns .calclist-meta{font-size:10px!important;line-height:1.25}
+.calclist-columns .calclist-rank{font-size:23px!important}
+@media(max-width:1100px){
+  .calclist-columns .calclist-entry{grid-template-columns:46px minmax(0,1fr)!important;gap:7px!important;padding:7px!important}
+  .calclist-columns .calclist-entry img{max-height:92px}
+}
+@media(max-width:760px){
+  .calclist-columns .calclist-entry{grid-template-columns:46px minmax(0,1fr)!important}
+  .calclist-columns .calclist-entry img{max-height:92px}
+}
+
+
+/* Calclist entry layout follows the reference: information left, full preview right. */
+.calclist-columns .calclist-entry{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;
+  gap:12px!important;
+  align-items:stretch!important;
+  padding:10px!important;
+}
+.calclist-main,.calclist-preview{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.calclist-heading{display:flex;align-items:center;gap:8px;min-height:54px;margin-bottom:4px}
+.calclist-heading .difficulty-wrap{flex:none}
+.calclist-heading .difficulty-wrap img{width:48px;height:48px}
+.calclist-columns .calclist-rank{font-size:34px!important;line-height:1;font-weight:1000}
+.calclist-columns .calclist-entry h3{font-size:clamp(15px,1.35vw,21px)!important;line-height:1.12;margin:3px 0 2px!important;overflow-wrap:anywhere}
+.calclist-by{font-size:clamp(12px,1vw,16px);line-height:1.2}
+.calclist-description{font-size:clamp(11px,.9vw,14px);line-height:1.3;margin:7px 0 9px;overflow-wrap:anywhere}
+.calclist-record-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:clamp(11px,.9vw,14px);line-height:1.25}
+.calclist-verifier{font-weight:600}
+.calclist-completions{display:inline-block;min-width:0}
+.calclist-completions summary{cursor:pointer;font-weight:800;white-space:nowrap}
+.calclist-completions ol{margin:5px 0 0;padding-left:20px;font-size:11px}
+.calclist-completions li{padding:2px 0;overflow-wrap:anywhere}
+.calclist-bottom{margin-top:auto;padding-top:9px;width:100%}
+.calclist-stars{font-size:clamp(13px,1.1vw,17px);line-height:1.2;overflow-wrap:anywhere}
+.calclist-preview{justify-content:flex-start;align-items:stretch}
+.calclist-columns .calclist-preview img{display:block;width:100%;height:auto!important;max-height:184px;object-fit:contain!important;object-position:center;background:transparent;border:0;border-radius:0}
+.calclist-id{margin-top:auto;padding-top:10px;align-self:flex-end;font-size:clamp(13px,1.1vw,18px);font-weight:700;text-align:right;overflow-wrap:anywhere}
+.calclist-id .copy-id{font-size:inherit}
+@media(max-width:1100px){
+  .calclist-columns .calclist-entry{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:10px!important}
+  .calclist-heading .difficulty-wrap img{width:42px;height:42px}
+  .calclist-columns .calclist-rank{font-size:30px!important}
+  .calclist-columns .calclist-preview img{max-height:150px}
+}
+@media(max-width:760px){
+  .calclist-columns .calclist-entry{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;gap:9px!important}
+  .calclist-heading{min-height:44px}
+  .calclist-heading .difficulty-wrap img{width:38px;height:38px}
+  .calclist-columns .calclist-rank{font-size:27px!important}
+  .calclist-columns .calclist-preview img{max-height:130px}
+}
+
+
+.community-level-pagination{display:flex;align-items:center;justify-content:center;gap:13px;padding:15px 8px 3px;flex-wrap:wrap}
+.community-level-pagination.hidden{display:none}
+.community-page-number{font-size:13px;font-weight:900;letter-spacing:.06em;min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+.community-page-arrow{width:34px;height:34px;border:1px solid var(--line,#777);border-radius:50%;background:var(--panel,#20242d);color:inherit;font-size:25px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.community-page-arrow:disabled{opacity:.35;cursor:default}
+.community-page-dots{display:flex;align-items:center;justify-content:center;gap:8px}
+.community-page-dot{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:var(--muted,#858b98);opacity:.55;cursor:pointer}
+.community-page-dot.active{width:11px;height:11px;background:var(--accent,#8b65ff);opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#8b65ff) 22%,transparent)}
+
+
+/* Calclists are dedicated screens, opened from the header beside INBOX. */
+/* Override the former fixed side-rail rules at every breakpoint. */
+#calclistPublic.calclist-screen,#impossiblePublic.calclist-screen{
+  position:fixed!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;left:0!important;
+  width:100%!important;height:100dvh!important;max-height:none!important;min-width:0!important;
+}
+.hub-screen-nav{position:fixed;top:14px;left:14px;z-index:100}
+#openAccountInbox{position:static;top:auto;left:auto}
+@media(max-width:760px){.hub-screen-nav{top:10px;left:10px}}
+
+.hub-screen-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.hub-screen-nav button{box-shadow:0 4px 0 #031323,0 0 12px #001a2b}
+.calclist-columns{display:contents!important}
+.calclist-screen{display:none!important;position:fixed!important;inset:0!important;z-index:1990!important;width:100%!important;height:100dvh!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;margin:0!important;padding:24px max(18px,calc((100vw - 1100px)/2))!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,#0e416d,#061629)!important;box-shadow:none!important}
+.calclist-screen.is-open{display:block!important}
+.calclist-screen:before{display:none!important}
+.calclist-screen .screen-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.calclist-screen .screen-heading h2{margin:0!important;position:static!important}
+.calclist-screen .list-sort{margin-bottom:12px}
+@media(max-width:760px){
+  .hub-screen-nav{gap:5px;flex-wrap:wrap}
+  .hub-screen-nav button{padding:7px 9px;font-size:10px;min-height:36px}
+  .calclist-screen{padding:14px!important}
+}
+
+
+.calclist-screen .screen-heading{flex-wrap:wrap}
+.calclist-screen .screen-heading .actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.calclist-screen [data-download-calclist-top10]{white-space:normal;max-width:240px}
+@media(max-width:760px){.calclist-screen .screen-heading .actions{width:100%;justify-content:flex-start}.calclist-screen [data-download-calclist-top10]{max-width:100%}}
+
+
+#batchUploadScreen{display:none!important;position:fixed!important;inset:0!important;z-index:2001!important;width:100%!important;height:100dvh!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;margin:0!important;padding:20px max(16px,calc((100vw - 1100px)/2))!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,#0e416d,#061629)!important;box-shadow:none!important}#batchUploadScreen.is-open{display:block!important}#batchUploadScreen:before{display:none!important}#batchUploadScreen .screen-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:2;padding:8px 0;background:#0b3558}#batchUploadScreen .screen-heading h2{margin:0!important}#batchUploadScreen .clouditem{margin:12px 0}#batchCalclistManager{margin-top:10px}.batch-slot-grid,.batch-rows,.batch-library-list,.batch-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}.batch-row{padding:10px;background:#082947;border:1px solid #579bc2;border-radius:7px;min-width:0}.batch-row label{display:block;font-size:11px;font-weight:900;color:#c2e5f6;margin:6px 0 3px}.batch-row input,.batch-row textarea,.batch-row select{width:100%;min-width:0}.batch-row .field{font-size:12px}.batch-file-name{overflow-wrap:anywhere;color:#fff06a;font-size:11px;font-weight:900}.batch-check{display:flex;align-items:center;gap:8px;margin:5px 0}.batch-check input{width:auto}.batch-results .clouditem{margin:0}@media(max-width:760px){.batch-slot-grid,.batch-rows,.batch-library-list,.batch-results{grid-template-columns:1fr}}
+
+/* Community level cards use the same compact treatment as Calclist entries,
+   without a rank/place column. */
+#levels{gap:7px}
+#levels>.level{
+  grid-template-columns:48px minmax(0,1fr);
+  gap:7px;
+  min-height:0;
+  padding:7px;
+  margin:0;
+  align-items:center;
+  border-radius:7px;
+}
+#levels>.level>.difficulty-wrap{width:44px;gap:2px}
+#levels>.level>.difficulty-wrap img{width:42px;height:42px}
+#levels>.level>.difficulty-wrap .difficulty-label{font-size:8px}
+#levels>.level>.thumb{width:42px;height:42px}
+#levels>.level h3{font-size:13px;line-height:1.2;margin:0 0 2px}
+#levels>.level .by{font-size:10px;line-height:1.2}
+#levels>.level .level-description{font-size:10px;line-height:1.25;margin-top:3px;-webkit-line-clamp:2}
+#levels>.level .stars{font-size:11px;line-height:1.2;margin-top:4px}
+#levels>.level .badge{font-size:8px;padding:1px 5px}
+@media(max-width:760px){
+  #levels{gap:7px}
+  #levels>.level{grid-template-columns:46px minmax(0,1fr);gap:7px;padding:7px}
+  #levels>.level>.difficulty-wrap{width:42px}
+  #levels>.level>.difficulty-wrap img,#levels>.level>.thumb{width:40px;height:40px}
+}
+
+
+/* Published levels: compact Calclist-inspired cards, deliberately without rank. */
+#cloudLevels{gap:8px}
+#cloudLevels>.community-level-card{
+  display:grid!important;
+  grid-template-columns:48px minmax(0,1fr)!important;
+  align-items:start!important;
+  gap:8px!important;
+  min-width:0;
+  margin:0!important;
+  padding:8px!important;
+  border:2px solid #6ec9f2!important;
+  border-radius:8px!important;
+  background:linear-gradient(145deg,#124d78,#082b4b 62%,#061d35)!important;
+  box-shadow:0 3px 0 #020f1e,inset 0 2px 0 #ffffff1c!important;
+}
+#cloudLevels .community-card-difficulty{grid-column:1;grid-row:1;min-width:0}
+#cloudLevels .community-card-difficulty .difficulty-wrap{width:46px;gap:2px}
+#cloudLevels .community-card-difficulty .difficulty-wrap img{width:44px;height:44px}
+#cloudLevels .community-card-difficulty .difficulty-label{font-size:8px}
+#cloudLevels .community-card-info{grid-column:2;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#cloudLevels .community-card-info h3{font-size:14px!important;line-height:1.15;margin:0!important;overflow-wrap:anywhere}
+#cloudLevels .community-level-number{font-size:9px!important;line-height:1.1;margin:0!important}
+#cloudLevels .community-card-info>p{font-size:10px;line-height:1.2;margin:0!important}
+#cloudLevels .community-card-info .community-card-description{font-size:10px;line-height:1.25;color:#c2e1f1}
+#cloudLevels .community-card-info .record-box{margin-top:4px;padding:6px;font-size:10px}
+#cloudLevels .community-card-info .record-list{font-size:10px;margin-top:3px}
+#cloudLevels .community-card-info .record-form{gap:5px;margin-top:5px}
+#cloudLevels .community-card-info .record-form .field{min-height:32px;padding:6px 8px;font-size:11px}
+#cloudLevels .community-card-info .actions{gap:5px;margin-top:5px}
+#cloudLevels .community-card-info .actions button{min-height:30px;padding:6px 9px;font-size:9px}
+@media(max-width:760px){
+  #cloudLevels{grid-template-columns:1fr!important;gap:7px}
+  #cloudLevels>.community-level-card{grid-template-columns:44px minmax(0,1fr)!important;gap:7px!important;padding:7px!important}
+  #cloudLevels .community-card-difficulty .difficulty-wrap{width:42px}
+  #cloudLevels .community-card-difficulty .difficulty-wrap img{width:40px;height:40px}
+}
+
+
+/* Denser published-level cards: show more levels without making controls unusable. */
+#cloudLevels{gap:6px!important}
+#cloudLevels>.community-level-card{
+  grid-template-columns:40px minmax(0,1fr)!important;
+  gap:6px!important;
+  padding:6px!important;
+  border-width:1px!important;
+}
+#cloudLevels .community-card-difficulty .difficulty-wrap{width:38px!important;gap:1px!important}
+#cloudLevels .community-card-difficulty .difficulty-wrap img{width:36px!important;height:36px!important}
+#cloudLevels .community-card-difficulty .difficulty-label{font-size:7px!important;line-height:1.05}
+#cloudLevels .community-card-info{gap:2px!important}
+#cloudLevels .community-card-info h3{font-size:12px!important;line-height:1.1!important}
+#cloudLevels .community-level-number{font-size:8px!important;line-height:1!important}
+#cloudLevels .community-card-info>p{font-size:9px!important;line-height:1.12!important}
+#cloudLevels .community-card-info .community-card-description{
+  font-size:9px!important;line-height:1.15!important;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+}
+#cloudLevels .community-card-info .record-box{margin-top:2px!important;padding:3px 5px!important;font-size:9px!important;line-height:1.1}
+#cloudLevels .community-card-info .record-list{font-size:9px!important;line-height:1.1;margin:2px 0 0!important}
+#cloudLevels .community-card-info .record-list li{padding:1px 0!important}
+#cloudLevels .community-card-info .record-meta{font-size:9px!important;line-height:1.1}
+#cloudLevels .community-card-info .record-form{gap:4px!important;margin-top:3px!important}
+#cloudLevels .community-card-info .record-form .field{min-height:27px!important;padding:4px 6px!important;font-size:9px!important}
+#cloudLevels .community-card-info .actions{gap:4px!important;margin-top:3px!important}
+#cloudLevels .community-card-info .actions button{
+  min-height:26px!important;padding:4px 7px!important;font-size:8px!important;
+  border-width:1px!important;letter-spacing:.04em!important;
+}
+@media(max-width:760px){
+  #cloudLevels{grid-template-columns:1fr!important;gap:6px!important}
+  #cloudLevels>.community-level-card{grid-template-columns:38px minmax(0,1fr)!important;padding:6px!important}
+  #cloudLevels .community-card-difficulty .difficulty-wrap img{width:35px!important;height:35px!important}
+}
+
+
+.calculator-connect-stack{display:inline-flex;flex-direction:column;gap:4px;align-items:stretch;vertical-align:middle;min-width:150px}.calculator-connect-stack button{width:100%;margin:0;white-space:nowrap}.calculator-connect-stack button.purple{background:linear-gradient(180deg,#bd8cff,#7139bd);border-color:#e6d2ff;color:#fff}
+</style>
+
+<style id="runPortStyles">
+#runPortScreen[hidden]{display:none!important}
+#runPortScreen{position:fixed;z-index:1000;inset:0;overflow:auto;background:radial-gradient(ellipse at 50% -20%,#39424a 0,#17191d 58%);padding:18px;color:var(--text)}
+.runport-shell{max-width:1240px;margin:0 auto}
+.runport-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #51545a;padding:4px 0 14px;margin-bottom:16px}
+.runport-top h2{margin:0;font-size:22px;letter-spacing:.1em;color:#f2d7a7}
+.runport-top .runport-save-status{margin-left:auto;color:#b9afa1;font-size:12px}
+.runport-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.7fr);gap:16px}
+.runport-panel{background:linear-gradient(#302b24,#24211d);border:2px solid var(--edge);border-radius:12px;padding:14px;box-shadow:0 5px 0 #100f0e;min-width:0}
+.runport-panel h3{margin:0 0 12px;font-size:14px;letter-spacing:.1em;color:#f2d7a7}
+  .runport-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .runport-stage-heading h3{margin:0 0 12px}
+  .runport-stage iframe:fullscreen{width:100vw;height:100vh;min-height:100vh;max-width:none;border:0;border-radius:0;background:#000}
+.runport-search{display:flex;gap:7px;margin-bottom:10px}
+.runport-search input{flex:1;width:100%;min-width:0}
+.runport-level-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.runport-level-row{display:flex;align-items:center;gap:7px;text-align:left;width:100%;min-width:0;min-height:76px;background:linear-gradient(135deg,#c2763e,#8f4e2c);border:1px solid #e0a16b;border-bottom:3px solid #63351f;border-radius:5px;padding:8px;color:#fff;box-shadow:inset 0 1px 0 #f2bd8b}
+.runport-level-row:nth-child(even){background:linear-gradient(135deg,#a45b34,#754027)}
+.runport-slot-main{display:block;flex:1;min-width:0}
+.runport-level-row strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#fff}
+.runport-level-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4d7bd;font-size:9px}
+.runport-level-row .runport-slot-stats{margin-top:5px;color:#fff0d8;font-size:9px}
+.runport-slot-play{flex:none;background:linear-gradient(#5fd34c,#238c31);border:1px solid #a5f08c;border-bottom:2px solid #145b24;border-radius:4px;padding:7px 5px;font-size:9px;font-weight:900;color:#fff}
+.runport-pages,.runport-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.runport-pages span{color:#c9bda9;font-size:12px}
+.runport-stage{min-height:360px;display:grid;place-items:center;text-align:center;border:2px solid #53616c;border-radius:10px;background:linear-gradient(145deg,#122b3e,#1b4658 55%,#17232d);padding:24px}
+.runport-stage-inner{max-width:520px}
+.runport-stage h3{font-size:20px;color:#fff;margin:0 0 12px}
+.runport-stage p{color:#d0dbe0}
+.runport-stage .runport-not-ready{font-size:11px;color:#f2d7a7;letter-spacing:.05em}
+.runport-stage iframe{display:block;width:100%;height:min(68vh,680px);min-height:420px;border:0;border-radius:8px;background:#000}
+.runport-stage.runport-stage-fullscreen{position:fixed;inset:0;z-index:1100;width:100vw;height:100vh;height:100dvh;min-height:0;margin:0;padding:0;border:0;border-radius:0;display:block;background:#000}
+.runport-stage.runport-stage-fullscreen iframe{width:100%;height:100%;min-height:0;border:0;border-radius:0}
+.runport-fullscreen-exit{position:absolute;z-index:1200;top:12px;right:12px;padding:10px 14px;background:#ef3b91;color:#fff;border:2px solid #fff;border-radius:8px;font-weight:900;cursor:pointer}
+.runport-fullscreen-exit[hidden]{display:none}
+.runport-stage:fullscreen{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:0;margin:0;padding:0;border:0;border-radius:0;display:block;background:#000}
+.runport-stage:fullscreen iframe{width:100%;height:100%;min-height:0;border:0;border-radius:0}
+.runport-stage:fullscreen .runport-fullscreen-exit{display:block}
+
+.runport-top10-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.runport-top10-entry{display:flex;align-items:center;gap:8px;background:#35312b;border:1px solid #6a5946;border-radius:8px;padding:8px;min-width:0}
+.runport-top10-entry .rank{font-weight:900;color:#f2d7a7;min-width:20px}
+.runport-top10-entry .entry-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.runport-top10-entry button{padding:6px 8px;font-size:9px}
+.runport-top10-entry .view-edit{background:#e4bd36;color:#17130c}
+.runport-top10-entry .play{background:#ef3b91;color:#fff}
+
+.runport-top10-entry.impossible{border-color:#252525;background:#191919}
+.runport-top10-entry.impossible .view-edit{background:#050505;color:#fff}
+.runport-top10-entry.impossible .play{background:#c92f35;color:#fff}
+.runport-tab-active{outline:2px solid #f2d7a7;outline-offset:1px}
+.runport-empty{padding:18px;text-align:center;color:#b9afa1;background:#1c1d20;border-radius:8px}
+@media(max-width:850px){.runport-grid{grid-template-columns:1fr}.runport-stage{min-height:260px}}
+@media(max-width:560px){#runPortScreen{padding:10px}.runport-top h2{font-size:18px}.runport-top .runport-save-status{width:100%;margin-left:0}.runport-level-list{grid-template-columns:1fr}.runport-top10-list{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="hub-screen-nav"><button class="purple hidden" id="openBatchUpload" type="button">BATCH UPLOAD</button><button class="purple" id="openAccountInbox" type="button">INBOX</button><button class="purple" id="openCalclistScreen" type="button">THE CALCLIST</button><button class="purple" id="openImpossibleScreen" type="button">IMPOSSIBLE CALCLIST</button><button class="green" id="openRunPort" type="button">RUN PORT</button></div><div class="brand"><div class="logo">N</div><div><h1>NUMDASH LEVEL HUB</h1><small>BUILD · PLAY · SHARE</small></div></div><button class="blue" id="importBtn">IMPORT LEVEL</button>
+</header>
+<section id="runPortScreen" hidden aria-label="Run Port">
+  <div class="runport-shell">
+    <div class="runport-top">
+      <button class="gray" id="closeRunPort" type="button">BACK TO LEVEL HUB</button>
+      <h2>RUN PORT</h2>
+      <span class="runport-save-status" id="runPortSaveStatus">Checking account save…</span>
+      <button class="blue" id="runPortFullscreen" type="button">FULLSCREEN</button>
+    </div>
+    <div class="runport-grid">
+      <aside class="runport-panel">
+        <h3>LEVEL SELECT</h3>
+        <div class="runport-tabs">
+          <button class="blue runport-tab-active" id="runPortBuiltInTab" type="button">BUILT-IN</button>
+          <button class="blue" id="runPortPublishedTab" type="button">PUBLISHED</button>
+        </div>
+        <div id="runPortBuiltInPanel">
+          <p class="runport-help">Play the built-in NumDash levels in the native game selector.</p>
+        </div>
+        <div id="runPortPublishedPanel" hidden>
+          <div class="runport-search">
+            <input class="field" id="runPortSearch" type="search" placeholder="Search by level name, ID, or number" aria-label="Search published levels">
+            <button class="blue" id="runPortSearchButton" type="button">SEARCH</button>
+          </div>
+          <div class="runport-level-list" id="runPortPublishedLevels"><div class="runport-empty">Choose PUBLISHED to load community levels.</div></div>
+          <div class="runport-pages">
+            <button class="gray" id="runPortPrev" type="button" disabled>PREVIOUS</button>
+            <span id="runPortPageLabel">PAGE 1 / 1</span>
+            <button class="gray" id="runPortNext" type="button" disabled>NEXT</button>
+          </div>
+        </div>
+      </aside>
+      <section class="runport-panel">
+        <div class="runport-stage-heading">
+          <h3>NUMDASH</h3>
+        </div>
+        <div class="runport-stage" id="runPortGameStage">
+          <div class="runport-stage-inner">
+            <h3>RUN PORT</h3>
+            <p>The browser version runs NumDash with its built-in levels and Igneous features.</p>
+            <p class="runport-not-ready">Choose a level or start the built-in levels.</p>
+            <button class="green" id="runPortLaunchGame" type="button">PLAY BUILT-IN LEVELS</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+    </div>
+  </div>
+</section>
+<main>
+<div class="menu-size-toolbar"><label for="menuSizeSelect">MENU SIZE</label><select class="field" id="menuSizeSelect" aria-label="Menu size"><option value="expanded">EXPANDED</option><option value="moderate">MODERATE</option><option value="compact" selected>COMPACT</option></select></div>
+<section class="section" id="onlineAccount" style="margin-bottom:16px"><h2>ONLINE ACCOUNT</h2><div class="cloudbar"><div class="cloudbar" id="authOptions"><input id="authEmail" class="field" type="email" placeholder="Email address"><input id="authPassword" class="field" type="password" placeholder="Password"><button class="blue" id="signIn">SIGN IN</button><button class="green" id="signUp">CREATE ACCOUNT</button><button class="gray" id="googleSignIn">SIGN IN WITH GOOGLE</button></div><button class="gray hidden" id="signOut">SIGN OUT</button></div><p class="status" id="accountStatus">Connecting to the online service…</p><div class="cloudbar"><button class="purple" id="submitCloud" disabled>SUBMIT SELECTED LEVEL</button><button class="gray" id="refreshCloud" disabled>REFRESH COMMUNITY</button></div><div class="clouditem hidden" id="publishForm" style="margin-top:12px"><h3>REVIEW PUBLISH DETAILS</h3><p>These names are shown publicly on the community level page. Your signed-in account remains the private uploader/owner.</p><label for="publishName">LEVEL NAME</label><input class="field" id="publishName" maxlength="80" style="width:100%" placeholder="Level name"><label for="publishCreator">DISPLAYED CREATOR NAME</label><input class="field" id="publishCreator" maxlength="32" style="width:100%" placeholder="Creator name"><label for="publishDescription">LEVEL DESCRIPTION</label><textarea class="field" id="publishDescription" rows="4" style="width:100%;resize:vertical" placeholder="Describe your level for players browsing the community."></textarea><div class="actions"><button class="green" id="confirmPublish">SUBMIT FOR MODERATION</button><button class="gray" id="cancelPublish">CANCEL</button></div><p class="status" id="publishStatus"></p></div></section>
+
+<section class="section hidden inbox-screen" id="accountInbox" role="dialog" aria-modal="true" aria-labelledby="inboxHeading"><div class="cloudbar" style="justify-content:space-between;align-items:center"><h2 id="inboxHeading" style="margin:0">ACCOUNT INBOX <span id="notificationUnread" class="silver"></span></h2><div class="cloudbar"><button class="gray" id="markAllNotificationsRead">MARK ALL READ</button><button class="red" id="closeAccountInbox" type="button">CLOSE</button></div></div><p class="status">Account mail from the Level Hub. Notifications stay here until you mark them as read.</p><div class="clouditem" style="margin-bottom:12px"><h3>USERNAME NOTIFICATION FILTERS</h3><p>Mute username-based notifications for this account only. This does not affect other accounts using the same username, and it never changes level ownership or permissions.</p><div class="cloudbar"><input class="field" id="muteUsernameInput" maxlength="32" placeholder="Username to mute"><button class="gray" id="muteUsernameAdd">MUTE USERNAME</button></div><div id="mutedUsernameRows" class="cloudgrid" style="margin-top:8px"><div class="empty">LOADING FILTERS…</div></div></div><div id="notificationRows" class="cloudgrid"><div class="empty">LOADING INBOX…</div></div></section>
+
+<section class="section" id="communityLevelsHeading" style="margin-bottom:16px"><h2>PUBLISHED COMMUNITY LEVELS</h2><div class="cloudbar community-search-bar"><input class="field" id="communityLevelSearch" type="search" autocomplete="off" placeholder="SEARCH BY LEVEL ID OR NAME" aria-label="Search published levels by level ID or name"><span class="community-search-count" id="communitySearchCount" aria-live="polite">LOADING LEVELS…</span></div><div id="cloudLevels" class="cloudgrid"><div class="empty">Configure Supabase to browse shared levels.</div></div><nav id="communityLevelPagination" class="community-level-pagination hidden" aria-label="Published community level pages"></nav></section>
+
+<section class="section" id="calculatorTransfer" style="margin-bottom:16px"><h2>NUMWORKS USB TRANSFER</h2><p>Connect your NumWorks calculator to move a custom level between a game slot and this browser library. The GD → NUMDASH button imports a Geometry Dash .gdlvl file into the browser library; NUMDASH → GD exports the selected calculator slot as a .gdlvl file. To submit a World Record or completion, sign in, select the slot containing the exact published level, enter your preferred username on that level card, and choose SUBMIT CALCULATOR RESULT. To submit a new version of one of your own published levels, open MY SERVER SUBMISSIONS and choose Update Level File on that level after connecting your calculator and selecting the revised level's slot.</p><p class="notice">Only the calculator’s saved Normal Mode best percentage is submitted; Practice Mode progress is not used. Player submissions await administrator approval. Administrator submissions are approved immediately.</p><div class="cloudbar"><div class="calculator-connect-stack"><button class="blue" id="usbConnect">CONNECT CALCULATOR</button><button class="purple" id="usbUsePort" type="button">USE PORT</button></div><select class="field" id="usbSlot" aria-label="Calculator custom level slot"></select><button class="green" id="usbUpload" disabled>UPLOAD FROM CALCULATOR</button><button class="purple" id="usbDownload" disabled>DOWNLOAD TO CALCULATOR</button><button class="blue" id="usbImportGD" type="button">GD → NUMDASH</button><button class="goldbtn" id="usbExportGD" type="button" disabled>NUMDASH → GD</button><input class="hidden" id="gdLevelFile" type="file" accept=".gdlvl"><button class="gray" id="usbDisconnect" disabled>DISCONNECT</button></div><p class="status" id="usbStatus">Not connected. Use Chrome or Edge on a computer, with NumDash open on the calculator.</p><p class="notice">USB transfer replaces the selected slot's level and updates only that slot's official rating from published community data. Other slots, progress totals, and earned-star claims are preserved.</p></section>
+
+<section class="section admin hidden" id="moderationPanel" style="margin-bottom:16px"><h2>COMMUNITY MODERATION</h2><p>Administrator queue.</p><input class="field moderation-search" id="pendingLevelsSearch" type="search" placeholder="Search pending level approvals…" aria-label="Search pending level approvals"><div id="pendingLevels" class="cloudgrid"></div><nav id="pendingLevelsPagination" class="community-level-pagination hidden" aria-label="Pending level approval pages"></nav><h3>PENDING LEVEL UPDATES</h3><input class="field moderation-search" id="pendingUpdatesSearch" type="search" placeholder="Search pending level updates…" aria-label="Search pending level updates"><div id="pendingUpdates" class="cloudgrid"></div><nav id="pendingUpdatesPagination" class="community-level-pagination hidden" aria-label="Pending level update pages"></nav><h3>PENDING WORLD RECORDS &amp; COMPLETIONS</h3><input class="field moderation-search" id="pendingRecordsSearch" type="search" placeholder="Search pending records by level or username…" aria-label="Search pending records and completions"><div id="pendingRecords" class="cloudgrid"></div><nav id="pendingRecordsPagination" class="community-level-pagination hidden" aria-label="Pending record pages"></nav><h3>ALL SERVER LEVELS</h3><input class="field moderation-search" id="adminDeleteLevelsSearch" type="search" placeholder="Search all server levels…" aria-label="Search all server levels"><div id="adminDeleteLevels" class="cloudgrid"></div><nav id="adminDeleteLevelsPagination" class="community-level-pagination hidden" aria-label="Server level pages"></nav></section>
+
+<div class="admin-pages"><section class="section admin hidden" id="calclistAdmin" style="margin-bottom:16px"><h2>CALCLIST ADMINISTRATION</h2><p>Add published levels to either list, choose their thumbnail, and adjust their official position. The up/down arrows change the saved order.</p><h3>SELECT A PUBLISHED LEVEL</h3><p class="status">Click a published level below to select it for Calclist management.</p><input class="field" id="calclistSearch" type="search" placeholder="Search published levels…" aria-label="Search published levels"><div id="calclistLevelChoices" class="cloudgrid"><div class="empty">LOADING PUBLISHED LEVELS…</div></div><nav id="calclistLevelChoicesPagination" class="community-level-pagination hidden" aria-label="Published level selection pages"></nav><div class="cloudbar"><select class="field" id="calclistType" aria-label="List"><option value="calclist">THE CALCLIST</option><option value="impossible">THE IMPOSSIBLE CALCLIST</option></select><input class="field" id="calclistThumb" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><button class="green" id="calclistAdd" disabled>ADD SELECTED LEVEL TO LIST</button></div><p class="status" id="calclistSelectionStatus">No level selected. Choose a published level above.</p><p class="status">Each entry requires an admin-selected thumbnail. Choose an image file before adding it. Enter the Geometry Dash list ID and each level ID here; saved IDs will appear publicly with copy buttons.</p><div id="calclistAdminEntries" class="cloudgrid"></div></section>
+<section class="section admin hidden" id="ratingDesk"><h2>RATING DESK</h2><p>Click any published community level, or a linked level in your browser library, to manage its rating and completions.</p><div id="ratingLevels" class="cloudgrid"><div class="empty">SELECT A PUBLISHED LEVEL TO MANAGE ITS RATING.</div></div><h3>WORLD RECORD &amp; COMPLETION ADMINISTRATION</h3><p>Add a named record directly, choose its completion position (1 = Verifier), or remove an existing record.</p><div id="adminRecordLevels" class="cloudgrid"></div><nav id="adminRecordLevelsPagination" class="community-level-pagination hidden" aria-label="Approved record pages"></nav><div class="notice">Official ratings are stored on the server and are included when a published level is added to the browser library.</div></section></div>
+
+<div class="layout">
+<section class="section"><h2>MY BROWSER LIBRARY</h2><div class="levels" id="levels"></div></section>
+<aside class="panel">
+<section class="section"><h2>STAR VALUES IN LIBRARY</h2><div class="statrow"><div class="stat"><strong class="gold" id="goldTotal">0</strong><span>RATED STAR VALUE</span></div><div class="stat"><strong class="silver" id="silverTotal">0</strong><span>REQUESTED STAR VALUE</span></div></div><p class="notice">Gold stars are official ratings. Requested stars remain silver until the level is officially rated.</p></section>
+<section class="section detail" id="detail"><h2>SELECT A LEVEL</h2><p>Choose a level to view its details and download its .ndl file.</p></section>
+
+</aside></div>
+
+<section class="section hidden" id="mySubmissions" style="margin-bottom:16px"><h2>MY SERVER SUBMISSIONS</h2><div id="mySubmissionRows" class="cloudgrid"></div></section>
+
+<section class="section hidden" id="myRecordSubmissions" style="margin-bottom:16px"><h2>MY WR / COMPLETION SUBMISSIONS</h2><div id="myRecordRows" class="cloudgrid"></div></section>
+
+<section class="section hidden" id="myCompletionHistory" style="margin-bottom:16px"><h2>MY VERIFIED LEVELS &amp; VICTORIES</h2><p class="status">These lists include completions submitted by this account and completions using usernames this account has used. Choose an identity to filter the lists.</p><div class="cloudbar" style="margin-bottom:12px"><label for="completionIdentity" style="font-weight:900">SHOW:</label><select class="field" id="completionIdentity"><option value="all">SHOW ALL</option><option value="account">THIS ACCOUNT</option></select></div><div class="cloudgrid"><article class="clouditem"><h3>LEVELS I'VE VERIFIED</h3><div id="myVerifiedLevels"></div></article><article class="clouditem"><h3>LEVELS I'M A VICTOR OF</h3><div id="myVictories"></div></article></div></section>
+
+
+
+<section class="section admin hidden" id="batchUploadScreen" role="dialog" aria-modal="true" aria-labelledby="batchUploadHeading" style="margin-bottom:16px"><div class="cloudbar screen-heading"><h2 id="batchUploadHeading">BATCH UPLOAD</h2><button class="red" id="closeBatchUpload" type="button">CLOSE</button></div><p class="notice">Moderator workspace. Multi-select is available here only; the regular USB controls remain single-item. Each operation is capped at 16 calculator slots.</p><div class="clouditem"><h3>CALCULATOR BATCH TRANSFER</h3><div class="cloudbar"><div class="calculator-connect-stack"><button class="blue" id="batchConnect">CONNECT CALCULATOR</button><button class="purple" type="button" data-use-port>USE PORT</button></div><button class="gray" id="batchDisconnect" disabled>DISCONNECT</button></div><p class="status" id="batchUsbStatus">Connect a NumWorks calculator to enable batch transfers.</p><h3>UPLOAD MULTIPLE CALCULATOR SLOTS TO BROWSER LIBRARY</h3><div class="batch-slot-grid" id="batchReadSlots"></div><button class="green" id="batchReadButton" disabled>UPLOAD SELECTED SLOTS</button><button class="goldbtn" id="batchExportGD" disabled>EXPORT SELECTED SLOTS AS .GDLVL</button><h3>DOWNLOAD MULTIPLE LIBRARY LEVELS TO CALCULATOR</h3><div class="batch-library-list" id="batchLibraryLevels"></div><p class="status">Choose one destination slot for each selected library level. Existing slots are overwritten only after a confirmation.</p><button class="purple" id="batchWriteButton" disabled>DOWNLOAD SELECTED LEVELS</button></div><div class="clouditem"><h3>MULTI-FILE GEOMETRY DASH IMPORT</h3><p>Select up to 16 .gdlvl files. Each converted level is added to My Browser Library, and its original filename is shown in the results.</p><input class="field" id="batchGDFiles" type="file" accept=".gdlvl" multiple><button class="blue" id="batchGDImport">CONVERT + INSTALL SELECTED GD FILES</button><div id="batchGDResults" class="batch-results"></div></div><div class="clouditem"><h3>MULTI-SELECT PUBLISH</h3><p>Choose levels from My Browser Library and publish them in one batch. Each row has its own name, uploader display name, requested rating, and description.</p><div id="batchPublishRows" class="batch-rows"></div><button class="green" id="batchPublishButton">PUBLISH SELECTED LEVELS</button><p class="status" id="batchPublishStatus"></p></div><div class="clouditem"><h3>CALCLIST HELPER</h3><p>Load multiple .ndl or .gdlvl files associated with either Calclist. Set each level’s destination, list type, rating, description, uploader display name, and published level name. The source filename remains visible for every row.</p><input class="field" id="calclistHelperFiles" type="file" accept=".ndl,.gdlvl" multiple><button class="blue" id="calclistHelperLoad">LOAD FILES INTO HELPER</button><div id="calclistHelperRows" class="batch-rows"></div><button class="green" id="calclistHelperPublish">PUBLISH HELPER LEVELS</button><p class="status" id="calclistHelperStatus"></p></div><div class="clouditem"><h3>BATCH CALCLIST / IMPOSSIBLE CALCLIST MANAGER</h3><p>Review the current entries for either list, change multiple positions together, or remove multiple entries. Removing an entry does not delete its published level.</p><div class="cloudbar"><select class="field" id="batchManagerType"><option value="calclist">THE CALCLIST</option><option value="impossible">THE IMPOSSIBLE CALCLIST</option></select><button class="gray" id="batchManagerRefresh" type="button">REFRESH LIST</button></div><div id="batchCalclistManager" class="batch-rows"><div class="empty">OPEN THE BATCH SCREEN TO LOAD LIST ENTRIES.</div></div><nav id="batchCalclistManagerPagination" class="community-level-pagination hidden" aria-label="Batch Calclist manager pages"></nav><div class="cloudbar"><button class="green" id="batchManagerSave" type="button">SAVE ORDER / REMOVE SELECTED</button></div><p class="status" id="batchManagerStatus"></p></div></section>
+<div class="calclist-columns"><section class="section calclist-screen" role="dialog" aria-modal="true" aria-labelledby="calclistScreenHeading" style="margin-bottom:16px" id="calclistPublic"><div class="cloudbar screen-heading"><h2 id="calclistScreenHeading">THE CALCLIST</h2><div class="actions"><button class="blue" type="button" data-usb-connect>CONNECT CALCULATOR</button><button class="purple" type="button" data-use-port>USE PORT</button><button class="gray" type="button" data-usb-disconnect disabled>DISCONNECT</button><button class="purple" type="button" data-download-calclist-top10="calclist" disabled>DOWNLOAD TOP 10 TO NUMDASH</button><button class="red" type="button" data-close-hub-screen>CLOSE</button></div><p class="status calclist-usb-status" data-usb-status>Not connected. Connect your NumWorks calculator to download the Top 10.</p></div><div class="calclist-meta" id="calclistListIdDisplay">GD LIST ID: NOT SET</div><div class="list-sort"><button class="sort-arrow" id="calclistSort" aria-label="Toggle Calclist sort order">↓ HIGHEST TO LOWEST</button></div><div id="calclistEntries"><div class="empty">LOADING THE CALCLIST…</div></div></section><section class="section calclist-screen" role="dialog" aria-modal="true" aria-labelledby="impossibleScreenHeading" style="margin-bottom:16px" id="impossiblePublic"><div class="cloudbar screen-heading"><h2 id="impossibleScreenHeading">THE IMPOSSIBLE CALCLIST</h2><div class="actions"><button class="blue" type="button" data-usb-connect>CONNECT CALCULATOR</button><button class="purple" type="button" data-use-port>USE PORT</button><button class="gray" type="button" data-usb-disconnect disabled>DISCONNECT</button><button class="purple" type="button" data-download-calclist-top10="impossible" disabled>DOWNLOAD TOP 10 TO NUMDASH</button><button class="red" type="button" data-close-hub-screen>CLOSE</button></div><p class="status calclist-usb-status" data-usb-status>Not connected. Connect your NumWorks calculator to download the Top 10.</p></div><div class="calclist-meta" id="impossibleListIdDisplay">GD LIST ID: NOT SET</div><div class="list-sort"><button class="sort-arrow" id="impossibleSort" aria-label="Toggle Impossible Calclist sort order">↓ HIGHEST TO LOWEST</button></div><div id="impossibleEntries"><div class="empty">LOADING THE IMPOSSIBLE CALCLIST…</div></div></section></div>
+
+
+
+
+<div class="toolbar"><input id="search" class="field" type="search" placeholder="Search levels or creators…"><select id="filter" class="field"><option value="all">ALL LEVELS</option><option value="requested">REQUESTED STARS</option><option value="rated">OFFICIALLY RATED</option></select><button class="green" id="fileBtn">ADD .NDL FILE</button><button class="gray" id="backupBtn">BACK UP LIBRARY</button><button class="gray" id="restoreBtn">RESTORE BACKUP</button><input id="file" type="file" accept=".ndl,.ndhub,.json,application/json" hidden><input id="backupFile" type="file" accept=".ndhb,application/json" hidden></div>
+
+
+
+
+
+
+<div class="foot">NUMDASH LEVEL HUB · BROWSER PROTOTYPE · NDL4 COMPATIBLE FILE WORKFLOW</div>
+</main>
+<script src="config.js?v=levelhub-config-20261223-2"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<aside id="adminStorageMeter" class="hidden" aria-label="Server storage usage">
+  <div class="storage-head"><span>SERVER STORAGE</span><div class="storage-head-actions"><button class="gray" id="storageRefresh" type="button">REFRESH</button><button class="section-toggle storage-collapse-toggle" id="storageCollapse" type="button" aria-expanded="true" aria-label="Collapse Server Storage" title="Collapse Server Storage">▾</button></div></div>
+  <div class="storage-total" id="storageUsed">Loading…</div>
+  <div class="storage-muted" id="storageQuota">of 1.00 GB Free plan allowance</div>
+  <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
+  <div class="storage-muted" id="storageRemaining">Calculating remaining storage…</div>
+  <div class="storage-buckets" id="storageBuckets"></div>
+  <div class="storage-muted" id="storageMeasured" style="margin-top:6px">Live file footprint across all buckets; billing usage is averaged over time.</div>
+</aside>
+<script>
+const DB='numdash-level-hub-v1';
+let records=[],selected=null;
+const $=id=>document.getElementById(id);
+function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(s)}
+function fromB64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function crc32(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}
+function u16(a,p){return a[p]|a[p+1]<<8}function u32(a,p){return (a[p]|a[p+1]<<8|a[p+2]<<16|a[p+3]<<24)>>>0}
+function decodeNDL(a){if(a.length<16)throw Error('File is too short.');const magic=new TextDecoder().decode(a.slice(0,4));if(!['NDL1','NDL2','NDL3','NDL4'].includes(magic))throw Error('This is not a supported NumDash .ndl file.');const v2=magic!=='NDL1',v3=magic==='NDL3'||magic==='NDL4',v4=magic==='NDL4',head=v4?19:v3?17:16,n=head+u16(a,8),count=u16(a,10);if(n>a.length||count>5000||u32(a,4)!==crc32(a.slice(8,n)))throw Error('The level file failed its integrity check.');let p=head,x=0,y=0;for(let i=0;i<count;i++){let dx=0,zy=0,shift=0,b;do{if(p>=n||shift>28)throw Error('Invalid object data.');b=a[p++];dx|=(b&127)<<shift;shift+=7}while(b&128);shift=0;do{if(p>=n||shift>28)throw Error('Invalid object data.');b=a[p++];zy|=(b&127)<<shift;shift+=7}while(b&128);x+=dx;y+=(zy&1)?-((zy+1)/2):zy/2;if(p+(v2?3:2)>n)throw Error('Truncated object list.');const type=v2?u16(a,p):a[p];p+=v2?2:1;const xf=a[p++];if(x>65535||y< -600||y>3000||!type||(xf&240))throw Error('Invalid object.')}if(p!==n)throw Error('Unexpected data after objects.');return{count,theme:u16(a,14),requested:v4&&a[17]?Math.min(30,a[18]):0,bytes:a}}
+function persist(){localStorage.setItem(DB,JSON.stringify(records.map(r=>({...r,bytes:b64(r.bytes)}))))}
+function load(){try{records=JSON.parse(localStorage.getItem(DB)||'[]').map(r=>({...r,bytes:fromB64(r.bytes)}))}catch{records=[]}}
+
+const DIFFICULTIES={
+ 'N/A':'assets/difficulties/N-A.webp',
+ 'Auto':'assets/difficulties/Auto.webp',
+ 'Easy':'assets/difficulties/Easy.webp',
+ 'Normal':'assets/difficulties/Normal.webp',
+ 'Hard':'assets/difficulties/Hard.webp',
+ 'Harder':'assets/difficulties/Harder.webp',
+ 'Insane':'assets/difficulties/Insane.webp',
+ 'Easy Demon':'assets/difficulties/EasyDemon.webp',
+ 'Medium Demon':'assets/difficulties/Medium-Demon.webp',
+ 'Hard Demon':'assets/difficulties/HardDemon.webp',
+ 'Harder Demon':'assets/difficulties/Harder_Demon_27s_Version%2529.webp',
+ 'Insane Demon':'assets/difficulties/InsaneDemon.webp',
+ 'Extreme Demon':'assets/difficulties/ExtremeDemon.webp',
+ 'Supreme Demon':'assets/difficulties/ULTIMATE_DEMON.webp',
+ 'Ultimate Demon':'assets/difficulties/Garbage_Demon.webp',
+ 'Impossible Demon':'assets/difficulties/ImpossibleDemon.webp',
+ 'Silent Demon':'assets/difficulties/TusuegraDemon.webp',
+ 'Grandpa Demon':'assets/difficulties/GrandpaDemon.webp'
+};
+const DIFFICULTY_NAMES=Object.keys(DIFFICULTIES);
+function defaultDifficulty(n){
+ n=Number(n)||0;
+ if(n>=30)return 'Silent Demon';
+ if(n>=25)return 'Ultimate Demon';
+ if(n>=20)return 'Supreme Demon';
+ if(n>=15)return 'Extreme Demon';
+ if(n===1)return 'Auto';if(n===2)return 'Easy';if(n===3)return 'Normal';
+ if(n<=5&&n>=4)return 'Hard';if(n<=7&&n>=6)return 'Harder';
+ if(n<=9&&n>=8)return 'Insane';if(n===10)return 'Easy Demon';
+ if(n===11)return 'Medium Demon';if(n===12)return 'Hard Demon';
+ if(n===13)return 'Harder Demon';if(n===14)return 'Insane Demon';
+ return '';
+}
+function difficultyHtml(stars,kind='gold',override='',force=''){
+ const n=Number(stars)||0;
+ const name=override||force||(n>0?defaultDifficulty(n):'N/A');
+ if(!DIFFICULTIES[name])return '';
+ const silver=kind==='silver';
+ const imgClass=(silver?' is-silver':'')+(name==='Silent Demon'?' is-large':'')+(name==='Impossible Demon'?' is-impossible-large':'')+(name==='Grandpa Demon'?' is-grandpa-large':'');
+ return '<div class="difficulty-wrap difficulty-inline'+imgClass+'"><img loading="eager" src="'+DIFFICULTIES[name]+'" alt="'+esc(name)+' difficulty"><span class="difficulty-label">'+esc(name)+'</span></div>';
+}
+window.numdashDifficultyHtml=difficultyHtml;
+
+function stars(n,kind){n=Math.max(0,Math.min(255,Number(n)||0));return n?'<span class="'+kind+'">'+(n<=20?'★'.repeat(n):'★ '+n)+'</span>':''}
+function render(){const q=$('search').value.toLowerCase(),f=$('filter').value;const list=records.filter(r=>(f==='all'||(f==='rated'?r.rated:!r.rated))&&(!q||(r.name+' '+r.creator+' '+(r.description||'')).toLowerCase().includes(q)));$('levels').innerHTML=list.length?list.map(r=>'<article class="level" data-id="'+r.id+'">'+(difficultyHtml(r.rated?r.official:r.requested,r.rated?'gold':'silver',r.difficultyOverride)||'<div class="thumb"></div>')+'<div><h3>'+esc(r.name)+'</h3><div class="by">BY '+esc(r.creator||'UNKNOWN')+'</div><div class="level-description">'+esc(r.description||'No description provided.')+'</div><div class="stars">'+stars(r.rated?r.official:r.requested,r.rated?'gold':'silver')+' <span class="badge">'+(r.rated?'RATED':(r.requested?'REQUESTED':'N/A'))+'</span></div></div></article>').join(''):'<div class="empty">NO LEVELS YET — IMPORT AN .NDL FILE TO START.</div>';document.querySelectorAll('.level').forEach(el=>el.onclick=()=>select(el.dataset.id));$('goldTotal').textContent=records.filter(r=>r.rated).reduce((n,r)=>n+(+r.official||0),0);$('silverTotal').textContent=records.filter(r=>!r.rated).reduce((n,r)=>n+(+r.requested||0),0);if(selected&&!records.some(r=>r.id===selected))selected=null;if(selected)showDetail()}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function select(id){selected=id;window.numdashSelectedRecord=records.find(x=>x.id===id)||null;if(window.numdashAdminSelectLevel)window.numdashAdminSelectLevel(window.numdashSelectedRecord?.cloudLevelId||null);if(window.numdashCloudSelectChanged)window.numdashCloudSelectChanged();const r=records.find(x=>x.id===id);const ratedControl=$('rated');if(ratedControl)ratedControl.checked=!!r.rated;const officialControl=$('official');if(officialControl)officialControl.value=r.official||0;showDetail()}
+function showDetail(){const r=records.find(x=>x.id===selected);if(!r)return;$('detail').innerHTML='<h2>'+esc(r.name)+'</h2>'+difficultyHtml(r.rated?r.official:r.requested,r.rated?'gold':'silver',r.difficultyOverride)+'<p>BY '+esc(r.creator||'UNKNOWN')+'</p><p>'+esc(r.description||'No description provided.')+'</p><p>OBJECTS: '+r.count+'</p><p>REQUESTED: '+(r.requested?stars(r.requested,'silver'):'N/A')+'</p><p>OFFICIAL: '+(r.rated?stars(r.official,'gold'):'NOT YET RATED')+'</p><div class="actions"><button class="blue" id="download">DOWNLOAD .NDL</button><button class="gray" id="package">EXPORT SHARE PACKAGE</button><button class="gray" id="editMeta">EDIT DETAILS</button><button class="red" id="deleteLevel">DELETE LEVEL</button></div>'; $('download').onclick=()=>download(r.bytes,safe(r.name)+'.ndl','application/octet-stream');$('editMeta').onclick=()=>{const name=prompt('Level name:',r.name);if(name===null)return;const creator=prompt('Creator:',r.creator||'');if(creator===null)return;const description=prompt('Description:',r.description||'');if(description===null)return;r.name=name.trim()||'Untitled Level';r.creator=creator.trim();r.description=description.trim();persist();render();showDetail()};$('deleteLevel').onclick=()=>{if(!confirm('Delete “'+r.name+'” from this browser library?'))return;records=records.filter(x=>x.id!==r.id);selected=null;window.numdashSelectedRecord=null;if(window.numdashCloudSelectChanged)window.numdashCloudSelectChanged();persist();render();$('detail').innerHTML='<h2>SELECT A LEVEL</h2><p>Choose a level to view its details and download its .ndl file.</p>'};$('package').onclick=()=>{const obj={format:'NDH1',name:r.name,creator:r.creator,description:r.description,requestedStars:r.requested,rated:r.rated,officialStars:r.official,difficultyOverride:r.difficultyOverride||'',level:b64(r.bytes)};download(new TextEncoder().encode(JSON.stringify(obj,null,2)),safe(r.name)+'.ndhub','application/json')};if(window.numdashIsLevelHubAdmin){const btn=document.createElement('button');btn.className='purple';btn.textContent='SET LOCAL DIFFICULTY';btn.onclick=()=>{const names=['(default)',...Object.keys(DIFFICULTIES)];const choice=prompt('Choose a display difficulty for this browser library entry:\n'+names.join(', '),r.difficultyOverride||'(default)');if(choice===null)return;if(!names.includes(choice.trim())){alert('Choose one of the listed difficulty names.');return;}r.difficultyOverride=choice.trim()==='(default)'?'':choice.trim();persist();render();showDetail();};$('detail').querySelector('.actions').appendChild(btn);}}
+function safe(s){return String(s||'level').replace(/[^a-z0-9-_]+/gi,'_').slice(0,48)||'level'}
+function download(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function addRecord(bytes,meta={},fallbackName='Untitled Level'){const d=decodeNDL(bytes);const linked=meta.cloudLevelId?records.find(r=>r.cloudLevelId===meta.cloudLevelId):null;if(linked){if(Number(meta.cloudVersion||1)>Number(linked.cloudVersion||1)){linked.bytes=bytes;linked.count=d.count;linked.name=meta.name||linked.name;linked.creator=meta.creator??linked.creator;linked.description=meta.description??linked.description;linked.requested=meta.requestedStars??linked.requested;linked.rated=Number(meta.officialStars)>0;linked.official=Number(meta.officialStars)||0;linked.cloudOfficial=true;linked.cloudOfficialStars=Number(meta.officialStars)||0;linked.difficultyOverride=meta.difficultyOverride??linked.difficultyOverride;linked.cloudVersion=Number(meta.cloudVersion)||1;persist()}selected=linked.id;render();select(selected);return false}const sameBytes=r=>r.bytes.length===bytes.length&&r.bytes.every((v,i)=>v===bytes[i]);const duplicate=records.find(r=>sameBytes(r)&&r.cloudLevelId)||records.find(r=>sameBytes(r)&&r.cloudOfficial)||records.find(sameBytes);if(duplicate){if(meta.cloudLevelId){duplicate.cloudLevelId=meta.cloudLevelId;duplicate.cloudVersion=Number(meta.cloudVersion)||1}if(meta.cloudOfficial){duplicate.name=meta.name||duplicate.name;duplicate.creator=meta.creator??duplicate.creator;duplicate.description=meta.description??duplicate.description;duplicate.requested=meta.requestedStars??duplicate.requested;duplicate.rated=Number(meta.officialStars)>0;duplicate.official=Number(meta.officialStars)||0;duplicate.cloudOfficial=true;duplicate.cloudOfficialStars=Number(meta.officialStars)||0;duplicate.difficultyOverride=meta.difficultyOverride??duplicate.difficultyOverride;persist()}selected=duplicate.id;render();select(selected);return false}const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);records.push({id,name:meta.name||fallbackName,creator:meta.creator||'',description:meta.description||'',count:d.count,requested:meta.requestedStars??d.requested,rated:meta.cloudOfficial?Number(meta.officialStars)>0:!!meta.rated,official:meta.cloudOfficial?(Number(meta.officialStars)||0):(meta.official||0),cloudOfficial:!!meta.cloudOfficial,cloudOfficialStars:meta.cloudOfficial?(Number(meta.officialStars)||0):0,difficultyOverride:meta.difficultyOverride||'',cloudLevelId:meta.cloudLevelId||null,cloudVersion:meta.cloudLevelId?(Number(meta.cloudVersion)||1):null,bytes});selected=id;persist();render();select(id);return true}
+async function importFile(file){const data=new Uint8Array(await file.arrayBuffer());let bytes=data,meta={};if(file.name.toLowerCase().endsWith('.ndhub')||file.name.toLowerCase().endsWith('.json')){const o=JSON.parse(new TextDecoder().decode(data));if(o.format!=='NDH1'||!o.level)throw Error('Unsupported share package.');bytes=fromB64(o.level);meta={name:o.name,creator:o.creator,description:o.description,requestedStars:o.requestedStars,difficultyOverride:o.difficultyOverride||''}}await addRecord(bytes,meta,file.name.replace(/\.(ndl|ndhub|json)$/i,''))}
+$('fileBtn').onclick=$('importBtn').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await importFile(f)}catch(err){alert('Could not import level: '+err.message)}e.target.value=''};
+$('backupBtn').onclick=()=>{const payload={format:'NDHB1',createdAt:new Date().toISOString(),levels:records.map(r=>({name:r.name,creator:r.creator,description:r.description,requestedStars:r.requested,rated:!!r.rated,official:r.official||0,difficultyOverride:r.difficultyOverride||'',bytes:b64(r.bytes)}))};download(new TextEncoder().encode(JSON.stringify(payload,null,2)),'numdash-level-hub-backup.ndhb','application/json')};$('restoreBtn').onclick=()=>$('backupFile').click();$('backupFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(obj.format!=='NDHB1'||!Array.isArray(obj.levels))throw Error('Not a NumDash library backup.');const restored=[];for(const item of obj.levels){const bytes=fromB64(item.bytes);const d=decodeNDL(bytes);restored.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2),name:item.name||'Untitled Level',creator:item.creator||'',description:item.description||'',count:d.count,requested:item.requestedStars??d.requested,rated:!!item.rated,official:item.official||0,difficultyOverride:item.difficultyOverride||'',bytes})}if(!confirm('Replace this browser library with '+restored.length+' levels from the backup?'))return;records=restored;selected=records[0]?.id||null;persist();render();if(selected)select(selected);else $('detail').innerHTML='<h2>SELECT A LEVEL</h2><p>Your library backup was empty.</p>'}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''};$('search').oninput=render;$('filter').onchange=render;
+window.numdashAddCloudLevel=(bytes,meta)=>addRecord(bytes,{...meta,cloudOfficial:true},meta.name||'Community Level');
+window.numdashAddModerationLevel=(bytes,meta)=>addRecord(bytes,meta,meta.name||'Pending Level');
+window.numdashValidateLevelBytes=bytes=>decodeNDL(bytes);
+window.numdashGetLibraryRecords=()=>records.map(r=>({...r}));
+window.numdashGetCloudVersion=id=>{const r=records.find(x=>x.cloudLevelId===id);return r?(Number(r.cloudVersion)||1):null;};
+load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===selected)||null:null;
+</script><script src="../../customize/saves.js"></script><script src="../../customize/usb.js"></script><script src="usb-transfer.js?v=virtual-calculator-account-save-20261225-2"></script><script src="gd-convert.js?v=gravity-trigger-fix-20261224-2"></script><script src="batch-upload.js?v=admin-six-page-20261224-1"></script>
+<script>
+(()=> {
+  const status=document.getElementById('accountStatus');
+  window.addEventListener('error',event=>{
+    if(!status)return;
+    const source=event.filename?event.filename.split('/').pop():'script';
+    const location=event.lineno?(' line '+event.lineno):'';
+    status.textContent='Level Hub startup error in '+source+location+': '+(event.message||'JavaScript error')+'. Please report this exact message; local library features remain available.';
+  },true);
+  window.addEventListener('unhandledrejection',event=>{
+    if(status)status.textContent='Level Hub startup promise error: '+(event.reason&&event.reason.message?event.reason.message:String(event.reason))+'. Please report this exact message; local library features remain available.';
+  });
+  window.setTimeout(()=>{
+    if(status && status.textContent==='Connecting to the online service…'){
+      status.textContent='The cloud script did not start. No startup error was captured; report this message and local library features remain available.';
+    }
+  },6000);
+})();
+</script><script src="cloud.js?v=admin-six-page-20261224-2" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
+
+
+
+<script src="run-port.js?v=20261225-8"></script>
+<script>
+/* Persist the selected menu density. Compact is the default. */
+(()=>{
+  const select=document.getElementById('menuSizeSelect');
+  if(!select)return;
+  const valid=['expanded','moderate','compact'];
+  let saved='compact';
+  try{const value=localStorage.getItem('numdash-levelhub-menu-size');if(valid.includes(value))saved=value;}catch{}
+  function apply(value){
+    if(!valid.includes(value))value='compact';
+    document.body.classList.remove('menu-size-expanded','menu-size-moderate','menu-size-compact');
+    document.body.classList.add('menu-size-'+value);
+    select.value=value;
+    try{localStorage.setItem('numdash-levelhub-menu-size',value);}catch{}
+  }
+  apply(saved);
+  select.addEventListener('change',()=>apply(select.value));
+})();
+
+/* The fixed admin storage meter is an aside rather than a section, so give it
+   its own accessible collapse control without hiding the refresh action. */
+(()=>{
+  const panel=document.getElementById('adminStorageMeter');
+  const toggle=document.getElementById('storageCollapse');
+  if(!panel||!toggle)return;
+  const apply=collapsed=>{
+    panel.classList.toggle('storage-collapsed',collapsed);
+    toggle.textContent=collapsed?'▸':'▾';
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+    toggle.setAttribute('aria-label',collapsed?'Expand Server Storage':'Collapse Server Storage');
+    toggle.title=collapsed?'Expand Server Storage':'Collapse Server Storage';
+  };
+  apply(false);
+  toggle.addEventListener('click',()=>apply(!panel.classList.contains('storage-collapsed')));
+})();
+
+/* Add open/collapse arrows to every section, including sections whose
+   heading is refreshed dynamically (such as the selected-level details). */
+(()=>{
+  function installSectionToggles(){
+    document.querySelectorAll('section.section').forEach(section=>{
+      if(section.id==='onlineAccount'||section.id==='accountInbox'||section.id==='calclistPublic'||section.id==='impossiblePublic')return;
+      section.classList.add('section-collapsible');
+      const heading=section.querySelector(':scope > h2');
+      if(!heading)return;
+      let toggle=heading.querySelector(':scope > .section-toggle');
+      if(!toggle){
+        toggle=document.createElement('button');
+        toggle.type='button';
+        toggle.className='section-toggle';
+        toggle.setAttribute('aria-label','Collapse section');
+        toggle.setAttribute('title','Collapse section');
+        toggle.textContent='▾';
+        heading.appendChild(toggle);
+      }
+      const collapsed=section.classList.contains('section-collapsed');
+      const arrowText=collapsed?'▸':'▾';
+      if(toggle.textContent!==arrowText)toggle.textContent=arrowText;
+      toggle.setAttribute('aria-expanded',String(!collapsed));
+      toggle.setAttribute('aria-label',collapsed?'Open section':'Collapse section');
+      toggle.title=collapsed?'Open section':'Collapse section';
+      if(!toggle.dataset.bound){
+        toggle.dataset.bound='1';
+        toggle.addEventListener('click',()=>{
+          const isCollapsed=section.classList.toggle('section-collapsed');
+          toggle.textContent=isCollapsed?'▸':'▾';
+          toggle.setAttribute('aria-expanded',String(!isCollapsed));
+          toggle.setAttribute('aria-label',isCollapsed?'Open section':'Collapse section');
+          toggle.title=isCollapsed?'Open section':'Collapse section';
+        });
+      }
+    });
+  }
+  installSectionToggles();
+  // Sections scroll naturally while hovered; clicks remain reserved for their controls.
+  const observer=new MutationObserver(()=>installSectionToggles());
+  observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<script>
+/* Calclists open as full-screen views from the header navigation. */
+(()=>{
+  const screens=[['openCalclistScreen','calclistPublic'],['openImpossibleScreen','impossiblePublic']];
+  const panels=screens.map(([,id])=>document.getElementById(id)).filter(Boolean);
+  const closeAll=()=>{
+    panels.forEach(panel=>panel.classList.remove('is-open'));
+    document.body.style.overflow='';
+  };
+  screens.forEach(([buttonId,panelId])=>{
+    const button=document.getElementById(buttonId),panel=document.getElementById(panelId);
+    if(!button||!panel)return;
+    panel.classList.remove('is-open');
+    button.addEventListener('click',()=>{
+      closeAll();
+      panel.classList.add('is-open');
+      document.body.style.overflow='hidden';
+      panel.querySelector('[data-close-hub-screen]')?.focus();
+    });
+  });
+  document.querySelectorAll('.calclist-screen [data-close-hub-screen]').forEach(button=>button.addEventListener('click',closeAll));
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&panels.some(panel=>panel.classList.contains('is-open')))closeAll();
+  });
+})();
+(()=>{const open=document.getElementById('openAccountInbox'),close=document.getElementById('closeAccountInbox'),panel=document.getElementById('accountInbox');if(!open||!close||!panel)return;const setOpen=value=>{panel.classList.toggle('is-open',value);panel.classList.toggle('hidden',!value);document.body.style.overflow=value?'hidden':'';if(value)close.focus();else open.focus()};panel.classList.remove('is-open');panel.classList.add('hidden');document.body.style.overflow='';open.addEventListener('click',()=>setOpen(true));close.addEventListener('click',()=>setOpen(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open'))setOpen(false)});})();
+</script>
+</body></html>

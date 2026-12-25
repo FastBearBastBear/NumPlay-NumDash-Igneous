@@ -4,6 +4,9 @@
 #include <math.h>
 #include <string.h>
 #include "../../common/np_text.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 App app;
 Progress progress;
@@ -21,8 +24,12 @@ color_t icon_color(int i) {
   if (i < 0 || i >= 42) i = 0;
   return rgb(icon_colors[i][0], icon_colors[i][1], icon_colors[i][2]);
 }
-color_t app_p1(void) { return icon_color(progress.color1); }
-color_t app_p2(void) { return icon_color(progress.color2); }
+color_t app_p1(void) {
+  return icon_color((progress.options & OPT_CHERRI) ? 8 : progress.color1);
+}
+color_t app_p2(void) {
+  return icon_color((progress.options & OPT_CHERRI) ? 11 : progress.color2);
+}
 
 static uint32_t rng = 0x9e3779b9u;
 float frand(void) {
@@ -48,9 +55,10 @@ static void enter(Screen s) {
   app.sel = 0;
   app.row = 0;
   app.press_id = -1;
-  if (s == SCR_PLAY && !play_start(app.level, app.practice, app.testing)) {
+  if (s == SCR_PLAY && !(app.runport_external ? play_start_loaded() : play_start(app.level, app.practice, app.testing))) {
     app_notice(T("LEVEL DATA INVALID"));
-    s = app.screen = app.testing ? SCR_EDITOR : app.level < LEVEL_COUNT ? SCR_SELECT : SCR_CREATOR;
+    s = app.screen = app.runport_external ? SCR_MENU : app.testing ? SCR_EDITOR : app.level < LEVEL_COUNT ? SCR_SELECT : SCR_CREATOR;
+    app.runport_external = false;
   }
   if (s == SCR_EDITOR) editor_open(app.slot);
   else if (s != SCR_PLAY) menu_enter(s);
@@ -62,6 +70,29 @@ void app_go(Screen s) {
   app.fading_out = true;
 }
 
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
+void np_runport_set_top10_level(unsigned list, unsigned position, const uint8_t *bytes, int len, const char *name) {
+  if (len > 0 && bytes) editor_set_top10_level(list, position, bytes, (size_t)len, name);
+}
+
+EMSCRIPTEN_KEEPALIVE
+void np_runport_play_level(const uint8_t *bytes, int len, const char *name, const char *level_id) {
+  if (!app.running || app.fading_out || app.screen == SCR_PLAY || !bytes || len <= 0) return;
+  if (!editor_load_published(bytes, (size_t)len, &app.L, name)) {
+    app_notice(T("PUBLISHED LEVEL FILE INVALID"));
+    return;
+  }
+  app.runport_external = true;
+  app.level = LEVEL_COUNT + CUSTOM_SLOTS - 1; /* valid sentinel; external stats stay in the Hub save */
+  app.practice = false;
+  app.testing = false;
+  strncpy(app.runport_level_id, level_id ? level_id : "", sizeof(app.runport_level_id) - 1);
+  app.runport_level_id[sizeof(app.runport_level_id) - 1] = 0;
+  app_go(SCR_PLAY);
+}
+#endif
+
 void app_init(void) {
   memset(&app, 0, sizeof(app));
   app.running = true;
@@ -70,6 +101,11 @@ void app_init(void) {
   if (!save_load_all(&progress, custom_meta)) {
     size_t size;
     if (platform_storage(&size)) app_notice(T("SAVE DATA UNREADABLE"));
+  }
+  /* Cherri is now secret-unlocked; discard the old freely-toggleable flag. */
+  if (!progress.cherri_unlocked && (progress.options & OPT_CHERRI)) {
+    progress.options &= (uint8_t)~OPT_CHERRI;
+    app_save_progress();
   }
   app.level = progress.last_level < LEVEL_COUNT ? progress.last_level : 0;
   app.select_page = app.level;
@@ -147,6 +183,35 @@ void app_dialog_info(const char *title, const char *text) { dialog_open(DLG_INFO
 
 void app_tick(uint32_t keys) {
   app.ticks++;
+  /* Convert a new left-click into the same logical controls used by keys.
+     Screen-specific hit testing keeps clicks on arrows/buttons distinct from
+     clicks on the main play surface. */
+  static bool pointer_was_down;
+  int pointer_x = 0, pointer_y = 0;
+  uint32_t pointer_buttons = platform_pointer(&pointer_x, &pointer_y);
+  bool pointer_down = (pointer_buttons & 1u) != 0;
+  if (pointer_down && !pointer_was_down) {
+    if (app.dialog) {
+      if (app.dialog == DLG_QUIT && pointer_y >= 140 && pointer_y <= 170) {
+        dialog_sel = pointer_x >= 160 ? 1 : 0;
+        keys |= K_OK;
+      } else keys |= K_OK;
+    } else if (app.screen == SCR_EDITOR) {
+      /* The editor handles its own placement and toolbar hit testing. */
+    } else if (app.screen == SCR_CREATOR) {
+      keys |= creator_pointer(pointer_x, pointer_y);
+    } else if (app.screen == SCR_PLAY) {
+      keys |= play_pointer(pointer_x, pointer_y);
+    } else {
+      keys |= menu_pointer(pointer_x, pointer_y);
+    }
+  }
+  /* Keep the jump input asserted for the full mouse hold during gameplay.
+     Menus, pause controls, and end-screen actions remain edge-triggered clicks. */
+  if (pointer_down && app.screen == SCR_PLAY && !app.paused && !app.end_menu &&
+      !(pointer_y <= 42 && pointer_x >= 270))
+    keys |= K_OK;
+  pointer_was_down = pointer_down;
   uint32_t hit = keys & ~app.prev_keys;
   const uint32_t arrows = K_LEFT | K_RIGHT | K_UP | K_DOWN;
   static uint32_t held_since;

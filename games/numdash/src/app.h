@@ -32,6 +32,14 @@ typedef struct {
   Level L;
   Game g;
   bool practice, testing, paused, has_level;
+  bool runport_external;
+  char runport_level_id[40];
+  bool noclip;
+  bool show_hitboxes;
+  bool noclip_used;            /* true once noclip was enabled during this run */
+  bool practice_used;          /* true once practice was enabled during this run */
+  uint32_t noclip_deaths;
+  float noclip_flash_t;
   unsigned attempt, session_jumps;
   uint32_t session_ticks;     /* time played in this session (complete screen) */
   float death_t, complete_t, end_menu_t, newbest_t, pause_t;
@@ -46,6 +54,7 @@ typedef struct {
 
   /* menus */
   int select_page;
+  int creator_page;             /* 0 = personal 1-8, 1 = personal 9-16, 2 = Calclist 1-10 */
   float select_scroll;        /* animated page position */
   float menu_bg_x, menu_ground_x;
   int menu_color;
@@ -85,7 +94,9 @@ void app_dialog_info(const char *title, const char *text);
 
 /* play.c */
 bool play_start(int level, bool practice, bool testing);
+bool play_start_loaded(void);
 void play_tick(void);
+uint32_t play_pointer(int x, int y);
 void play_frame(float dt);
 void play_draw(void);
 void play_flush(void);
@@ -95,6 +106,7 @@ void menu_enter(Screen s);
 void menu_tick(void);
 void menu_frame(float dt);
 void menu_draw(void);
+uint32_t menu_pointer(int x, int y);
 
 /* editor.c */
 void editor_open(int slot);
@@ -102,8 +114,11 @@ void editor_tick(void);
 void editor_frame(float dt);
 void editor_draw(void);
 void creator_tick(void);
+uint32_t creator_pointer(int x, int y);
 void creator_draw(void);
 bool editor_load_slot(int slot, Level *L);
+bool editor_load_published(const uint8_t *bytes, size_t len, Level *L, const char *name);
+bool editor_set_top10_level(unsigned list, unsigned position, const uint8_t *bytes, size_t len, const char *name);
 void editor_flush(void);
 unsigned editor_object_count(void);
 #endif

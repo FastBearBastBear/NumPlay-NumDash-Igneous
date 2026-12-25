@@ -33,7 +33,9 @@ assets:
 build/.stamp:
 	mkdir -p build
 	touch $@
-build/icon.o: assets/icon.png node_modules/nwlink/bin/nwlink | build/.stamp
+build/icon-invisible.png: assets/icon-invisible.png.b64 | build/.stamp
+	base64 -d $< > $@
+build/icon.o: build/icon-invisible.png node_modules/nwlink/bin/nwlink | build/.stamp
 	$(NWLINK) png-icon-o $< $@
 build/arm/%.o: src/%.c $(HEADERS) node_modules/nwlink/bin/nwlink | build/.stamp
 	mkdir -p build/arm
@@ -85,5 +87,7 @@ build/sim-module.o: $(COMMON) src/platform_eadk.c src/main.c $(HEADERS) node_mod
 # the other targets (platform/port.mk): make port TARGET=sdl, web, nspire, ti84ce
 PORT_ID = numdash
 PORT_NAME = NumDash
+# The browser build includes the full built-in catalog, matching the full calculator app.
+PORT_FLAGS = $(if $(filter web,$(TARGET)),$(EXTRA))
 PORT_SRC = src/game.c src/trig.c src/level.c src/inflate.c src/leveldata.c src/objdefs.c src/assets.c src/assets_lv.c src/pack.c src/gfx.c src/scene.c src/fx.c src/save.c src/ui.c src/app.c src/menu.c src/play.c src/editor.c src/platform_eadk.c src/main.c
 include ../../platform/port.mk

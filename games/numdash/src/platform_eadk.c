@@ -2,6 +2,26 @@
 #include <eadk.h>
 #include <string.h>
 #include "../../common/epsilon_app.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+EM_JS(void, web_runport_attempt, (const char *id), {
+  if (window.parent && window.parent.numdashRunPortOnGameAttempt)
+    window.parent.numdashRunPortOnGameAttempt(UTF8ToString(id));
+});
+EM_JS(void, web_runport_result, (const char *id, int percent, int coins), {
+  if (window.parent && window.parent.numdashRunPortOnGameResult)
+    window.parent.numdashRunPortOnGameResult(UTF8ToString(id), percent, coins);
+});
+void platform_runport_attempt(const char *id) { web_runport_attempt(id); }
+void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
+  web_runport_result(id, (int)percent, (int)coins);
+}
+#else
+void platform_runport_attempt(const char *id) { (void)id; }
+void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
+  (void)id; (void)percent; (void)coins;
+}
+#endif
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "../../common/epsilon_files.h"
@@ -31,9 +51,16 @@ static uint32_t scan_keys(void) {
     {eadk_key_left, K_LEFT}, {eadk_key_right, K_RIGHT}, {eadk_key_up, K_UP}, {eadk_key_down, K_DOWN},
     {eadk_key_ok, K_OK}, {eadk_key_exe, K_EXE}, {eadk_key_back, K_BACK}, {eadk_key_home, K_HOME},
     {eadk_key_toolbox, K_TOOL}, {eadk_key_shift, K_SHIFT},
-    {eadk_key_backspace, K_ERASE}, {eadk_key_var, K_SAVE}, {eadk_key_alpha, K_UNDO},
-    {eadk_key_zero, K_CHECK}, {eadk_key_plus, K_PLUS}, {eadk_key_minus, K_MINUS},
-    {eadk_key_xnt, K_COPY}, {eadk_key_ln, K_PROPS}};
+    {eadk_key_backspace, K_ERASE}, {eadk_key_var, K_SAVE}, {eadk_key_alpha, K_UNDO}, {eadk_key_comma, K_REDO},
+
+    {eadk_key_zero, K_CHECK}, {eadk_key_dot, K_CHECKPOINT_DELETE}, {eadk_key_plus, K_PLUS}, {eadk_key_minus, K_MINUS},
+    {eadk_key_xnt, K_COPY}, {eadk_key_ln, K_PROPS}, {eadk_key_power, K_HITBOXES},
+ #ifdef __EMSCRIPTEN__
+    {eadk_key_on_off, K_NOCLIP}, {eadk_key_division, K_PROPS},
+#endif
+    {eadk_key_one, K_PAGE1}, {eadk_key_two, K_PAGE2}, {eadk_key_three, K_PAGE3},
+     {eadk_key_four, K_PAGE4}, {eadk_key_five, K_PAGE5}, {eadk_key_six, K_PAGE6},
+     {eadk_key_seven, K_PAGE7}, {eadk_key_eight, K_PAGE8}, {eadk_key_nine, K_PAGE9}};
   for (unsigned i = 0; i < sizeof(map) / sizeof(map[0]); i++)
     if (eadk_keyboard_key_down(k, (eadk_key_t)map[i].key)) out |= map[i].bit;
   return out;
@@ -53,6 +80,16 @@ uint32_t platform_keys(void) {
   captured = 0;
   return out;
 }
+uint32_t platform_pointer(int *x, int *y) {
+#if defined(NP_PORT) && defined(__EMSCRIPTEN__)
+  return np_pointer(x, y);
+#else
+  if (x) *x = 0;
+  if (y) *y = 0;
+  return 0;
+#endif
+}
+
 
 /* Strips whose pixels did not change since the last frame are skipped. */
 static uint32_t strip_hash[32];

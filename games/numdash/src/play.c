@@ -20,6 +20,10 @@ static float respawn_t;
 static int respawn_phase;          /* counts hide/show half cycles left */
 static float death_len;
 static uint16_t jumps_counted;
+static bool wait_for_jump_release;
+static bool noclip_used_this_attempt;
+static bool hitboxes_used_this_attempt;
+static uint32_t noclip_deaths_at_attempt_start;
 
 /* level complete */
 typedef struct { float delay, dur, h, alpha, angle; } Ray;
@@ -35,6 +39,7 @@ static int end_sel, leave_action;
 static bool leaving;
 static uint8_t coins_run, coins_new;
 static bool stars_new;
+static bool stars_new_gold;
 static int msg_index;
 
 static const char *const complete_msgs[] = {
@@ -46,11 +51,23 @@ static color_t white_if_black(color_t c) { return c == 0 ? 0xffff : c; }
 
 static unsigned level_coins(void) { return app.L.coin_count; }
 
+/* Noclip and hitbox visualization are learning aids only. Using either
+   during an attempt prevents that attempt from changing completion records. */
+static bool run_disqualified(void) {
+  if (app.noclip || app.g.noclip) {
+    app.noclip_used = true;
+    noclip_used_this_attempt = true;
+  }
+  if (app.show_hitboxes) hitboxes_used_this_attempt = true;
+  return noclip_used_this_attempt || hitboxes_used_this_attempt ||
+         app.noclip_deaths > noclip_deaths_at_attempt_start;
+}
+
 static void flush_jumps(void) {
   unsigned j = app.g.jumps >= jumps_counted ? app.g.jumps - jumps_counted : 0;
   jumps_counted = app.g.jumps;
   app.session_jumps += j;
-  if (!app.testing) {
+  if (!app.testing && !app.runport_external) {
     progress.lv[app.level].jumps += j;
     progress.jumps += j;
   }
@@ -72,6 +89,12 @@ static void shake(float t, float amp) {
 }
 
 static void begin_attempt(bool first) {
+  /* Each attempt is judged independently: noclip at any point from 0%
+     through completion invalidates this attempt, even if later disabled. */
+  noclip_used_this_attempt = app.noclip;
+  hitboxes_used_this_attempt = app.show_hitboxes;
+  noclip_deaths_at_attempt_start = app.noclip_deaths;
+  app.practice_used = app.practice;
   unshake();
   if (!first && app.practice && app.checkpoint_count) {
     game_load_checkpoint(&app.g, &app.checkpoints[app.checkpoint_count - 1]);
@@ -82,34 +105,59 @@ static void begin_attempt(bool first) {
   app.attempt_x = first ? VIEW_W / 2 : app.g.p.x + 150;
   app.attempt_y = app.g.cam_y + 150;
   jumps_counted = app.g.jumps;
-  if (!app.testing) {
+  if (!app.testing && !app.runport_external) {
     progress.lv[app.level].attempts++;
     progress.attempts++;
   }
+  if (app.runport_external) platform_runport_attempt(app.runport_level_id);
   fx_reset();
   app.death_t = 0;
   app.auto_check_t = 0;
   respawn_phase = first ? 0 : 8;
   respawn_t = 0;
+  app.g.noclip = app.noclip;
+  app.g.noclip_deaths = app.noclip_deaths;
 }
 
-bool play_start(int level, bool practice, bool testing) {
-  app.level = level;
-  app.practice = practice;
-  app.testing = testing;
-  bool ok = level < LEVEL_COUNT ? level_load_builtin(&app.L, (unsigned)level) : editor_load_slot(level - LEVEL_COUNT, &app.L);
-  if (!ok) return false;
+static void play_reset_loaded(void) {
   app.attempt = 0;
+  app.noclip = false;
+  app.noclip_used = false;
+  app.noclip_deaths = 0;
+  app.noclip_flash_t = 0;
   app.session_jumps = 0;
   app.session_ticks = 0;
   app.checkpoint_count = 0;
   app.paused = false;
+  wait_for_jump_release = false;
   app.end_menu = false;
   popup = POP_NONE;
   shake_t = 0;
   shake_applied = false;
-  if (level < LEVEL_COUNT && !testing) progress.last_level = (uint8_t)level;
   begin_attempt(true);
+  /* The launch press may still be held when gameplay starts. */
+  wait_for_jump_release = true;
+}
+
+bool play_start(int level, bool practice, bool testing) {
+  app.runport_external = false;
+  app.level = level;
+  app.practice = practice;
+  app.practice_used = practice;
+  app.testing = testing;
+  bool ok = level < LEVEL_COUNT ? level_load_builtin(&app.L, (unsigned)level) : editor_load_slot(level - LEVEL_COUNT, &app.L);
+  if (!ok) return false;
+  if (level < LEVEL_COUNT && !testing) progress.last_level = (uint8_t)level;
+  play_reset_loaded();
+  return true;
+}
+
+bool play_start_loaded(void) {
+  if (!app.runport_external || !level_valid(&app.L)) return false;
+  app.practice = false;
+  app.practice_used = false;
+  app.testing = false;
+  play_reset_loaded();
   return true;
 }
 
@@ -125,19 +173,44 @@ static void place_checkpoint(void) {
 
 static void leave_level(void) {
   flush_jumps();
+  if (app.runport_external) {
+    app.runport_external = false;
+    app_go(SCR_MENU);
+    return;
+  }
   if (!app.testing) app_save_progress();
   app_go(app.testing ? SCR_EDITOR : app.level < LEVEL_COUNT ? SCR_SELECT : SCR_CREATOR);
 }
 
+static void record_custom_best(unsigned percent) {
+  if (app.level < LEVEL_COUNT || percent < 1 || percent > 100) return;
+  unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
+  if (slot >= CUSTOM_SLOTS) return;
+  uint8_t *n = &progress.custom_best_count[slot];
+  uint8_t *history = progress.custom_best_history[slot];
+  /* Preserve the pre-feature best as the first entry when history is new. */
+  if (!*n && progress.lv[app.level].normal) {
+    history[0] = progress.lv[app.level].normal;
+    *n = 1;
+  }
+  if (*n && history[*n - 1] >= percent) return;
+  if (*n < 100) history[(*n)++] = (uint8_t)percent;
+}
+
 static void on_death(void) {
   int pct = (int)game_progress(&app.g);
+  bool assisted_disqualified_run = run_disqualified();
   flush_jumps();
-  death_len = 1.0f;
-  if (!app.testing) {
+  death_len = progress.fast_reset ? 0.3f : 1.0f;
+  if (app.runport_external) {
+    if (!assisted_disqualified_run && !app.practice)
+      platform_runport_result(app.runport_level_id, (unsigned)pct, 0);
+  } else if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
-    if (app.practice) {
+    if (!assisted_disqualified_run && app.practice) {
       if (pct > s->practice) s->practice = (uint8_t)pct;
-    } else if (pct > s->normal) {
+    } else if (!assisted_disqualified_run && pct > s->normal) {
+      record_custom_best((unsigned)pct);
       s->normal = (uint8_t)pct;
       char buf[48];
       int m = (int)strlen(T("NEW BEST!\n"));
@@ -150,7 +223,7 @@ static void on_death(void) {
       gfx_layer_line_color(1, 0xffff, 0xffff);
       popup = POP_NEWBEST;
       popup_t = 0;
-      death_len = 1.4f;
+      if (!progress.fast_reset) death_len = 1.4f;
     }
   }
   if (!app.practice) shake(0.15f, 1);
@@ -178,22 +251,52 @@ static void init_rays(void) {
 }
 
 static void on_complete(void) {
+  bool assisted_disqualified_run = run_disqualified();
   flush_jumps();
   app.complete_t = 0;
   phase2 = false;
   rings_a = rings_b = fireworks = 0;
   coins_run = coins_new = 0;
-  coins_run = app.g.coins & (uint8_t)((1u << app.L.coin_count) - 1);
+  /* Noclip-invalidated completions never award collected coins. */
+  coins_run = assisted_disqualified_run ? 0 :
+    (app.g.coins & (uint8_t)((1u << app.L.coin_count) - 1));
   stars_new = false;
-  if (!app.testing) {
+  stars_new_gold = false;
+  if (app.runport_external) {
+    if (!assisted_disqualified_run && !app.practice_used)
+      platform_runport_result(app.runport_level_id, 100, coins_run);
+  } else if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (app.practice) {
-      s->practice = 100;
+      if (!assisted_disqualified_run) s->practice = 100;
     } else {
-      stars_new = s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
-      s->normal = 100;
+      stars_new = !assisted_disqualified_run && !app.practice_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
+      if (stars_new) stars_new_gold = true; /* built-in levels carry official ratings */
+      if (!assisted_disqualified_run && s->normal < 100) {
+        record_custom_best(100);
+        s->normal = 100;
+      }
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
+      if (!assisted_disqualified_run && !app.practice_used && app.level >= LEVEL_COUNT) {
+        unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
+        uint32_t bit = (uint32_t)(1u << slot);
+        if (slot < CUSTOM_SLOTS && app.L.stars) {
+          if (progress.custom_official_mask & bit) {
+            if (!(progress.custom_gold_claimed & bit)) {
+              progress.custom_gold_claimed |= bit;
+              unsigned total = progress.custom_gold_stars + app.L.stars;
+              progress.custom_gold_stars = (uint8_t)(total > 255 ? 255 : total);
+              stars_new = stars_new_gold = true;
+            }
+          } else if (!(progress.custom_star_claimed & bit)) {
+            progress.custom_star_claimed |= bit;
+            unsigned total = progress.custom_stars + app.L.stars;
+            progress.custom_stars = (uint8_t)(total > 255 ? 255 : total);
+            stars_new = true;
+          }
+        }
+      }
     }
     app_save_progress();
   }
@@ -208,6 +311,12 @@ static void on_complete(void) {
 }
 
 static void restart_session(void) {
+  wait_for_jump_release = true;
+  /* A deliberate restart begins a fresh noclip-death count. */
+  app.noclip_deaths = 0;
+  app.g.noclip_deaths = 0;
+  app.g.noclip_contact = false;
+  app.g.noclip_contact_this_step = false;
   app.attempt = 0;
   app.session_jumps = 0;
   app.session_ticks = 0;
@@ -226,16 +335,31 @@ static void pause_tick(void) {
   if (!app_accept()) return;
   switch (app.sel) {
     case PAUSE_PRACTICE:
+      wait_for_jump_release = true;
       flush_jumps();
       app.practice = !app.practice;
       app.checkpoint_count = 0;
+      /* Switching practice mode starts a fresh attempt and counter. */
+      app.noclip_deaths = 0;
+      app.g.noclip_deaths = 0;
+      app.g.noclip_contact = false;
+      app.g.noclip_contact_this_step = false;
       app.paused = false;
       begin_attempt(false);
+      /* Arm after resetting/loading the attempt so the menu-confirm press
+         cannot leak into gameplay as a jump. */
+      wait_for_jump_release = true;
       break;
     case PAUSE_RESUME: app.paused = false; break;
     case PAUSE_MENU: leave_level(); break;
     default:
+      wait_for_jump_release = true;
       flush_jumps();
+      /* The pause-menu Restart action resets noclip deaths as well. */
+      app.noclip_deaths = 0;
+      app.g.noclip_deaths = 0;
+      app.g.noclip_contact = false;
+      app.g.noclip_contact_this_step = false;
       app.paused = false;
       begin_attempt(false);
       break;
@@ -264,13 +388,31 @@ void play_tick(void) {
     app.pause_t = 0;
     return;
   }
-  if (g->dead || g->complete) return;
-  if (app.practice) {
-    if (app_hit(K_CHECK)) place_checkpoint();
-    if (app_hit(K_ERASE) && app.checkpoint_count) app.checkpoint_count--;
+  if (app_hit(K_HITBOXES)) {
+    app.show_hitboxes = !app.show_hitboxes;
+    if (app.show_hitboxes) hitboxes_used_this_attempt = true;
   }
-  bool hold = (app.keys & (K_OK | K_EXE | K_UP)) != 0;
+  if (app_hit(K_ERASE | K_NOCLIP)) {
+    app.noclip = !app.noclip;
+    if (app.noclip) {
+      app.noclip_used = true;
+      noclip_used_this_attempt = true;
+    }
+    g->noclip = app.noclip;
+  }
+  if (app.practice && app_hit(K_CHECKPOINT_DELETE) && app.checkpoint_count)
+    app.checkpoint_count--;
+  if (g->dead || g->complete) return;
+  if (app.practice && app_hit(K_CHECK)) place_checkpoint();
+  uint32_t jump_keys = app.keys & (K_OK | K_EXE | K_UP);
+  if (wait_for_jump_release && !jump_keys) wait_for_jump_release = false;
+  bool hold = !wait_for_jump_release && jump_keys != 0;
+  uint32_t noclip_before = g->noclip_deaths;
   game_step(g, hold);
+  if (g->noclip_deaths != noclip_before) {
+    app.noclip_deaths = g->noclip_deaths;
+    if (progress.flash_noclip) app.noclip_flash_t = 0.3f;
+  }
   app.session_ticks++;
   if (g->dead) {
     on_death();
@@ -332,6 +474,7 @@ static void complete_update(float dt) {
 
 void play_frame(float dt) {
   Game *g = &app.g;
+  if (app.noclip_flash_t > 0) app.noclip_flash_t = fmaxf(0, app.noclip_flash_t - dt);
   if (app.paused) {
     app.pause_t += dt;
   } else {
@@ -374,6 +517,7 @@ void play_frame(float dt) {
   opts.show_percent = (progress.options & OPT_PERCENT) != 0;
   opts.show_bar = (progress.options & OPT_BAR) != 0;
   opts.low_detail = (progress.options & OPT_LOWDETAIL) != 0;
+  opts.show_hitboxes = app.show_hitboxes;
   opts.hide_player = g->complete || (respawn_phase > 0 && (respawn_phase & 1) == 0);
   opts.attempt = app.attempt;
   opts.attempt_x = app.attempt_x;
@@ -381,7 +525,7 @@ void play_frame(float dt) {
   opts.time = g->tick / (float)ND_HZ;
   opts.checkpoints = app.checkpoints;
   opts.checkpoint_count = app.practice ? app.checkpoint_count : 0;
-  opts.coins_saved = app.testing ? 0 : progress.lv[app.level].coins;
+  opts.coins_saved = (app.testing || app.runport_external) ? 0 : progress.lv[app.level].coins;
   scene_prepare(g, &opts);
 }
 
@@ -436,7 +580,8 @@ static void pause_draw(void) {
   ui_dim(70);
   ui_window_dark(10, 8, 300, 224, 130);
   ui_title(FONT_BIG, 160, 34, app.L.name);
-  const LevelStat *s = &progress.lv[app.level];
+  static const LevelStat no_saved_stats = {0};
+  const LevelStat *s = app.runport_external ? &no_saved_stats : &progress.lv[app.level];
   ui_title(FONT_SMALL, 160, 56, T("NORMAL MODE"));
   ui_progress_bar(160, 67, 210, 14, app.testing ? 0 : s->normal, rgb(0, 255, 0), true);
   ui_title(FONT_SMALL, 160, 90, T("PRACTICE MODE"));
@@ -522,8 +667,8 @@ static void end_draw(void) {
   if (stars_new) {
     float t = end_t - 0.6f - 0.35f * (float)__builtin_popcount(coins_new);
     if (t > 0) {
-      float sc = t < 0.35f ? 3 - 2 * ui_ease_bounce_out(t / 0.35f) : 1;
-      ui_sprite(SPR_STAR_BIG, 262, (float)(y - 24), sc, (unsigned)fminf(256, t / 0.1f * 256));
+      gfx_sprite(stars_new_gold ? SPR_STAR_BIG_GOLD : SPR_STAR_BIG, 262, (int)(y - 24), 0, 0xffff,
+                 (unsigned)fminf(256, t / 0.1f * 256), BLEND_NORMAL);
       char sb[8] = "+";
       gfx_format_uint(sb + 1, app.L.stars);
       if (t > 0.1f) gfx_text_center(FONT_BIG, 262, y + 2, sb, 0xffff, 0xffff, 256);
@@ -539,7 +684,55 @@ void play_draw(void) {
   if (rays_on) draw_rays();
   fx_draw_screen();
   if (popup) draw_popup();
+  if (app.noclip_flash_t > 0)
+    gfx_blend(0, 0, GFX_W, GFX_H, rgb(255, 0, 0), (unsigned)(128.0f * app.noclip_flash_t / 0.3f));
+  int label_y = 15;
+  if (app.testing) {
+    gfx_text(FONT_SMALL, 5, label_y, T("Playtesting"), rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    label_y += 12;
+  }
+  if (app.practice) {
+    gfx_text(FONT_SMALL, 5, label_y, T("Practice"), rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    label_y += 12;
+  }
+  if (app.noclip) {
+    char deaths[16];
+    gfx_text(FONT_SMALL, 5, label_y, T("Noclip"), rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    gfx_format_uint(deaths, app.noclip_deaths);
+    gfx_text(FONT_SMALL, 9 + gfx_text_width(FONT_SMALL, T("Noclip")), label_y,
+             deaths, rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    label_y += 12;
+  }
+  if (app.show_hitboxes)
+    gfx_text(FONT_SMALL, 5, label_y, T("Hitboxes"), rgb(80, 190, 255), rgb(80, 190, 255), 105);
   if (!app.paused && !app.end_menu && !app.g.complete) gfx_sprite(SPR_BTN_PAUSE, 302, 16, 0, 0xffff, 110, BLEND_NORMAL);
   if (app.paused) pause_draw();
   if (app.end_menu) end_draw();
+}
+
+/* Run Port mouse hit testing for gameplay overlays. */
+uint32_t play_pointer(int x, int y) {
+  if (app.paused) {
+    if (y >= 150 && y <= 205) {
+      static const int centers[4] = {56, 130, 204, 268};
+      int best = 0, distance = 1000;
+      for (int i = 0; i < 4; i++) {
+        int d = x - centers[i]; if (d < 0) d = -d;
+        if (d < distance) { distance = d; best = i; }
+      }
+      app.sel = best;
+      return K_OK;
+    }
+    if (y < 48 && x < 45) return K_BACK;
+    return 0;
+  }
+  if (app.end_menu) {
+    if (y >= 155 && y <= 220) {
+      end_sel = x < 160 ? 0 : 1;
+      return K_OK;
+    }
+    return 0;
+  }
+  if (y <= 42 && x >= 270) return K_BACK;
+  return K_OK; /* the game surface is also the jump/tap control */
 }
