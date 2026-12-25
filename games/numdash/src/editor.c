@@ -519,10 +519,12 @@ static void place_line(int x0, int y0, int x1, int y1) {
   int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
   int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
   int err = dx + dy;
+  bool first = true;
   for (;;) {
     app.cur_x = x0;
     app.cur_y = y0;
-    place();
+    if (!first) place();
+    first = false;
     if (x0 == x1 && y0 == y1) break;
     int e2 = 2 * err;
     if (e2 >= dy) { err += dy; x0 += sx; }
@@ -725,6 +727,8 @@ void editor_tick(void) {
         if (app.edit_cam_x > 63000) app.edit_cam_x = 63000;
         if (app.edit_cam_y < 0) app.edit_cam_y = 0;
         if (app.edit_cam_y > 1200) app.edit_cam_y = 1200;
+        app.cur_x = clampi((int)((mx + app.edit_cam_x) / 30.0f), 0, 2100);
+        app.cur_y = clampi((int)((my + app.edit_cam_y) / 30.0f), 0, 39);
       }
       mouse_last_x = mx; mouse_last_y = my;
     }
