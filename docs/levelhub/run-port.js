@@ -1,0 +1,341 @@
+/* Run Port shell, community browser and per-account save bridge.
+ * The actual SDL/EADK game runtime is added separately; this file deliberately
+ * does not pretend the placeholder stage is playable before that runtime exists. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const screen = $('runPortScreen');
+  const openButton = $('openRunPort');
+  if (!screen || !openButton) return;
+
+  let client = null;
+  let session = null;
+  let activeTab = 'builtin';
+  let page = 0;
+  let searchTerm = '';
+  let listType = 'calclist';
+  let selectedPublishedLevel = null;
+  let saveTimer = null;
+  let saveData = {};
+  let saveUpdatedAt = 0;
+  let authListenerReady = false;
+  const PAGE_SIZE = 6;
+  const SAVE_SCHEMA_VERSION = 1;
+  const EMPTY_SAVE = () => ({
+    builtInLevels: {},
+    publishedLevels: {},
+    settings: {},
+    unlocks: {},
+    schemaVersion: SAVE_SCHEMA_VERSION
+  });
+
+  function setSaveStatus(message) {
+    const el = $('runPortSaveStatus');
+    if (el) el.textContent = message;
+  }
+  function guestSaveKey() { return 'numdash-run-port-guest-save'; }
+  function accountSaveKey(userId) { return 'numdash-run-port-save:' + userId; }
+  function readLocal(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && parsed.data && typeof parsed.data === 'object'
+        ? parsed : null;
+    } catch (_) { return null; }
+  }
+  function writeLocal(key, data, updatedAt) {
+    try {
+      localStorage.setItem(key, JSON.stringify({
+        schemaVersion: SAVE_SCHEMA_VERSION,
+        updatedAt,
+        data
+      }));
+    } catch (error) {
+      setSaveStatus('Local save unavailable: ' + (error.message || String(error)));
+    }
+  }
+  function ensureClient() {
+    if (client) return client;
+    const cfg = window.NUMDASH_SUPABASE;
+    if (!window.supabase || !cfg || !cfg.url || !cfg.publishableKey) {
+      throw new Error('The Level Hub account service is not available.');
+    }
+    client = window.supabase.createClient(cfg.url, cfg.publishableKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    if (!authListenerReady) {
+      client.auth.onAuthStateChange((_event, nextSession) => {
+        session = nextSession;
+        window.setTimeout(() => activateAccountSave().catch(error =>
+          setSaveStatus('Save sync failed: ' + (error.message || String(error)))), 0);
+      });
+      authListenerReady = true;
+    }
+    return client;
+  }
+
+  async function activateAccountSave() {
+    const sb = ensureClient();
+    const userId = session && session.user && session.user.id;
+    if (!userId) {
+      const guest = readLocal(guestSaveKey());
+      saveData = guest ? guest.data : EMPTY_SAVE();
+      saveUpdatedAt = guest ? Number(guest.updatedAt) || 0 : 0;
+      setSaveStatus('Guest save on this browser only — sign in to sync across devices.');
+      return saveData;
+    }
+    const local = readLocal(accountSaveKey(userId));
+    const result = await sb.from('run_port_saves')
+      .select('save_data,schema_version,updated_at')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (result.error) throw result.error;
+    const cloud = result.data ? {
+      data: result.data.save_data || EMPTY_SAVE(),
+      updatedAt: Date.parse(result.data.updated_at) || 0
+    } : null;
+    if (local && (!cloud || Number(local.updatedAt) > cloud.updatedAt)) {
+      saveData = local.data;
+      saveUpdatedAt = Number(local.updatedAt) || Date.now();
+      await writeCloudSave();
+    } else if (cloud) {
+      saveData = cloud.data;
+      saveUpdatedAt = cloud.updatedAt;
+      writeLocal(accountSaveKey(userId), saveData, saveUpdatedAt);
+    } else {
+      saveData = local ? local.data : EMPTY_SAVE();
+      saveUpdatedAt = local ? Number(local.updatedAt) || Date.now() : Date.now();
+      writeLocal(accountSaveKey(userId), saveData, saveUpdatedAt);
+      await writeCloudSave();
+    }
+    setSaveStatus('Cloud save synced for this account.');
+    return saveData;
+  }
+
+  async function writeCloudSave() {
+    if (!session || !session.user || !session.user.id) return false;
+    const sb = ensureClient();
+    const userId = session.user.id;
+    const updatedAt = new Date().toISOString();
+    const result = await sb.from('run_port_saves').upsert({
+      user_id: userId,
+      save_data: saveData,
+      schema_version: SAVE_SCHEMA_VERSION,
+      updated_at: updatedAt
+    }, { onConflict: 'user_id' });
+    if (result.error) throw result.error;
+    saveUpdatedAt = Date.parse(updatedAt);
+    writeLocal(accountSaveKey(userId), saveData, saveUpdatedAt);
+    setSaveStatus('Saved to your account.');
+    return true;
+  }
+
+  function queueSave(nextData) {
+    if (!nextData || typeof nextData !== 'object' || Array.isArray(nextData)) {
+      throw new TypeError('Run Port save must be a JSON object.');
+    }
+    saveData = nextData;
+    const key = session && session.user ? accountSaveKey(session.user.id) : guestSaveKey();
+    saveUpdatedAt = Date.now();
+    writeLocal(key, saveData, saveUpdatedAt);
+    setSaveStatus(session ? 'Saving to your account…' : 'Saved locally — sign in to sync across devices.');
+    if (saveTimer) window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => {
+      saveTimer = null;
+      if (session) writeCloudSave().catch(error =>
+        setSaveStatus('Cloud save failed; local copy kept. ' + (error.message || String(error))));
+    }, 900);
+  }
+
+  window.numdashRunPortSave = Object.freeze({
+    load: () => saveData,
+    save: queueSave,
+    flush: async () => {
+      if (saveTimer) { window.clearTimeout(saveTimer); saveTimer = null; }
+      if (session) return writeCloudSave();
+      return false;
+    }
+  });
+
+  function showScreen(show) {
+    screen.hidden = !show;
+    document.body.style.overflow = show ? 'hidden' : '';
+    if (show) {
+      ensureClient();
+      client.auth.getSession().then(({ data, error }) => {
+        if (error) throw error;
+        session = data.session;
+        return activateAccountSave();
+      }).catch(error => setSaveStatus('Account/save setup failed: ' + (error.message || String(error))));
+      if (activeTab === 'published') loadPublished();
+      loadTop10();
+    }
+  }
+  openButton.addEventListener('click', () => showScreen(true));
+  $('closeRunPort').addEventListener('click', () => showScreen(false));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !screen.hidden) showScreen(false);
+  });
+
+  function setLevelTab(tab) {
+    activeTab = tab;
+    $('runPortBuiltInPanel').hidden = tab !== 'builtin';
+    $('runPortPublishedPanel').hidden = tab !== 'published';
+    $('runPortBuiltInTab').classList.toggle('runport-tab-active', tab === 'builtin');
+    $('runPortPublishedTab').classList.toggle('runport-tab-active', tab === 'published');
+    if (tab === 'published') loadPublished();
+  }
+  $('runPortBuiltInTab').addEventListener('click', () => setLevelTab('builtin'));
+  $('runPortPublishedTab').addEventListener('click', () => setLevelTab('published'));
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[char]);
+  }
+  function renderPublished(rows, count) {
+    const host = $('runPortPublishedLevels');
+    if (!rows.length) {
+      host.innerHTML = '<div class="runport-empty">No published levels found.</div>';
+    } else {
+      host.innerHTML = rows.map(row => (
+        '<button type="button" class="runport-level-row" data-level-id="' + escapeHtml(row.id) + '">' +
+          '<span><strong>' + escapeHtml(row.name) + '</strong><small>' + escapeHtml(row.creator_name || 'Unknown creator') + '</small></span>' +
+          '<span class="runport-id">ID ' + escapeHtml(row.level_number) + '</span></button>'
+      )).join('');
+      host.querySelectorAll('[data-level-id]').forEach(button => {
+        button.addEventListener('click', () => {
+          selectedPublishedLevel = rows.find(row => row.id === button.dataset.levelId) || null;
+          if (!selectedPublishedLevel) return;
+          $('runPortGameStage').innerHTML =
+            '<div class="runport-stage-inner"><h3>' + escapeHtml(selectedPublishedLevel.name) + '</h3>' +
+            '<p>By ' + escapeHtml(selectedPublishedLevel.creator_name || 'Unknown creator') + '</p>' +
+            '<p class="runport-not-ready">LEVEL SELECTED · BROWSER GAME RUNTIME NOT CONNECTED YET</p></div>';
+          const key = selectedPublishedLevel.id;
+          if (!saveData.publishedLevels) saveData.publishedLevels = {};
+          if (!saveData.publishedLevels[key]) {
+            saveData.publishedLevels[key] = { bestPercent: 0, attempts: 0, coins: [] };
+            queueSave(saveData);
+          }
+        });
+      });
+    }
+    const pages = Math.max(1, Math.ceil((count || 0) / PAGE_SIZE));
+    $('runPortPageLabel').textContent = 'PAGE ' + (page + 1) + ' / ' + pages;
+    $('runPortPrev').disabled = page <= 0;
+    $('runPortNext').disabled = page + 1 >= pages;
+  }
+
+  async function loadPublished() {
+    const host = $('runPortPublishedLevels');
+    if (!host) return;
+    host.innerHTML = '<div class="runport-empty">Loading published levels…</div>';
+    try {
+      const sb = ensureClient();
+      const term = searchTerm.trim();
+      let query = sb.from('levels')
+        .select('id,level_number,name,creator_name,description,official_stars,difficulty_override', { count: 'exact' })
+        .eq('status', 'published')
+        .order('level_number', { ascending: false });
+      if (term) {
+        if (/^\d+$/.test(term)) {
+          query = query.eq('level_number', Number(term));
+        } else if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(term)) {
+          query = query.eq('id', term);
+        } else {
+          query = query.ilike('name', '%' + term.replace(/[%_*]/g, '') + '%');
+        }
+      } else {
+        query = query.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
+      }
+      const { data, error, count } = await query;
+      if (error) throw error;
+      renderPublished(data || [], count || 0);
+    } catch (error) {
+      host.innerHTML = '<div class="runport-empty">Could not load published levels: ' + escapeHtml(error.message || String(error)) + '</div>';
+    }
+  }
+  function submitSearch() {
+    searchTerm = $('runPortSearch').value.trim();
+    page = 0;
+    loadPublished();
+  }
+  $('runPortSearchButton').addEventListener('click', submitSearch);
+  $('runPortSearch').addEventListener('keydown', event => {
+    if (event.key === 'Enter') submitSearch();
+  });
+  $('runPortPrev').addEventListener('click', () => { if (page > 0) { page--; loadPublished(); } });
+  $('runPortNext').addEventListener('click', () => { page++; loadPublished(); });
+
+  function setListType(type) {
+    listType = type;
+    $('runPortCalclistTab').classList.toggle('runport-tab-active', type === 'calclist');
+    $('runPortImpossibleTab').classList.toggle('runport-tab-active', type === 'impossible');
+    $('runPortTop10Title').textContent = type === 'impossible' ? 'THE IMPOSSIBLE CALCLIST' : 'THE CALCLIST';
+    loadTop10();
+  }
+  $('runPortCalclistTab').addEventListener('click', () => setListType('calclist'));
+  $('runPortImpossibleTab').addEventListener('click', () => setListType('impossible'));
+
+  async function loadTop10() {
+    const host = $('runPortTop10List');
+    if (!host) return;
+    host.innerHTML = '<div class="runport-empty">Loading TOP 10…</div>';
+    try {
+      const sb = ensureClient();
+      const entriesResult = await sb.from('calclist_entries')
+        .select('level_id,position')
+        .eq('list_type', listType)
+        .order('position', { ascending: true })
+        .limit(10);
+      if (entriesResult.error) throw entriesResult.error;
+      const entries = entriesResult.data || [];
+      const ids = entries.map(entry => entry.level_id);
+      let levelsById = {};
+      if (ids.length) {
+        const levelsResult = await sb.from('levels')
+          .select('id,name,level_number,creator_name')
+          .in('id', ids)
+          .eq('status', 'published');
+        if (levelsResult.error) throw levelsResult.error;
+        levelsById = Object.fromEntries((levelsResult.data || []).map(level => [level.id, level]));
+      }
+      const impossible = listType === 'impossible';
+      const rows = entries.map((entry, index) => {
+        const level = levelsById[entry.level_id];
+        const name = level ? level.name : 'Unavailable level';
+        const cls = impossible ? ' impossible' : '';
+        const viewClass = impossible ? 'view-edit' : 'gray';
+        const playClass = impossible ? 'play' : 'red';
+        return '<div class="runport-top10-entry' + cls + '">' +
+          '<span class="rank">' + (index + 1) + '</span>' +
+          '<span class="entry-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</span>' +
+          '<button class="' + viewClass + '" type="button" disabled>VIEW/EDIT</button>' +
+          '<button class="' + playClass + '" type="button" disabled>PLAY</button></div>';
+      });
+      while (rows.length < 10) {
+        rows.push('<div class="runport-top10-entry' + (impossible ? ' impossible' : '') + '">' +
+          '<span class="rank">' + (rows.length + 1) + '</span><span class="entry-name">—</span>' +
+          '<button class="' + (impossible ? 'view-edit' : 'gray') + '" type="button" disabled>VIEW/EDIT</button>' +
+          '<button class="' + (impossible ? 'play' : 'red') + '" type="button" disabled>PLAY</button></div>');
+      }
+      host.innerHTML = rows.join('');
+    } catch (error) {
+      host.innerHTML = '<div class="runport-empty">Could not load this TOP 10: ' + escapeHtml(error.message || String(error)) + '</div>';
+    }
+  }
+
+  // Establish the existing Hub account session immediately, not only after the
+  // player opens Run Port, so save calls from the future WASM runtime can work.
+  try {
+    const sb = ensureClient();
+    sb.auth.getSession().then(({ data, error }) => {
+      if (error) throw error;
+      session = data.session;
+      return activateAccountSave();
+    }).catch(error => setSaveStatus('Run Port save setup failed: ' + (error.message || String(error))));
+  } catch (error) {
+    setSaveStatus(error.message || String(error));
+  }
+})();
