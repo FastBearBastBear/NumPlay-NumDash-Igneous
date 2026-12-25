@@ -84,7 +84,7 @@ static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
-static bool mouse_left_was_down, mouse_right_was_down;
+static bool mouse_left_was_down, mouse_right_was_down, mouse_save_press;
 static uint32_t mouse_left_started;
 static int mouse_last_x, mouse_last_y, mouse_last_cell_x = -1, mouse_last_cell_y = -1;
 static bool page_warning_open;
@@ -512,6 +512,23 @@ static void place(void) {
   edited();
 }
 
+/* Paint every crossed cell, not just the frames where the pointer happened
+   to be sampled, so quick mouse movements do not leave gaps. */
+static void place_line(int x0, int y0, int x1, int y1) {
+  int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+  int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  int err = dx + dy;
+  for (;;) {
+    app.cur_x = x0;
+    app.cur_y = y0;
+    place();
+    if (x0 == x1 && y0 == y1) break;
+    int e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+
 static void erase(void) {
   int i = find_in_cell(app.cur_x, app.cur_y, 1);
   if (i < 0) return;
@@ -712,7 +729,8 @@ void editor_tick(void) {
     }
     if (left && !mouse_left_was_down) {
       mouse_left_started = platform_millis();
-      if (my >= 0 && my <= 31 && mx >= 252 && mx <= 315) {
+      mouse_save_press = my >= 0 && my <= 31 && mx >= 252 && mx <= 315;
+      if (mouse_save_press) {
         app_notice(save_level() ? T("LEVEL SAVED") : T("SAVE FAILED - STORAGE FULL"));
         mouse_last_cell_x = mouse_last_cell_y = -1;
       } else if (my >= 0 && my < 150) {
@@ -722,7 +740,7 @@ void editor_tick(void) {
         mouse_last_cell_x = app.cur_x;
         mouse_last_cell_y = app.cur_y;
       }
-    } else if (left && my >= 0 && my < 150) {
+    } else if (left && !mouse_save_press && my >= 0 && my < 150) {
       uint32_t held_ms = platform_millis() - mouse_left_started;
       int cell_x = clampi((int)((mx + app.edit_cam_x) / 30.0f), 0, 2100);
       int cell_y = clampi((int)((my + app.edit_cam_y) / 30.0f), 0, 39);
@@ -730,7 +748,7 @@ void editor_tick(void) {
       app.cur_y = cell_y;
       if (held_ms >= 350) {
         if (cell_x != mouse_last_cell_x || cell_y != mouse_last_cell_y) {
-          place();
+          place_line(mouse_last_cell_x, mouse_last_cell_y, cell_x, cell_y);
           mouse_last_cell_x = cell_x;
           mouse_last_cell_y = cell_y;
         }
@@ -738,6 +756,7 @@ void editor_tick(void) {
     }
     if (!left) {
       mouse_last_cell_x = mouse_last_cell_y = -1;
+      mouse_save_press = false;
     }
     mouse_left_was_down = left;
     mouse_right_was_down = right;
