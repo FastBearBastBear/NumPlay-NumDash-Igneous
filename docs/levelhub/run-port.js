@@ -217,6 +217,7 @@
     load: () => saveData,
     save: queueSave,
     isSignedIn: () => !!(session && session.user && session.user.id),
+    isGameActive: () => !!(runtimeFrame && runtimeFrame.isConnected),
     getGameStorage: () => typeof saveData.gameStorageBase64 === 'string' ? saveData.gameStorageBase64 : null,
     setGameStorage: encoded => {
       if (!session || !session.user || !session.user.id) throw new Error('Sign in to use your account’s Virtual Calculator save.');
