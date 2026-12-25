@@ -54,7 +54,8 @@ static bool palette_deco_block(unsigned type) {
   /* Grid slopes are functional base tiles, not optional deco blocks. */
   if (type == OT_GRID_SLOPE || type == OT_GRID_WSLOPE || type == OT_BLOCK_WSLOPE) return false;
   for (unsigned i = 0; i < sizeof(palette_sawblade_types) / sizeof(palette_sawblade_types[0]); i++)
-    if (type == palette_sawblade_types[i]) return false;
+    if (type == palette_sawblade_types[i])
+      return objdefs[type].hit == HIT_NONE;
   if (palette_invisible(type) || palette_fake(type)) return false;
   if (type <= OT_TOUCH && !palette_original_blockset_decoration(type)) return false;
   return objdefs[type].special == SP_NONE;
