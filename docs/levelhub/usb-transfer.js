@@ -4,24 +4,81 @@
 (() => {
   const $ = id => document.getElementById(id);
   const S = window.npSaves, U = window.npUsb;
-  let calc = null, snapshot = null, busy = false;
+  let calc = null, snapshot = null, busy = false, virtualMode = false;
+  const isConnected = () => virtualMode || (!!calc && !!snapshot);
+  function virtualFiles() {
+    const api = window.numdashRunPortSave;
+    if (!api || !api.isSignedIn || !api.isSignedIn()) throw new Error('Sign in to use your account’s Virtual Calculator save.');
+    const encoded = api.getGameStorage(), files = new Map();
+    if (!encoded) return files;
+    let raw; try { raw = atob(encoded); } catch (_) { throw new Error('Virtual Calculator save could not be decoded.'); }
+    const bytes = Uint8Array.from(raw, ch => ch.charCodeAt(0));
+    let at = 0;
+    while (at + 2 <= bytes.length) {
+      const total = rd16(bytes, at);
+      if (!total) return files;
+      if (total < 4 || total > bytes.length - at - 2) throw new Error('Virtual Calculator save has an invalid file record.');
+      let end = at + 2;
+      while (end < at + 2 + total && bytes[end] !== 0) end++;
+      if (end >= at + 2 + total) throw new Error('Virtual Calculator save contains a file without a name.');
+      const name = new TextDecoder().decode(bytes.slice(at + 2, end));
+      if (!name || files.has(name)) throw new Error('Virtual Calculator save contains an empty or duplicate filename.');
+      files.set(name, bytes.slice(end + 1, at + 2 + total));
+      at += 2 + total;
+    }
+    throw new Error('Virtual Calculator save is missing its end marker.');
+  }
+  function encodeVirtualFiles(files) {
+    const chunks = []; let size = 2;
+    for (const [name, data] of files) {
+      const n = new TextEncoder().encode(name);
+      if (!n.length || n.length > 32 || !(data instanceof Uint8Array)) throw new Error('Virtual Calculator file is invalid.');
+      const rawLength = n.length + 1 + data.length, granule = /\\.ndl$/i.test(name) ? 512 : 1;
+      const total = Math.ceil((2 + rawLength) / granule) * granule;
+      const record = new Uint8Array(2 + total);
+      wr16(record, 0, total); record.set(n, 2); record[2 + n.length] = 0; record.set(data, 3 + n.length);
+      chunks.push(record); size += record.length;
+    }
+    if (size > 65536) throw new Error('Virtual Calculator storage is full.');
+    const out = new Uint8Array(size); let at = 0;
+    for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
+    return btoa(Array.from(out, b => String.fromCharCode(b)).join(''));
+  }
+  function currentFiles() { return virtualMode ? virtualFiles() : S.saves(snapshot.files); }
+  async function commitVirtualFiles(files) {
+    const api = window.numdashRunPortSave;
+    if (!api || !api.setGameStorage) throw new Error('Virtual Calculator save is unavailable.');
+    api.setGameStorage(encodeVirtualFiles(files));
+  }
+  function virtualConnect() {
+    if (busy || calc || virtualMode) return;
+    try {
+      const api = window.numdashRunPortSave;
+      if (!api || !api.isSignedIn || !api.isSignedIn()) throw new Error('Sign in to connect your account’s Virtual Calculator.');
+      virtualFiles(); virtualMode = true; snapshot = { files: true };
+      status('Connected: Virtual Calculator · using this account’s Run Port save.');
+    } catch (error) { status(error.message || 'Could not connect to Virtual Calculator.'); }
+    controls();
+  }
   const slotName = n => 'numdash' + n + '.ndl';
   function status(message) { $('usbStatus').textContent = message; }
   function controls() {
-    const connected = !!calc && !!snapshot && !busy;
-    $('usbConnect').disabled = busy || !!calc;
+    const connected = isConnected() && !busy;
+    $('usbConnect').disabled = busy || !!calc || virtualMode;
+    if ($('usbUsePort')) $('usbUsePort').disabled = busy || !!calc || virtualMode;
     $('usbSlot').disabled = busy;
     $('usbUpload').disabled = !connected;
     $('usbDownload').disabled = !connected || !window.numdashSelectedRecord;
     if ($('usbExportGD')) $('usbExportGD').disabled = !connected;
     document.querySelectorAll('[data-download-calclist-top10]').forEach(b=>b.disabled=!connected||busy);
-    $('usbDisconnect').disabled = busy || !calc;
-    document.querySelectorAll('[data-usb-connect]').forEach(b=>b.disabled=busy||!!calc);
-    document.querySelectorAll('[data-usb-disconnect]').forEach(b=>b.disabled=busy||!calc);
+    $('usbDisconnect').disabled = busy || !isConnected();
+    document.querySelectorAll('[data-usb-connect]').forEach(b=>b.disabled=busy||!!calc||virtualMode);
+    document.querySelectorAll('[data-use-port]').forEach(b=>b.disabled=busy||!!calc||virtualMode);
+    document.querySelectorAll('[data-usb-disconnect]').forEach(b=>b.disabled=busy||!isConnected());
     document.querySelectorAll('[data-usb-status]').forEach(el=>{
       el.textContent=busy?'Calculator connection is busy…':connected
-        ? 'Connected: '+(calc.model||'NumWorks')+(calc.software?' · Epsilon '+calc.software:'')+'. You can download this list to NumDash.'
-        : 'Not connected. Connect your NumWorks calculator to download the Top 10.';
+        ? (virtualMode ? 'Connected: Virtual Calculator · using this account’s Run Port save.' : 'Connected: '+(calc.model||'NumWorks')+(calc.software?' · Epsilon '+calc.software:'')+'. You can download this list to NumDash.')
+        : 'Not connected. Connect your NumWorks calculator or choose Use Port.';
     });
     if ($('batchConnect')) $('batchConnect').disabled = busy || !!calc;
     if ($('batchDisconnect')) $('batchDisconnect').disabled = busy || !calc;
@@ -30,6 +87,7 @@
     if ($('batchWriteButton')) $('batchWriteButton').disabled = !connected;
   }
   async function refresh() {
+    if (virtualMode) { snapshot = { files: true }; return; }
     snapshot = await calc.files();
     if (!snapshot.files) throw new Error("The calculator's Epsilon file list could not be read safely.");
     status('Connected: ' + (calc.model || 'NumWorks') + (calc.software ? ' · Epsilon ' + calc.software : '') + '. Choose a slot.');
@@ -48,7 +106,8 @@
     } finally { busy = false; controls(); }
   }
   async function disconnect() {
-    if (!calc || busy) return;
+    if (!isConnected() || busy) return;
+    if (virtualMode) { virtualMode = false; snapshot = null; status('Virtual Calculator disconnected.'); controls(); return; }
     busy = true; controls();
     const old = calc; calc = null; snapshot = null;
     try { await old.close(); status('Calculator disconnected.'); }
@@ -387,6 +446,8 @@
   $('usbSlot').innerHTML = Array.from({length:26}, (_,i) =>
     '<option value="' + (i+1) + '">SLOT ' + (i+1) + '</option>').join('');
   $('usbConnect').addEventListener('click', connect);
+  if ($('usbUsePort')) $('usbUsePort').addEventListener('click', virtualConnect);
+  document.querySelectorAll('[data-use-port]').forEach(b=>b.addEventListener('click',virtualConnect));
   $('usbDisconnect').addEventListener('click', disconnect);
   document.querySelectorAll('[data-usb-connect]').forEach(b=>b.addEventListener('click',connect));
   document.querySelectorAll('[data-usb-disconnect]').forEach(b=>b.addEventListener('click',disconnect));
