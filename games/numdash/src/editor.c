@@ -112,14 +112,6 @@ static bool mouse_left_was_down, mouse_right_was_down, mouse_ui_press;
 static uint32_t mouse_left_started;
 static int mouse_last_x, mouse_last_y, mouse_last_cell_x = -1, mouse_last_cell_y = -1;
 
-/* Convert SDL's logical screen coordinates back through the same 2/3 scale
-   and camera transform used by wx_to_sx()/wy_to_sy() when drawing the editor. */
-static void editor_mouse_cell(int mx, int my, int *cell_x, int *cell_y) {
-  float world_x = app.edit_cam_x + (float)mx * 1.5f;
-  float world_y = app.edit_cam_y + (240.0f - (float)my) * 1.5f - GROUND_OFFSET;
-  if (cell_x) *cell_x = clampi((int)floorf(world_x / 30.0f), 0, 2100);
-  if (cell_y) *cell_y = clampi((int)floorf(world_y / 30.0f), 0, 39);
-}
 static bool page_warning_open;
 static int page_warning_sel = 1;
 static int page_warning_return_page;
@@ -292,6 +284,15 @@ static const char *theme_label(unsigned theme) {
 }
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+/* Convert SDL's logical screen coordinates back through the same 2/3 scale
+   and camera transform used by wx_to_sx()/wy_to_sy() when drawing the editor. */
+static void editor_mouse_cell(int mx, int my, int *cell_x, int *cell_y) {
+  float world_x = app.edit_cam_x + (float)mx * 1.5f;
+  float world_y = app.edit_cam_y + (240.0f - (float)my) * 1.5f - GROUND_OFFSET;
+  if (cell_x) *cell_x = clampi((int)floorf(world_x / 30.0f), 0, 2100);
+  if (cell_y) *cell_y = clampi((int)floorf(world_y / 30.0f), 0, 39);
+}
 
 /* Editor order: Normal, Fast, Faster, Fastest, Slow. The stored values
    remain compatible with existing custom levels. */
