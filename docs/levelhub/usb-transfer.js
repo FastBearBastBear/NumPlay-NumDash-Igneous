@@ -181,6 +181,7 @@
     } finally {busy=false;controls();}
   }
   async function batchWriteLevels(items) {
+    if (virtualMode) throw new Error('Batch transfers are available only with a physical USB calculator connection.');
     if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for multi-select USB transfers.');
     if(!isConnected()||busy)throw new Error('Connect your calculator or choose Use Port first.');
     if(!Array.isArray(items)||!items.length||items.length>16)throw new Error('Select between 1 and 16 levels.');
@@ -349,16 +350,22 @@
       wr32(extra,4,ndCrc32(extra.slice(8)));
       writes.push({name:'numdash.ndc',data:extra});
       const oldTopTen=[...saved.keys()].filter(name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name));
-      const result=S.put(snapshot.list,[{
-        id:'numdash-calclist-top10',
-        remove:oldTopTen,
-        forget:name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name),
-        write:writes
-      }]);
-      if(result.failed.length)throw new Error(result.failed[0].why==='room'
-        ?'The calculator does not have enough free storage for this list. No files were changed.'
-        :'The calculator rejected this Top 10 transfer ('+result.failed[0].why+').');
-      await calc.change(snapshot.list,result.after);
+      if (virtualMode) {
+        oldTopTen.forEach(name => saved.delete(name));
+        writes.forEach(item => saved.set(item.name, item.data));
+        await commitVirtualFiles(saved);
+      } else {
+        const result=S.put(snapshot.list,[{
+          id:'numdash-calclist-top10',
+          remove:oldTopTen,
+          forget:name=>/^numdash(?:1[7-9]|2[0-6])\.ndl$/i.test(name),
+          write:writes
+        }]);
+        if(result.failed.length)throw new Error(result.failed[0].why==='room'
+          ?'The calculator does not have enough free storage for this list. No files were changed.'
+          :'The calculator rejected this Top 10 transfer ('+result.failed[0].why+').');
+        await calc.change(snapshot.list,result.after);
+      }
       await refresh();
       const blank=10-levels.length;
       status('Downloaded '+levels.length+' level'+(levels.length===1?'':'s')+' to NumDash Page 3'+(blank?'; '+blank+' unused slot'+(blank===1?' is':'s are')+' blank.':' with all ten slots filled.')+' Your first 16 My Levels slots were left unchanged.');
@@ -426,11 +433,16 @@
         { name: 'numdash.ndc', data: extra }
       ];
       if (resetProgress) writes.push({ name: 'numdash.nds', data: resetProgress });
-      const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: writes }]);
-      if (result.failed.length) throw new Error(result.failed[0].why === 'room'
-        ? 'The calculator does not have enough free storage for the level and rating data.'
-        : 'The calculator file list rejected this transfer (' + result.failed[0].why + ').');
-      await calc.change(snapshot.list, result.after);
+      if (virtualMode) {
+        writes.forEach(item => saved.set(item.name, item.data));
+        await commitVirtualFiles(saved);
+      } else {
+        const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: writes }]);
+        if (result.failed.length) throw new Error(result.failed[0].why === 'room'
+          ? 'The calculator does not have enough free storage for the level and rating data.'
+          : 'The calculator file list rejected this transfer (' + result.failed[0].why + ').');
+        await calc.change(snapshot.list, result.after);
+      }
       await refresh();
       status('Downloaded “' + record.name + '” to calculator slot ' + slot +
         (trustedStars ? ' with its official ' + trustedStars + '-star Gold rating.' : ' with no official Gold rating.'));
