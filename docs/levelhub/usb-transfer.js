@@ -14,9 +14,23 @@
     let raw; try { raw = atob(encoded); } catch (_) { throw new Error('Virtual Calculator save could not be decoded.'); }
     const bytes = Uint8Array.from(raw, ch => ch.charCodeAt(0));
     let at = 0;
-    while (at + 2 <= bytes.length) {
+    while (at < bytes.length) {
+      // The normal Epsilon record arena ends with a two-byte zero marker.
+      // Some older/partially exported Virtual Calculator saves stop directly
+      // after the last complete record (or retain only one zero padding byte).
+      // Accept that legacy EOF only at a record boundary; never skip a partial
+      // record or non-zero trailing data.
+      if (at + 2 > bytes.length) {
+        for (let i = at; i < bytes.length; i++)
+          if (bytes[i] !== 0) throw new Error('Virtual Calculator save has a truncated end marker.');
+        return files;
+      }
       const total = rd16(bytes, at);
-      if (!total) return files;
+      if (!total) {
+        for (let i = at; i < bytes.length; i++)
+          if (bytes[i] !== 0) throw new Error('Virtual Calculator save contains data after its end marker.');
+        return files;
+      }
       if (total < 4 || total > bytes.length - at - 2) throw new Error('Virtual Calculator save has an invalid file record.');
       let end = at + 2;
       while (end < at + 2 + total && bytes[end] !== 0) end++;
@@ -34,7 +48,9 @@
       files.set(name, data);
       at += 2 + total;
     }
-    throw new Error('Virtual Calculator save is missing its end marker.');
+    // EOF exactly between records is a valid legacy save. Writes below always
+    // restore the canonical two-byte end marker.
+    return files;
   }
   function encodeVirtualFiles(files) {
     const chunks = []; let size = 2;
