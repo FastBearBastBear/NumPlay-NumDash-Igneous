@@ -1701,6 +1701,42 @@ void creator_tick(void) {
   }
 }
 
+uint32_t creator_pointer(int x, int y) {
+  if (keys_open) return K_OK;
+  if (attempts_open) {
+    if (y >= 195 && x < 85) return K_LEFT;
+    if (y >= 195 && x > 235) return K_RIGHT;
+    return K_EXE;
+  }
+  if (page_warning_open) {
+    page_warning_sel = x < 160 ? 0 : 1;
+    return K_OK;
+  }
+  if (y < 42 && x < 52) return K_BACK;
+  if (y < 42 && x >= 235 && x <= 280) { app.row = -1; app.sel = 0; return K_OK; }
+  if (y < 42 && x > 282) { app.row = -1; app.sel = 1; return K_OK; }
+  if (y >= 214 && y <= 239) {
+    if (x < 55 && app.creator_page >= 1) { app.row = -1; app.sel = 2; return K_OK; }
+    if (x > 265 && app.creator_page <= 2) { app.row = -1; app.sel = 3; return K_OK; }
+  }
+  if (y >= 44 && y < 212) {
+    int rows = app.creator_page >= 2 ? 5 : 4;
+    int col = x >= 160 ? 1 : 0;
+    int row = app.creator_page >= 2 ? (y - 48) / 32 : (y - 44) / 42;
+    if (row >= 0 && row < rows) {
+      app.row = col * rows + row;
+      int local_y = y - (app.creator_page >= 2 ? 48 + row * 32 : 44 + row * 42);
+      int edit_y = app.creator_page >= 2 ? 8 : 9;
+      int play_y = app.creator_page >= 2 ? 23 : 28;
+      if (x >= (col ? 270 : 118) && local_y >= edit_y - 5 && local_y <= edit_y + 8) app.sel = 0;
+      else if (x >= (col ? 270 : 118) && local_y >= play_y - 5 && local_y <= play_y + 9) app.sel = 1;
+      else app.sel = x >= (col ? 300 : 150) ? 1 : 0;
+      return K_OK;
+    }
+  }
+  return 0;
+}
+
 void creator_draw(void) {
   ui_gradient_bg(rgb(0, 102, 255));
   gfx_sprite(SPR_ARROW_BACK, 22, 26, 0, 0xffff, 256, BLEND_NORMAL);
