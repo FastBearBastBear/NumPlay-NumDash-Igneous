@@ -180,14 +180,14 @@ static void record_custom_best(unsigned percent) {
 
 static void on_death(void) {
   int pct = (int)game_progress(&app.g);
-  bool noclip_disqualified_run = run_disqualified();
+  bool assisted_disqualified_run = run_disqualified();
   flush_jumps();
   death_len = progress.fast_reset ? 0.3f : 1.0f;
   if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
-    if (!noclip_disqualified_run && app.practice) {
+    if (!assisted_disqualified_run && app.practice) {
       if (pct > s->practice) s->practice = (uint8_t)pct;
-    } else if (!noclip_disqualified_run && pct > s->normal) {
+    } else if (!assisted_disqualified_run && pct > s->normal) {
       record_custom_best((unsigned)pct);
       s->normal = (uint8_t)pct;
       char buf[48];
@@ -229,31 +229,31 @@ static void init_rays(void) {
 }
 
 static void on_complete(void) {
-  bool noclip_disqualified_run = run_disqualified();
+  bool assisted_disqualified_run = run_disqualified();
   flush_jumps();
   app.complete_t = 0;
   phase2 = false;
   rings_a = rings_b = fireworks = 0;
   coins_run = coins_new = 0;
   /* Noclip-invalidated completions never award collected coins. */
-  coins_run = noclip_disqualified_run ? 0 :
+  coins_run = assisted_disqualified_run ? 0 :
     (app.g.coins & (uint8_t)((1u << app.L.coin_count) - 1));
   stars_new = false;
   stars_new_gold = false;
   if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (app.practice) {
-      if (!noclip_disqualified_run) s->practice = 100;
+      if (!assisted_disqualified_run) s->practice = 100;
     } else {
-      stars_new = !noclip_disqualified_run && !app.practice_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
+      stars_new = !assisted_disqualified_run && !app.practice_used && s->normal < 100 && app.level < LEVEL_COUNT && app.L.stars;
       if (stars_new) stars_new_gold = true; /* built-in levels carry official ratings */
-      if (!noclip_disqualified_run && s->normal < 100) {
+      if (!assisted_disqualified_run && s->normal < 100) {
         record_custom_best(100);
         s->normal = 100;
       }
       coins_new = coins_run & (uint8_t)~s->coins;
       s->coins |= coins_run;
-      if (!noclip_disqualified_run && !app.practice_used && app.level >= LEVEL_COUNT) {
+      if (!assisted_disqualified_run && !app.practice_used && app.level >= LEVEL_COUNT) {
         unsigned slot = (unsigned)(app.level - LEVEL_COUNT);
         uint32_t bit = (uint32_t)(1u << slot);
         if (slot < CUSTOM_SLOTS && app.L.stars) {
