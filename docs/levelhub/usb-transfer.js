@@ -92,7 +92,7 @@
     if ($('batchDisconnect')) $('batchDisconnect').disabled = busy || !isConnected();
     if ($('batchReadButton')) $('batchReadButton').disabled = !connected;
     if ($('batchExportGD')) $('batchExportGD').disabled = !connected;
-    if ($('batchWriteButton')) $('batchWriteButton').disabled = !connected;
+    if ($('batchWriteButton')) $('batchWriteButton').disabled = !connected || virtualMode;
   }
   async function refresh() {
     if (virtualMode) { snapshot = { files: true }; return; }
