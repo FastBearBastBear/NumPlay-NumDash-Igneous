@@ -247,9 +247,14 @@ static float scene_player_half(const Player *p) {
 }
 
 static void scene_draw_hitboxes(void) {
+  bool rotated_death = false, rotated_function = false;
   for (int i = 0; i < nhitboxes; i++) {
     const Hitbox *b = &hitboxes[i];
     color_t c = scene_hitbox_color(b->hit);
+    if (b->angle != 0) {
+      if (b->hit == HIT_HAZARD) rotated_death = true;
+      if (b->hit == HIT_SPECIAL) rotated_function = true;
+    }
     if (b->shape == SHAPE_CIRCLE) {
       gfx_ring((int)(wx_to_sx(G, b->x) * 16), (int)(wy_to_sy(G, b->y) * 16),
                (int)(b->radius * PX * 16), 16, c, 245, BLEND_NORMAL);
@@ -267,13 +272,20 @@ static void scene_draw_hitboxes(void) {
     }
   }
   /* The player has one shared non-rotating collision box, not separate
-     head/body/feet boxes. Draw both bodies independently in dual mode. */
+     head/body/feet boxes. Free-angle hazard/function tests also rotate that
+     same box by the player's current rotation. */
   if (!O.hide_player && !G->dead) {
     float ph = scene_player_half(&G->p);
+    float rot = G->p.rot * 0.017453293f;
     scene_world_box(G->p.x, G->p.y, ph, ph, 0, rgb(30, 145, 255));
+    if (rotated_death) scene_world_box(G->p.x, G->p.y, ph, ph, rot, rgb(255, 35, 35));
+    if (rotated_function) scene_world_box(G->p.x, G->p.y, ph, ph, rot, rgb(35, 255, 100));
     if (G->dual) {
       ph = scene_player_half(&G->p2);
+      rot = G->p2.rot * 0.017453293f;
       scene_world_box(G->p2.x, G->p2.y, ph, ph, 0, rgb(30, 145, 255));
+      if (rotated_death) scene_world_box(G->p2.x, G->p2.y, ph, ph, rot, rgb(255, 35, 35));
+      if (rotated_function) scene_world_box(G->p2.x, G->p2.y, ph, ph, rot, rgb(35, 255, 100));
     }
   }
 }
