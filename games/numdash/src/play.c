@@ -709,3 +709,28 @@ void play_draw(void) {
   if (app.paused) pause_draw();
   if (app.end_menu) end_draw();
 }
+
+/* Run Port mouse hit testing for gameplay overlays. */
+uint32_t play_pointer(int x, int y) {
+  if (app.paused) {
+    if (y >= 150 && y <= 205) {
+      static const int centers[4] = {56, 130, 204, 268};
+      int best = 0, distance = 1000;
+      for (int i = 0; i < 4; i++) {
+        int d = x - centers[i]; if (d < 0) d = -d;
+        if (d < distance) { distance = d; best = i; }
+      }
+      app.sel = best;
+      return K_OK;
+    }
+    if (y < 48 && x < 45) return K_BACK;
+    return K_OK;
+  }
+  if (app.end_menu) {
+    if (y >= 130 && x < 160) end_sel = 0;
+    else if (y >= 130) end_sel = 1;
+    return K_OK;
+  }
+  if (y <= 42 && x >= 270) return K_BACK;
+  return K_OK; /* the game surface is also the jump/tap control */
+}
