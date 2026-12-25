@@ -505,11 +505,14 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
   .runport-stage iframe:fullscreen{width:100vw;height:100vh;min-height:100vh;max-width:none;border:0;border-radius:0;background:#000}
 .runport-search{display:flex;gap:7px;margin-bottom:10px}
 .runport-search input{flex:1;width:100%;min-width:0}
-.runport-level-list{display:grid;gap:7px}
-.runport-level-row{display:flex;align-items:center;gap:10px;text-align:left;width:100%;background:linear-gradient(135deg,#514332,#342b22);border:1px solid #806548;border-radius:8px;padding:8px 10px;min-height:48px}
-.runport-level-row strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.runport-level-row small{display:block;color:#c9bda9;font-size:10px}
-.runport-level-row .runport-id{margin-left:auto;color:#b9afa1;font-size:10px;white-space:nowrap}
+.runport-level-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.runport-level-row{display:flex;align-items:center;gap:7px;text-align:left;width:100%;min-width:0;min-height:76px;background:linear-gradient(135deg,#c2763e,#8f4e2c);border:1px solid #e0a16b;border-bottom:3px solid #63351f;border-radius:5px;padding:8px;color:#fff;box-shadow:inset 0 1px 0 #f2bd8b}
+.runport-level-row:nth-child(even){background:linear-gradient(135deg,#a45b34,#754027)}
+.runport-slot-main{display:block;flex:1;min-width:0}
+.runport-level-row strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#fff}
+.runport-level-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4d7bd;font-size:9px}
+.runport-level-row .runport-slot-stats{margin-top:5px;color:#fff0d8;font-size:9px}
+.runport-slot-play{flex:none;background:linear-gradient(#5fd34c,#238c31);border:1px solid #a5f08c;border-bottom:2px solid #145b24;border-radius:4px;padding:7px 5px;font-size:9px;font-weight:900;color:#fff}
 .runport-pages,.runport-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .runport-pages span{color:#c9bda9;font-size:12px}
 .runport-stage{min-height:360px;display:grid;place-items:center;text-align:center;border:2px solid #53616c;border-radius:10px;background:linear-gradient(145deg,#122b3e,#1b4658 55%,#17232d);padding:24px}
@@ -533,7 +536,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 .runport-tab-active{outline:2px solid #f2d7a7;outline-offset:1px}
 .runport-empty{padding:18px;text-align:center;color:#b9afa1;background:#1c1d20;border-radius:8px}
 @media(max-width:850px){.runport-grid{grid-template-columns:1fr}.runport-stage{min-height:260px}}
-@media(max-width:560px){#runPortScreen{padding:10px}.runport-top h2{font-size:18px}.runport-top .runport-save-status{width:100%;margin-left:0}.runport-top10-list{grid-template-columns:1fr}}
+@media(max-width:560px){#runPortScreen{padding:10px}.runport-top h2{font-size:18px}.runport-top .runport-save-status{width:100%;margin-left:0}.runport-level-list{grid-template-columns:1fr}.runport-top10-list{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -545,11 +548,47 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
       <button class="gray" id="closeRunPort" type="button">BACK TO LEVEL HUB</button>
       <h2>RUN PORT</h2>
       <span class="runport-save-status" id="runPortSaveStatus">Checking account save…</span>
+      <button class="blue" id="runPortFullscreen" type="button">FULLSCREEN</button>
     </div>
     <div class="runport-grid">
       <aside class="runport-panel">
         <h3>LEVEL SELECT</h3>
+        <div class="runport-tabs">
+          <button class="blue runport-tab-active" id="runPortBuiltInTab" type="button">BUILT-IN</button>
+          <button class="blue" id="runPortPublishedTab" type="button">PUBLISHED</button>
+        </div>
+        <div id="runPortBuiltInPanel">
+          <p class="runport-help">Play the built-in NumDash levels in the native game selector.</p>
+        </div>
+        <div id="runPortPublishedPanel" hidden>
+          <div class="runport-search">
+            <input class="field" id="runPortSearch" type="search" placeholder="Search by level name, ID, or number" aria-label="Search published levels">
+            <button class="blue" id="runPortSearchButton" type="button">SEARCH</button>
+          </div>
+          <div class="runport-level-list" id="runPortPublishedLevels"><div class="runport-empty">Choose PUBLISHED to load community levels.</div></div>
+          <div class="runport-pages">
+            <button class="gray" id="runPortPrev" type="button" disabled>PREVIOUS</button>
+            <span id="runPortPageLabel">PAGE 1 / 1</span>
+            <button class="gray" id="runPortNext" type="button" disabled>NEXT</button>
+          </div>
+        </div>
+      </aside>
+      <section class="runport-panel">
+        <div class="runport-stage-heading">
+          <h3>NUMDASH</h3>
+        </div>
+        <div class="runport-stage" id="runPortGameStage">
+          <div class="runport-stage-inner">
+            <h3>RUN PORT</h3>
+            <p>The browser version runs NumDash with its built-in levels and Igneous features.</p>
+            <p class="runport-not-ready">Choose a level or start the built-in levels.</p>
+            <button class="green" id="runPortLaunchGame" type="button">PLAY BUILT-IN LEVELS</button>
+          </div>
+        </div>
       </section>
+    </div>
+  </div>
+</section>
     </div>
   </div>
 </section>
