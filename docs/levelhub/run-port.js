@@ -191,7 +191,22 @@
     }
   });
 
+  function resetGameStage() {
+    const stage = $('runPortGameStage');
+    if (!stage) return;
+    stage.innerHTML = '<div class="runport-stage-inner"><h3>RUN PORT</h3>' +
+      '<p>The browser version runs the NumDash game with its built-in levels and Igneous features.</p>' +
+      '<p class="runport-not-ready">BROWSER GAME RUNTIME IS BUILT DURING SITE DEPLOYMENT</p>' +
+      '<button class="green" id="runPortLaunchGame" type="button">PLAY BUILT-IN LEVELS</button></div>';
+  }
   function showScreen(show) {
+    if (!show && runtimeFrame) {
+      runtimeFrame.remove();
+      runtimeFrame = null;
+      resetGameStage();
+      window.numdashRunPortSave.flush().catch(error =>
+        setSaveStatus('Save sync delayed; local save retained. ' + (error.message || String(error))));
+    }
     screen.hidden = !show;
     document.body.style.overflow = show ? 'hidden' : '';
     if (show) {
@@ -207,8 +222,9 @@
   }
   openButton.addEventListener('click', () => showScreen(true));
   $('closeRunPort').addEventListener('click', () => showScreen(false));
-  $('runPortLaunchGame').addEventListener('click', async () => {
-    const button = $('runPortLaunchGame');
+  $('runPortGameStage').addEventListener('click', async event => {
+    const button = event.target.closest('#runPortLaunchGame');
+    if (!button) return;
     button.disabled = true;
     try {
       const sb = ensureClient();
@@ -226,7 +242,6 @@
       runtimeFrame = frame;
     } catch (error) {
       setSaveStatus('Could not launch NumDash: ' + (error.message || String(error)));
-    } finally {
       button.disabled = false;
     }
   });
