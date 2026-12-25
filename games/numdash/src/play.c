@@ -22,6 +22,7 @@ static float death_len;
 static uint16_t jumps_counted;
 static bool wait_for_jump_release;
 static bool noclip_used_this_attempt;
+static bool hitboxes_used_this_attempt;
 static uint32_t noclip_deaths_at_attempt_start;
 
 /* level complete */
@@ -52,12 +53,14 @@ static unsigned level_coins(void) { return app.L.coin_count; }
 
 /* Noclip is a learning aid only. Once used at any point in this play
    session, neither Normal nor Practice completion percentages may change. */
-static bool noclip_disqualified(void) {
+static bool run_disqualified(void) {
   if (app.noclip || app.g.noclip) {
     app.noclip_used = true;
     noclip_used_this_attempt = true;
   }
-  return noclip_used_this_attempt || app.noclip_deaths > noclip_deaths_at_attempt_start;
+  if (app.show_hitboxes) hitboxes_used_this_attempt = true;
+  return noclip_used_this_attempt || hitboxes_used_this_attempt ||
+         app.noclip_deaths > noclip_deaths_at_attempt_start;
 }
 
 static void flush_jumps(void) {
@@ -89,6 +92,7 @@ static void begin_attempt(bool first) {
   /* Each attempt is judged independently: noclip at any point from 0%
      through completion invalidates this attempt, even if later disabled. */
   noclip_used_this_attempt = app.noclip;
+  hitboxes_used_this_attempt = app.show_hitboxes;
   noclip_deaths_at_attempt_start = app.noclip_deaths;
   app.practice_used = app.practice;
   unshake();
@@ -176,7 +180,7 @@ static void record_custom_best(unsigned percent) {
 
 static void on_death(void) {
   int pct = (int)game_progress(&app.g);
-  bool noclip_disqualified_run = noclip_disqualified();
+  bool noclip_disqualified_run = run_disqualified();
   flush_jumps();
   death_len = progress.fast_reset ? 0.3f : 1.0f;
   if (!app.testing) {
@@ -225,7 +229,7 @@ static void init_rays(void) {
 }
 
 static void on_complete(void) {
-  bool noclip_disqualified_run = noclip_disqualified();
+  bool noclip_disqualified_run = run_disqualified();
   flush_jumps();
   app.complete_t = 0;
   phase2 = false;
@@ -343,6 +347,10 @@ void play_tick(void) {
     app.sel = PAUSE_RESUME;
     app.pause_t = 0;
     return;
+  }
+  if (app_hit(K_PAGE9) && (app.keys & K_SHIFT)) {
+    app.show_hitboxes = !app.show_hitboxes;
+    if (app.show_hitboxes) hitboxes_used_this_attempt = true;
   }
   if (app_hit(K_ERASE)) {
     app.noclip = !app.noclip;
@@ -469,6 +477,7 @@ void play_frame(float dt) {
   opts.show_percent = (progress.options & OPT_PERCENT) != 0;
   opts.show_bar = (progress.options & OPT_BAR) != 0;
   opts.low_detail = (progress.options & OPT_LOWDETAIL) != 0;
+  opts.show_hitboxes = app.show_hitboxes;
   opts.hide_player = g->complete || (respawn_phase > 0 && (respawn_phase & 1) == 0);
   opts.attempt = app.attempt;
   opts.attempt_x = app.attempt_x;
@@ -651,7 +660,10 @@ void play_draw(void) {
     gfx_format_uint(deaths, app.noclip_deaths);
     gfx_text(FONT_SMALL, 9 + gfx_text_width(FONT_SMALL, T("Noclip")), label_y,
              deaths, rgb(255, 255, 255), rgb(255, 255, 255), 105);
+    label_y += 12;
   }
+  if (app.show_hitboxes)
+    gfx_text(FONT_SMALL, 5, label_y, T("Hitboxes"), rgb(80, 190, 255), rgb(80, 190, 255), 105);
   if (!app.paused && !app.end_menu && !app.g.complete) gfx_sprite(SPR_BTN_PAUSE, 302, 16, 0, 0xffff, 110, BLEND_NORMAL);
   if (app.paused) pause_draw();
   if (app.end_menu) end_draw();
