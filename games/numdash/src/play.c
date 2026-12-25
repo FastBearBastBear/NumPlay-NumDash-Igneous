@@ -312,6 +312,11 @@ static void on_complete(void) {
 
 static void restart_session(void) {
   wait_for_jump_release = true;
+  /* A deliberate restart begins a fresh noclip-death count. */
+  app.noclip_deaths = 0;
+  app.g.noclip_deaths = 0;
+  app.g.noclip_contact = false;
+  app.g.noclip_contact_this_step = false;
   app.attempt = 0;
   app.session_jumps = 0;
   app.session_ticks = 0;
@@ -334,6 +339,11 @@ static void pause_tick(void) {
       flush_jumps();
       app.practice = !app.practice;
       app.checkpoint_count = 0;
+      /* Switching practice mode starts a fresh attempt and counter. */
+      app.noclip_deaths = 0;
+      app.g.noclip_deaths = 0;
+      app.g.noclip_contact = false;
+      app.g.noclip_contact_this_step = false;
       app.paused = false;
       begin_attempt(false);
       /* Arm after resetting/loading the attempt so the menu-confirm press
@@ -345,6 +355,11 @@ static void pause_tick(void) {
     default:
       wait_for_jump_release = true;
       flush_jumps();
+      /* The pause-menu Restart action resets noclip deaths as well. */
+      app.noclip_deaths = 0;
+      app.g.noclip_deaths = 0;
+      app.g.noclip_contact = false;
+      app.g.noclip_contact_this_step = false;
       app.paused = false;
       begin_attempt(false);
       break;
