@@ -920,10 +920,21 @@ void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale
         cherri_scale *= 0.96f;
       else if (mode == MODE_WAVE)
         cherri_scale *= 0.95f * 1.04f;
-      if (mode == MODE_UFO)
+      if (mode == MODE_UFO) {
         gfx_sprite_ex_y(cherri, x16, y16, a16, (int)(256 * cherri_scale), 218, upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
-      else
+      } else if (mode == MODE_WAVE) {
+        /* The wave artwork's visual core sits left of the image centre.
+           Offset its draw anchor so that core, not the arrow's full-image
+           centre, stays on the wave's gameplay hitbox. Keep hitbox geometry
+           and the established sprite scale unchanged. */
+        float offset = 3.5f * cherri_scale;
+        float angle = rot * 3.14159265f / 180.0f;
+        int wave_x16 = x16 - (int)(offset * cosf(angle) * 16.0f);
+        int wave_y16 = y16 - (int)(offset * sinf(angle) * 16.0f);
+        gfx_sprite_ex(cherri, wave_x16, wave_y16, a16, (int)(256 * cherri_scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
+      } else {
         gfx_sprite_ex(cherri, x16, y16, a16, (int)(256 * cherri_scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
+      }
       return;
     }
   }
