@@ -114,6 +114,7 @@ void editor_tick(void);
 void editor_frame(float dt);
 void editor_draw(void);
 void creator_tick(void);
+uint32_t creator_pointer(int x, int y);
 void creator_draw(void);
 bool editor_load_slot(int slot, Level *L);
 bool editor_load_published(const uint8_t *bytes, size_t len, Level *L, const char *name);
