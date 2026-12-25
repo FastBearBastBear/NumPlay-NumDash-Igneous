@@ -324,6 +324,7 @@
     }, { once: true });
     frame.src = 'run-port/game/numdash.html';
     stage.replaceChildren(frame);
+    if (fullscreenExitButton) stage.appendChild(fullscreenExitButton);
     runtimeFrame = frame;
   }
 
