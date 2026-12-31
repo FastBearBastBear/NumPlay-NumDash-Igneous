@@ -320,7 +320,7 @@ size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint
     px = o->x;
     py = o->y;
   }
-  wr16(out + 8, (unsigned)(n - 19));
+  wr16(out + 8, (unsigned)(n - 24));
   wr32(out + 4, nd_crc32(out + 8, n - 8));
   return n;
 }
