@@ -205,6 +205,9 @@
       const x=$('batchCalclistManager').querySelector('[data-manager-x="'+CSS.escape(id)+'"]');
       const y=$('batchCalclistManager').querySelector('[data-manager-y="'+CSS.escape(id)+'"]');
       button.disabled=true;
+      const originalLabel=button.textContent;
+      button.textContent='RENDERING…';
+      if(preview){preview.setAttribute('aria-live','polite');preview.innerHTML='<p class="status" role="status" style="padding:12px">⏳ Rendering thumbnail with NumDash Port…</p>';}
       try{
         say('batchManagerStatus','Rendering this position with the NumDash Port renderer…');
         const blob=await window.numdashBatchRenderCalclistSnapshot({listType:type,levelId:id,cameraX:Number(x.value),cameraY:Number(y.value)});
@@ -224,8 +227,8 @@
           });
         }
         say('batchManagerStatus','Snapshot preview rendered. Save Snapshot PNG to store it permanently.');
-      }catch(e){say('batchManagerStatus','Could not render snapshot: '+(e.message||String(e)));}
-      finally{button.disabled=false;}
+      }catch(e){if(preview)preview.innerHTML='<p class="status" role="alert">Thumbnail rendering failed: '+String(e.message||e).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</p>';say('batchManagerStatus','Could not render snapshot: '+(e.message||String(e)));}
+      finally{button.disabled=false;button.textContent=originalLabel;}
     }));
     $('batchCalclistManager').querySelectorAll('[data-manager-save-position]').forEach(button=>button.addEventListener('click',async()=>{
       if(!requireAdmin())return;
