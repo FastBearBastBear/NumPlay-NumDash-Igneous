@@ -968,7 +968,22 @@
     const q=moderationQuery('pendingLevelsSearch');
     const rows=moderationPendingLevels.filter(r=>!q||[r.name,r.creator_name,r.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
     setAdminLevelPageRenderer('pendingLevels',renderPendingLevels);
-    renderAdminLevelPage('pendingLevels',rows,r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="purple" data-pending-download="'+r.id+'">DOWNLOAD FOR TESTING</button><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div></article>','<div class="empty">'+(moderationPendingLevels.length?'NO MATCHING PENDING LEVELS.':'MODERATION QUEUE IS EMPTY.')+'</div>','pendingLevels');
+    renderAdminLevelPage('pendingLevels',rows,r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="purple" data-pending-download="'+r.id+'">DOWNLOAD FOR TESTING</button><button class="gray" data-pending-thumbnail="'+r.id+'">SEE THUMBNAIL</button><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div></article>','<div class="empty">'+(moderationPendingLevels.length?'NO MATCHING PENDING LEVELS.':'MODERATION QUEUE IS EMPTY.')+'</div>','pendingLevels');
+    $('pendingLevels').querySelectorAll('[data-pending-thumbnail]').forEach(b=>b.onclick=async()=>{
+      const id=b.dataset.pendingThumbnail;
+      b.disabled=true;
+      try{
+        const blob=await window.numdashAdminRenderLevelSnapshot(id);
+        const card=b.closest('.clouditem');
+        if(!card)throw new Error('The moderation card is no longer available.');
+        let preview=card.querySelector('[data-pending-preview]');
+        if(!preview){preview=document.createElement('div');preview.dataset.pendingPreview='';card.appendChild(preview);}
+        if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
+        const url=URL.createObjectURL(blob);preview.dataset.objectUrl=url;
+        preview.innerHTML='<img alt="NumDash Port snapshot preview" style="display:block;max-width:100%;max-height:220px;object-fit:contain;margin-top:10px" src="'+url+'">';
+      }catch(error){alert('Could not render thumbnail: '+(error.message||String(error)));}
+      finally{b.disabled=false;}
+    });
     $('pendingLevels').querySelectorAll('[data-pending-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingDownload,'upload'));
     $('pendingLevels').querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>rate(b.dataset.rate));
     $('pendingLevels').querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>review(b.dataset.publish,'published'));
