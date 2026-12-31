@@ -407,16 +407,37 @@
     if(!session){alert('Sign in to save a private level WIP.');return;}
     const r=window.numdashSelectedRecord;
     if(!r||!(r.bytes instanceof Uint8Array)||!r.bytes.length){alert('Select a local level before saving it as a WIP.');return;}
+    if(typeof window.numdashRunPortSnapshot!=='function'){alert('The NumDash Port thumbnail renderer is not ready. Refresh the page and try again.');return;}
+    const bytes=r.bytes;
+    const meta=window.numdashValidateLevelBytes?window.numdashValidateLevelBytes(bytes):null;
+    const cameraX=meta&&meta.thumbnailCameraSet?Number(meta.thumbnailX):0;
+    const cameraY=meta&&meta.thumbnailCameraSet?Number(meta.thumbnailY):0;
     const suggested=String(r.name||'Untitled Level').trim().slice(0,80);
-    const name=prompt('Private WIP name:',suggested);
-    if(name===null)return;
-    const clean=name.trim();
-    if(!clean||clean.length>80){alert('Enter a WIP name between 1 and 80 characters.');return;}
-    const id=crypto.randomUUID(),path=session.user.id+'/'+id+'.ndl';
-    const bytes=r.bytes,format=new TextDecoder().decode(bytes.slice(0,4));
-    const button=$('saveLevelWip');if(button)button.disabled=true;
-    $('myWipStatus').textContent='Saving private level…';
+    const button=$('saveLevelWip'),dialog=$('myWipPreviewDialog'),imageHost=$('myWipPreviewImage');
+    if(button)button.disabled=true;
+    $('myWipStatus').textContent='Rendering selected level for identification…';
+    let previewUrl='';
     try{
+      const previewBytes=withSnapshotCamera(bytes,cameraX,cameraY);
+      const preview=await window.numdashRunPortSnapshot(previewBytes,suggested||'WIP preview',cameraX,cameraY);
+      previewUrl=URL.createObjectURL(preview);
+      imageHost.innerHTML='<img alt="Selected level preview rendered by NumDash Port" style="display:block;width:min(100%,680px);max-height:52vh;object-fit:contain" src="'+previewUrl+'">';
+      const nameInput=$('myWipNameInput');
+      nameInput.value=suggested;
+      $('myWipPreviewStatus').textContent='Confirm the level shown above, then enter or edit its private name.';
+      dialog.classList.remove('hidden');
+      const clean=await new Promise(resolve=>{
+        const finish=value=>{dialog.classList.add('hidden');$('confirmWipSave').onclick=null;$('cancelWipSave').onclick=null;resolve(value);};
+        $('confirmWipSave').onclick=()=>finish(nameInput.value.trim());
+        $('cancelWipSave').onclick=()=>finish(null);
+        nameInput.focus();
+        nameInput.select();
+      });
+      if(clean===null){$('myWipStatus').textContent='WIP save cancelled.';return;}
+      if(!clean||clean.length>80){alert('Enter a WIP name between 1 and 80 characters.');return;}
+      const id=crypto.randomUUID(),path=session.user.id+'/'+id+'.ndl';
+      const format=new TextDecoder().decode(bytes.slice(0,4));
+      $('myWipStatus').textContent='Saving private level…';
       const upload=await client.storage.from('levels').upload(path,bytes,{contentType:'application/octet-stream',upsert:false});
       if(upload.error)throw upload.error;
       const inserted=await client.from('levels').insert({
@@ -428,7 +449,12 @@
       $('myWipStatus').textContent='Saved privately. Only your signed-in account can access this WIP.';
       await refreshMyLevelWips();
     }catch(e){$('myWipStatus').textContent='Could not save WIP: '+(e.message||String(e));}
-    finally{if(button)button.disabled=false;}
+    finally{
+      dialog.classList.add('hidden');
+      if(previewUrl)URL.revokeObjectURL(previewUrl);
+      imageHost.replaceChildren();
+      if(button)button.disabled=false;
+    }
   }
   async function refreshMyLevelWips(){
     const host=$('myLevelWipRows');if(!host)return;
