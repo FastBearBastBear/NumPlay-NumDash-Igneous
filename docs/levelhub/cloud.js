@@ -1163,16 +1163,23 @@
         tools.querySelector('[data-pending-y-value]').textContent=String(info.y);
         tools.querySelector('[data-pending-position-status]').textContent='Saved camera position: ('+info.x+', '+info.y+').';
         const render=async()=>{
-          const blob=await window.numdashAdminRenderLevelSnapshot(id,Number(x.value),Number(y.value));
           const preview=tools.querySelector('[data-pending-preview]');
-          if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
-          const url=URL.createObjectURL(blob);preview.dataset.objectUrl=url;
-          preview.innerHTML='<img alt="NumDash Port snapshot preview" style="display:block;max-width:100%;max-height:240px;object-fit:contain;margin-top:10px" src="'+url+'">';
+          preview.setAttribute('aria-live','polite');
+          preview.innerHTML='<p class="status" role="status" style="padding:12px;margin-top:10px">⏳ Rendering thumbnail with NumDash Port…</p>';
+          try {
+            const blob=await window.numdashAdminRenderLevelSnapshot(id,Number(x.value),Number(y.value));
+            if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
+            const url=URL.createObjectURL(blob);preview.dataset.objectUrl=url;
+            preview.innerHTML='<img alt="NumDash Port snapshot preview" style="display:block;max-width:100%;max-height:240px;object-fit:contain;margin-top:10px" src="'+url+'"><p class="status" role="status">Thumbnail ready.</p>';
+          } catch(error) {
+            preview.innerHTML='<p class="status" role="alert">Thumbnail rendering failed: '+String(error.message||error).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</p>';
+            throw error;
+          }
         };
         x.oninput=()=>tools.querySelector('[data-pending-x-value]').textContent=x.value;
         y.oninput=()=>tools.querySelector('[data-pending-y-value]').textContent=y.value;
-        tools.querySelector('[data-pending-render]').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{await render();}catch(error){alert('Could not render thumbnail: '+(error.message||String(error)));}finally{button.disabled=false;}};
-        tools.querySelector('[data-pending-save]').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{await window.numdashAdminSaveLevelSnapshotPosition(id,Number(x.value),Number(y.value));tools.querySelector('[data-pending-position-status]').textContent='Saved camera position ('+x.value+', '+y.value+') to the level file.';await render();}catch(error){alert('Could not save camera position: '+(error.message||String(error)));}finally{button.disabled=false;}};
+        tools.querySelector('[data-pending-render]').onclick=async event=>{const button=event.currentTarget,original=button.textContent;button.disabled=true;button.textContent='RENDERING…';try{await render();}catch(error){alert('Could not render thumbnail: '+(error.message||String(error)));}finally{button.disabled=false;button.textContent=original;}};
+        tools.querySelector('[data-pending-save]').onclick=async event=>{const button=event.currentTarget,original=button.textContent;button.disabled=true;button.textContent='RENDERING & SAVING…';tools.querySelector('[data-pending-preview]').innerHTML='<p class="status" role="status" style="padding:12px;margin-top:10px">⏳ Rendering and saving thumbnail…</p>';try{await window.numdashAdminSaveLevelSnapshotPosition(id,Number(x.value),Number(y.value));tools.querySelector('[data-pending-position-status]').textContent='Saved camera position ('+x.value+', '+y.value+') to the level file.';await render();}catch(error){alert('Could not save camera position: '+(error.message||String(error)));}finally{button.disabled=false;button.textContent=original;}};
         await render();
       }catch(error){alert('Could not load thumbnail position: '+(error.message||String(error)));}
       finally{b.disabled=false;}
