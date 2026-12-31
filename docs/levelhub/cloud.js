@@ -1670,10 +1670,8 @@
         const bytes=new Uint8Array(await file.data.arrayBuffer());
         let normalized;
         try{normalized=window.numdashNormalizeLevelSlabs(bytes);}catch(error){alert('Could not validate the pending NumDash level before publishing: '+(error.message||String(error)));return;}
-        if(normalized.changed){
-          const saved=await client.storage.from('levels').upload(pending.storage_path,normalized.bytes,{contentType:'application/octet-stream',upsert:true});
-          if(saved.error){alert('Could not replace white slabs with black slabs before publishing: '+saved.error.message);return;}
-        }
+        const saved=await client.storage.from('levels').upload(pending.storage_path,normalized.bytes,{contentType:'application/octet-stream',upsert:true});
+        if(saved.error){alert('Could not replace white slabs with black slabs before publishing: '+saved.error.message);return;}
       }
       const linked=await client.from('levels').select('source_wip_id').eq('id',id).maybeSingle();
       if(linked.error){alert('Could not check the linked private WIP: '+linked.error.message);return;}
