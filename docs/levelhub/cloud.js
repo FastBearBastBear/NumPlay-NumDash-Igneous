@@ -1412,7 +1412,7 @@
     const rows = [...calclistRows[type]].sort((a,b) => calclistDescending[type]
       ? a.position-b.position : b.position-a.position);
     target.innerHTML = rows.length ? rows.map(r => {
-      const thumb = client.storage.from('calclist-thumbnails').getPublicUrl(r.thumbnail_path).data.publicUrl;
+      const thumb = r.thumbnail_path ? client.storage.from('calclist-thumbnails').getPublicUrl(r.thumbnail_path).data.publicUrl : '';
       const starsValue = Number(r.official_stars) || Number(r.requested_stars) || 0;
       const diff = window.numdashDifficultyHtml
         ? window.numdashDifficultyHtml(starsValue, r.official_stars ? 'gold' : 'silver', r.difficulty_override, Number(r.position)===0 ? 'Grandpa Demon' : '')
@@ -1548,17 +1548,19 @@
   async function addCalclist() {
     const levelId=calclistSelectedLevelId,type=$('calclistType').value,file=$('calclistThumb').files[0];
     if(!levelId){alert('Choose a published level.');return;}
-    if(!file){alert('Choose an admin thumbnail image.');return;}
-    if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>5*1024*1024){alert('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');return;}
-    const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
-    const path=type+'/'+levelId+'-'+crypto.randomUUID()+'.'+ext;
-    const upload=await client.storage.from('calclist-thumbnails').upload(path,file,{contentType:file.type,upsert:false});
-    if(upload.error){alert('Thumbnail upload failed: '+upload.error.message);return;}
+    let path=null;
+    if(file){
+      if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>5*1024*1024){alert('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');return;}
+      const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
+      path=type+'/'+levelId+'-'+crypto.randomUUID()+'.'+ext;
+      const upload=await client.storage.from('calclist-thumbnails').upload(path,file,{contentType:file.type,upsert:false});
+      if(upload.error){alert('Thumbnail upload failed: '+upload.error.message);return;}
+    }
     const existing=await client.from('calclist_entries').select('position').eq('list_type',type).order('position',{ascending:false}).limit(1);
-    if(existing.error){await client.storage.from('calclist-thumbnails').remove([path]);alert(existing.error.message);return;}
+    if(existing.error){if(path)await client.storage.from('calclist-thumbnails').remove([path]);alert(existing.error.message);return;}
     const position=(existing.data?.[0]?.position??-1)+1;
     const saved=await client.from('calclist_entries').insert({list_type:type,level_id:levelId,position,thumbnail_path:path});
-    if(saved.error){await client.storage.from('calclist-thumbnails').remove([path]);alert('Could not add level: '+saved.error.message);return;}
+    if(saved.error){if(path)await client.storage.from('calclist-thumbnails').remove([path]);alert('Could not add level: '+saved.error.message);return;}
     $('calclistThumb').value='';calclistSelectedLevelId=null;
     $('calclistSelectionStatus').textContent='Level added. Choose another published level to continue.';
     renderCalclistLevelChoices();
