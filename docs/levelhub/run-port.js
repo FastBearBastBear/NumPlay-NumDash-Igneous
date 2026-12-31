@@ -348,19 +348,19 @@
       let module = null;
       while (Date.now() - started < 20000) {
         module = frame.contentWindow && frame.contentWindow.Module;
-        if (module && module.HEAPU8 && typeof module._malloc === 'function' &&
-            typeof module._free === 'function' && typeof module._np_runport_snapshot_level === 'function') break;
+        if (module && module.HEAPU8 && typeof module._np_runport_snapshot_alloc === 'function' &&
+            typeof module._np_runport_snapshot_free === 'function' && typeof module._np_runport_snapshot_level === 'function') break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       if (!module || !module.HEAPU8 || typeof module._np_runport_snapshot_level !== 'function')
         throw new Error('The NumDash Port snapshot renderer did not initialize with the required capture function.');
-      const ptr = module._malloc(levelBytes.length);
+      const ptr = module._np_runport_snapshot_alloc(levelBytes.length);
       if (!ptr) throw new Error('Could not allocate memory for the snapshot level.');
       try {
         module.HEAPU8.set(levelBytes, ptr);
         module._np_runport_snapshot_level(ptr, levelBytes.length, 0, cameraX, cameraY);
       } finally {
-        module._free(ptr);
+        module._np_runport_snapshot_free(ptr);
       }
       await new Promise(resolve => frame.contentWindow.requestAnimationFrame(() =>
         frame.contentWindow.requestAnimationFrame(resolve)));
