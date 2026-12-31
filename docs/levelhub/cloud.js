@@ -455,6 +455,7 @@
         file_size_bytes:bytes.length,thumbnail_path:thumbnailPath,requested_stars:Number(r.requested)>0?Math.max(1,Math.min(30,Math.round(Number(r.requested)))):null,status:'wip'
       }).select('id').single();
       if(inserted.error){await client.storage.from('levels').remove([path,thumbnailPath]);throw inserted.error;}
+      if(window.numdashLinkWipToLibrary)window.numdashLinkWipToLibrary(inserted.data.id,r.id);
       $('myWipStatus').textContent='Saved privately. Only your signed-in account can access this WIP.';
       await refreshMyLevelWips();
     }catch(e){$('myWipStatus').textContent='Could not save WIP: '+(e.message||String(e));}
@@ -1603,6 +1604,14 @@
     });
     if (error) { alert(error.message); return; }
     if(sourceWip){
+      const published=await client.from('levels').select('id,name,creator_name,description,requested_stars,official_stars,version,storage_path').eq('id',id).eq('status','published').maybeSingle();
+      if(!published.error&&published.data){
+        const file=await client.storage.from('levels').download(published.data.storage_path);
+        if(!file.error&&file.data&&window.numdashReplacePublishedWip){
+          const bytes=new Uint8Array(await file.data.arrayBuffer());
+          window.numdashReplacePublishedWip(sourceWip,bytes,published.data);
+        }
+      }
       const wip=await client.from('levels').select('storage_path,thumbnail_path').eq('id',sourceWip).eq('status','wip').maybeSingle();
       const removed=await client.from('levels').delete().eq('id',sourceWip).eq('status','wip');
       if(removed.error)alert('The level was published, but its original WIP record could not be removed: '+removed.error.message);
