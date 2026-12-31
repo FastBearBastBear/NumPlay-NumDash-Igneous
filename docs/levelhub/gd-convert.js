@@ -266,7 +266,7 @@
   window.numdashNormalizeLevelSlabs=(bytes)=>{
     const parsed=decodeNDLObjects(bytes);
     let changed=0;
-    for(const object of parsed.objects){if(object.type>=10&&object.type<=13){object.type=9;changed++;}}
+    for(const object of parsed.objects){if(object.type===389||(object.type>=10&&object.type<=13)){object.type=9;changed++;}}
     return {bytes:makeNDL(parsed.objects,parsed.theme,parsed.flags),changed};
   };
   window.numdashConvertGDFile=(file)=>{if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for batch Geometry Dash imports.');return importGDLVL(file,{returnOnly:true});};
