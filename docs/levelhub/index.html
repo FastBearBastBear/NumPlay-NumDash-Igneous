@@ -673,6 +673,9 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
     <p>Private drafts are only visible to your signed-in account. Save a selected Browser Library level here, then submit it for public moderation whenever you are ready. Public submission uses the normal final upload settings and review process.</p>
     <div class="actions"><button class="blue" id="saveLevelWip">SAVE SELECTED LEVEL AS PRIVATE WIP</button></div>
     <p class="status" id="myWipStatus"></p>
+    <div id="myLevelWipRows" class="cloudgrid"><div class="empty">SIGN IN TO VIEW YOUR PRIVATE LEVEL WIPS.</div></div>
+  </div>
+</section>
     <div id="myWipPreviewDialog" class="hidden" role="dialog" aria-modal="true" aria-labelledby="myWipPreviewHeading" style="position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:18px">
       <div class="clouditem" style="width:min(760px,100%);max-height:90vh;overflow:auto;background:#171b2a;border:1px solid #75c7e8;box-shadow:0 12px 48px #000">
         <h3 id="myWipPreviewHeading">PREVIEW SELECTED LEVEL BEFORE NAMING</h3>
@@ -687,9 +690,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
         <p class="status" id="myWipPreviewStatus" aria-live="polite"></p>
       </div>
     </div>
-    <div id="myLevelWipRows" class="cloudgrid"><div class="empty">SIGN IN TO VIEW YOUR PRIVATE LEVEL WIPS.</div></div>
-  </div>
-</section>
+
 <div class="foot">NUMDASH LEVEL HUB · BROWSER PROTOTYPE · NDL5 COMPATIBLE FILE WORKFLOW</div>
 </main>
 <script src="config.js?v=levelhub-config-20261223-2"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
