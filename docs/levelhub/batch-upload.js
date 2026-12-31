@@ -251,7 +251,7 @@
       window.numdashBatchGetCalclistSnapshotInfo({listType:type,levelId:id}).then(info=>{
         x.value=String(info.x);y.value=String(info.y);xo.textContent=String(info.x);yo.textContent=String(info.y);
         const status=$('batchCalclistManager').querySelector('[data-manager-camera-status="'+CSS.escape(id)+'"]');
-        if(status)status.textContent=info.hasPosition?'Saved camera position: ('+info.x+', '+info.y+').':'No saved position. Defaulting to (0, 0).';
+        if(status)status.textContent='Saved camera position: ('+info.x+', '+info.y+').';
       }).catch(error=>{
         const status=$('batchCalclistManager').querySelector('[data-manager-camera-status="'+CSS.escape(id)+'"]');
         if(status)status.textContent='Could not read camera position: '+(error.message||String(error));
