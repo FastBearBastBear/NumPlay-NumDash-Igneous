@@ -322,7 +322,7 @@
         }, location.origin);
       }
     }, { once: true });
-    frame.src = 'run-port/game/numdash.html';
+    frame.src = 'run-port/game/numdash.html?v=nd-port-slabfix-20261231-1';
     stage.replaceChildren(frame);
     if (fullscreenExitButton) stage.appendChild(fullscreenExitButton);
     runtimeFrame = frame;
@@ -342,7 +342,7 @@
       await new Promise((resolve, reject) => {
         frame.addEventListener('load', resolve, { once: true });
         frame.addEventListener('error', () => reject(new Error('Could not load the NumDash snapshot renderer.')), { once: true });
-        frame.src = 'run-port/game/numdash.html';
+        frame.src = 'run-port/game/numdash.html?v=nd-port-slabfix-20261231-1';
       });
       const started = Date.now();
       let module = null;
