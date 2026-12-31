@@ -346,7 +346,7 @@
       });
       const started = Date.now();
       let module = null;
-      let runtimeInitialized = false;
+      let runtimeInitialized = !!(frame.contentWindow && frame.contentWindow.numdashPortRuntimeInitialized);
       const markRuntimeInitialized = () => { runtimeInitialized = true; };
       frame.contentWindow.addEventListener('numdash-port-runtime-initialized', markRuntimeInitialized, { once: true });
       while (Date.now() - started < 30000) {
@@ -356,6 +356,7 @@
           typeof module._np_runport_snapshot_alloc === 'function' &&
           typeof module._np_runport_snapshot_free === 'function' &&
           typeof module._np_runport_snapshot_level === 'function';
+        runtimeInitialized = runtimeInitialized || !!(frame.contentWindow && frame.contentWindow.numdashPortRuntimeInitialized);
         if (exportsReady && runtimeInitialized && module._np_runport_snapshot_ready()) break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
