@@ -238,7 +238,8 @@
         await window.numdashBatchSaveCalclistSnapshotPosition({listType:type,levelId:id,cameraX:Number(x.value),cameraY:Number(y.value)});
         const status=$('batchCalclistManager').querySelector('[data-manager-camera-status="'+CSS.escape(id)+'"]');
         if(status)status.textContent='Saved administrator camera position ('+x.value+', '+y.value+').';
-        say('batchManagerStatus','Camera position saved. The existing custom thumbnail was not changed.');
+        say('batchManagerStatus','Camera position saved. Any generated snapshot for the previous position was cleared; custom thumbnails were preserved.');
+        await refreshManager();
       }catch(error){say('batchManagerStatus','Could not save camera position: '+(error.message||String(error)));}
       finally{button.disabled=false;}
     }));
