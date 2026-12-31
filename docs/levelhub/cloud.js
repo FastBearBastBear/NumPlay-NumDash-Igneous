@@ -923,6 +923,10 @@
     return window.numdashRunPortSnapshot(bytes,level.name,x,y);
   };
 
+  window.numdashBatchGetCalclistThumbnailUrl = path => {
+    if (!path) return '';
+    return client.storage.from('calclist-thumbnails').getPublicUrl(path).data.publicUrl || '';
+  };
   window.numdashBatchSaveSnapshotThumbnail = async ({listType,levelId,file,cameraX,cameraY}) => {
     if (!session) throw new Error('Sign in before saving Calclist thumbnails.');
     const gate = await client.rpc('is_levelhub_admin');
