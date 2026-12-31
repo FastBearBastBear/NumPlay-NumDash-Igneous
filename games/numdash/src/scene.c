@@ -931,8 +931,8 @@ void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale
            and the established sprite scale unchanged. */
         float offset = 3.5f * cherri_scale;
         float angle = rot * 3.14159265f / 180.0f;
-        int wave_x16 = x16 - (int)(offset * cosf(angle) * 16.0f);
-        int wave_y16 = y16 - (int)(offset * sinf(angle) * 16.0f);
+        int wave_x16 = x16 - (int)(offset * cosf(angle) * 16.0f) + 5 * 16;
+        int wave_y16 = y16 - (int)(offset * sinf(angle) * 16.0f) + 1 * 16;
         gfx_sprite_ex(cherri, wave_x16, wave_y16, a16, (int)(256 * cherri_scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
       } else {
         gfx_sprite_ex(cherri, x16, y16, a16, (int)(256 * cherri_scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
