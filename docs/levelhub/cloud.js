@@ -1629,7 +1629,8 @@
       if(error)throw error;
       const response=await fetch(data.signedUrl);
       if(!response.ok)throw new Error('The pending level download failed ('+response.status+').');
-      const bytes=new Uint8Array(await response.arrayBuffer());
+      let bytes=new Uint8Array(await response.arrayBuffer());
+      if(window.numdashNormalizeLevelSlabs){const normalized=window.numdashNormalizeLevelSlabs(bytes);bytes=normalized.bytes;}
       if(!window.numdashAddModerationLevel)throw new Error('The browser level library is not ready. Refresh the page and try again.');
       const parent=kind==='update'?(row.parent||{}):row;
       await window.numdashAddModerationLevel(bytes,{
@@ -1661,6 +1662,19 @@
     if (reason === null) return;
     let sourceWip=null;
     if(nextStatus==='published'){
+      // Repair legacy white/colourable slabs in the stored pending file before publication.
+      const pending=moderationPendingLevels.find(row=>row.id===id);
+      if(pending?.storage_path&&window.numdashNormalizeLevelSlabs){
+        const file=await client.storage.from('levels').download(pending.storage_path);
+        if(file.error){alert('Could not check pending level slabs before publishing: '+file.error.message);return;}
+        const bytes=new Uint8Array(await file.data.arrayBuffer());
+        let normalized;
+        try{normalized=window.numdashNormalizeLevelSlabs(bytes);}catch(error){alert('Could not validate the pending NumDash level before publishing: '+(error.message||String(error)));return;}
+        if(normalized.changed){
+          const saved=await client.storage.from('levels').upload(pending.storage_path,normalized.bytes,{contentType:'application/octet-stream',upsert:true});
+          if(saved.error){alert('Could not replace white slabs with black slabs before publishing: '+saved.error.message);return;}
+        }
+      }
       const linked=await client.from('levels').select('source_wip_id').eq('id',id).maybeSingle();
       if(linked.error){alert('Could not check the linked private WIP: '+linked.error.message);return;}
       sourceWip=linked.data?.source_wip_id||null;
