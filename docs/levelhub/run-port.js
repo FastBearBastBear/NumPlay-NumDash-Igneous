@@ -346,22 +346,15 @@
       });
       const started = Date.now();
       let module = null;
-      let runtimeInitialized = !!(frame.contentWindow && frame.contentWindow.numdashPortRuntimeInitialized);
-      const markRuntimeInitialized = () => { runtimeInitialized = true; };
-      frame.contentWindow.addEventListener('numdash-port-runtime-initialized', markRuntimeInitialized, { once: true });
       while (Date.now() - started < 30000) {
         module = frame.contentWindow && frame.contentWindow.Module;
-        const exportsReady = module &&
-          typeof module._np_runport_snapshot_ready === 'function' &&
-          typeof module.ccall === 'function';
-        runtimeInitialized = runtimeInitialized || !!(frame.contentWindow && frame.contentWindow.numdashPortRuntimeInitialized);
-        if (exportsReady && runtimeInitialized && module._np_runport_snapshot_ready()) break;
+        if (module && module.calledRun === true && typeof module.ccall === 'function' &&
+            typeof module._np_runport_snapshot_level === 'function') break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
-      if (!module || !runtimeInitialized ||
-          typeof module._np_runport_snapshot_ready !== 'function' ||
-          typeof module.ccall !== 'function' || !module._np_runport_snapshot_ready())
-        throw new Error('The NumDash Port runtime did not finish initializing its snapshot interface.');
+      if (!module || module.calledRun !== true || typeof module.ccall !== 'function' ||
+          typeof module._np_runport_snapshot_level !== 'function')
+        throw new Error('The NumDash Port runtime did not finish its Emscripten startup.');
       module.ccall('np_runport_snapshot_level', null,
         ['array', 'number', 'string', 'number', 'number'],
         [levelBytes, levelBytes.length, String(name || ''), cameraX, cameraY]);
