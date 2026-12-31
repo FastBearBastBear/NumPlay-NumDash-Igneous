@@ -853,10 +853,19 @@
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
     window.numdashValidateLevelBytes(bytes);
-    const hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
-    const cameraX = hasPosition ? (bytes[20] | (bytes[21] << 8)) : 0;
-    const cameraY = hasPosition ? (bytes[22] | (bytes[23] << 8)) : 0;
+    let hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
+    let cameraX = hasPosition ? (bytes[20] | (bytes[21] << 8)) : 0;
+    let cameraY = hasPosition ? (bytes[22] | (bytes[23] << 8)) : 0;
     if (cameraX > 2100 || cameraY > 39) throw new Error('The saved thumbnail camera position is outside the allowed range.');
+    if (!hasPosition) {
+      const normalized = withSnapshotCamera(bytes,0,0);
+      const migrated = await client.storage.from('levels').upload(found.data.storage_path,normalized,{contentType:'application/octet-stream',upsert:true});
+      if (migrated.error) throw new Error('Could not add the default (0, 0) thumbnail position: '+migrated.error.message);
+      bytes = normalized;
+      cameraX = 0;
+      cameraY = 0;
+      hasPosition = true;
+    }
     return { ...found.data, bytes, cameraX, cameraY, hasPosition };
   }
   window.numdashAdminGetLevelSnapshotInfo = async levelId => {
@@ -908,10 +917,19 @@
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
     window.numdashValidateLevelBytes(bytes);
-    const hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
-    const cameraX = hasPosition ? (bytes[20] | (bytes[21] << 8)) : 0;
-    const cameraY = hasPosition ? (bytes[22] | (bytes[23] << 8)) : 0;
+    let hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
+    let cameraX = hasPosition ? (bytes[20] | (bytes[21] << 8)) : 0;
+    let cameraY = hasPosition ? (bytes[22] | (bytes[23] << 8)) : 0;
     if (cameraX > 2100 || cameraY > 39) throw new Error('The saved snapshot camera position is outside the allowed range.');
+    if (!hasPosition) {
+      const normalized = withSnapshotCamera(bytes,0,0);
+      const migrated = await client.storage.from('levels').upload(storagePath,normalized,{contentType:'application/octet-stream',upsert:true});
+      if (migrated.error) throw new Error('Could not add the default (0, 0) thumbnail position: '+migrated.error.message);
+      bytes = normalized;
+      cameraX = 0;
+      cameraY = 0;
+      hasPosition = true;
+    }
     return {name:found.data.levels.name||'NumDash Level',storagePath,bytes,cameraX,cameraY,hasPosition};
   }
   window.numdashBatchGetCalclistSnapshotInfo = async ({listType,levelId}) => {
