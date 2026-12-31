@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+unsigned platform_runport_best(const char *id) { (void)id; return 0; }
 void platform_runport_attempt(const char *id) { (void)id; }
 void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
   (void)id; (void)percent; (void)coins;
