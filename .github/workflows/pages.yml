@@ -84,7 +84,7 @@ jobs:
           page = Path("docs/levelhub/run-port/game/numdash.html")
           html = page.read_text()
           version = os.environ["GITHUB_SHA"][:12]
-          script_pattern = re.compile(r'((?:src|href)\s*=\s*)(["\\'])([^"\\']*numdash\.js(?:\?[^"\\']*)?)\2', re.IGNORECASE)
+          script_pattern = re.compile(r"""((?:src|href)\s*=\s*)(["'])([^"']*numdash\.js(?:\?[^"']*)?)\2""", re.IGNORECASE)
           html, scripts = script_pattern.subn(
               lambda match: f'{match.group(1)}{match.group(2)}numdash.js?v={version}{match.group(2)}',
               html,
