@@ -824,23 +824,6 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
   select.addEventListener('change',()=>apply(select.value));
 })();
 
-/* The fixed admin storage meter is an aside rather than a section, so give it
-   its own accessible collapse control without hiding the refresh action. */
-(()=>{
-  const panel=document.getElementById('adminStorageMeter');
-  const toggle=document.getElementById('storageCollapse');
-  if(!panel||!toggle)return;
-  const apply=collapsed=>{
-    panel.classList.toggle('storage-collapsed',collapsed);
-    toggle.textContent=collapsed?'▸':'▾';
-    toggle.setAttribute('aria-expanded',String(!collapsed));
-    toggle.setAttribute('aria-label',collapsed?'Expand Server Storage':'Collapse Server Storage');
-    toggle.title=collapsed?'Expand Server Storage':'Collapse Server Storage';
-  };
-  apply(false);
-  toggle.addEventListener('click',()=>apply(!panel.classList.contains('storage-collapsed')));
-})();
-
 /* Add open/collapse arrows to every section, including sections whose
    heading is refreshed dynamically (such as the selected-level details). */
 (()=>{
