@@ -530,8 +530,8 @@ static inline __attribute__((always_inline)) void ex_span(uint16_t *p, int n, in
  * stepped in 16.16 fixed point; each row is clipped to the span where the
  * sample falls inside the texture. */
 typedef struct { float sc, cs, sn, cx, cy; int bx, by, bw, bh; } ExGeom;
-/* gfx_sprite_ex's transform and the box of the turned sprite (its flips do
-   not change the box). */
+/* gfx_sprite_ex's transform and the box of the turned sprite, including
+   anchor-relative mirroring for PF_QUAD pieces. */
 static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, float yscale, int flips, ExGeom *g) {
   /* (the last turn's cosine and sine are kept: sprites in a row often turn alike) */
   static int last_ang16 = 0;
