@@ -80,9 +80,8 @@
       const zz=getVar(a,state,end),dy=(zz&1)?-((zz+1)/2):zz/2; y+=dy;
       if(state.p+(magic==='NDL1'?2:3)>end) throw new Error('The NumDash object list is truncated.');
       let type=magic==='NDL1'?a[state.p]:u16(a,state.p); state.p+=magic==='NDL1'?1:2;
-      // The editor's 7th visible palette item is OT_PLANK (internal type 9).
-      // Preserve grid decoration (types 7 and 8); normalize only slab variants.
-      if(type>=10&&type<=13)type=9;
+      // Preserve the serialized type here; the shared normalizer below
+      // converts slab variants to OT_PLANK (internal type 9).
       const xf=a[state.p++];
       out.push({x,y,type,xf});
     }
