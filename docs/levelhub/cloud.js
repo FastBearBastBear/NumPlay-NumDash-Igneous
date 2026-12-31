@@ -391,6 +391,7 @@
       $('moderationPanel').classList.add('hidden');
       $('ratingDesk').classList.add('hidden');
     }
+    await refreshMyLevelWips();
   }
   async function saveSelectedLevelWip() {
     if(!session){alert('Sign in to save a private level WIP.');return;}
@@ -1703,7 +1704,7 @@
   $('snapshotPreviewButton').addEventListener('click', () => renderSnapshotPreview().catch(error => {
     $('snapshotStatus').textContent = 'Could not render preview: ' + (error.message || String(error));
   }));
-  $('submitCloud').onclick = openPublishForm;
+  $('submitCloud').onclick = () => { publishingWipId=null; openPublishForm(); };
   $('saveLevelWip')?.addEventListener('click',saveSelectedLevelWip);
   $('myLevelWipRows')?.addEventListener('click',event=>{
     const submitButton=event.target.closest('[data-submit-wip]');
@@ -1717,7 +1718,7 @@
     button.setAttribute('aria-expanded',String(open));button.textContent=open?'▾':'▸';
   });
   $('confirmPublish').onclick = submit;
-  $('cancelPublish').onclick = () => $('publishForm').classList.add('hidden');
+  $('cancelPublish').onclick = () => { $('publishForm').classList.add('hidden'); publishingWipId=null; };
   $('refreshCloud').onclick = refresh;
 
   async function init() {
