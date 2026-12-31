@@ -1,4 +1,5 @@
 name: Ports
+run-name: NumDash Igneous
 
 # NumPlay's games on its other targets (platform/README.md): each target builds the games whose "ports" (games.json)
 # list it, with its toolchain from the cache or made by platform/<target>/toolchain.sh (again only when the script
