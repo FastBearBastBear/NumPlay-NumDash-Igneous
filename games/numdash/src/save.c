@@ -294,15 +294,18 @@ static bool get_varint(const uint8_t *in, size_t len, size_t *pos, uint32_t *v) 
 }
 
 size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint8_t *out, size_t cap) {
-  if (cap < 19 || count > CUSTOM_MAX || m->stars > 30) return 0;
-  memcpy(out, "NDL4", 4);
+  if (cap < 24 || count > CUSTOM_MAX || m->stars > 30 || m->thumbnail_x > 2100 || m->thumbnail_y > 39) return 0;
+  memcpy(out, "NDL5", 4);
   wr16(out + 10, count);
   wr16(out + 12, m->end_x);
   wr16(out + 14, m->theme);
   out[16] = m->flags;
   out[17] = m->stars_enabled ? 1 : 0;
   out[18] = m->stars;
-  size_t n = 19;
+  out[19] = m->thumbnail_camera_set ? 1 : 0;
+  wr16(out + 20, m->thumbnail_x);
+  wr16(out + 22, m->thumbnail_y);
+  size_t n = 24;
   int px = 0, py = 0;
   for (unsigned i = 0; i < count; i++) {
     const LObj *o = &objs[i];
@@ -323,11 +326,12 @@ size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint
 }
 
 bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, CustomMeta *m) {
-  if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4) && memcmp(in, "NDL3", 4) && memcmp(in, "NDL4", 4))) return false;
+  if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4) && memcmp(in, "NDL3", 4) && memcmp(in, "NDL4", 4) && memcmp(in, "NDL5", 4))) return false;
   bool v2 = memcmp(in, "NDL1", 4) != 0;
   bool v3 = !memcmp(in, "NDL3", 4) || !memcmp(in, "NDL4", 4);
-  bool v4 = !memcmp(in, "NDL4", 4);
-  size_t header = v4 ? 19 : v3 ? 17 : 16;
+  bool v4 = !memcmp(in, "NDL4", 4) || !memcmp(in, "NDL5", 4);
+  bool v5 = !memcmp(in, "NDL5", 4);
+  size_t header = v5 ? 24 : v4 ? 19 : v3 ? 17 : 16;
   if (len < header) return false;
   size_t n = header + rd16(in + 8);
   unsigned count = rd16(in + 10);
@@ -352,6 +356,10 @@ bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, Cust
   m->flags = v3 ? in[16] : in[15];
   m->stars_enabled = v4 && in[17] != 0;
   m->stars = v4 && in[18] <= 30 ? in[18] : 0;
+  m->thumbnail_camera_set = v5 && in[19] != 0;
+  m->thumbnail_x = v5 ? (uint16_t)rd16(in + 20) : 0;
+  m->thumbnail_y = v5 ? (uint16_t)rd16(in + 22) : 0;
+  if (v5 && (in[19] > 1 || m->thumbnail_x > 2100 || m->thumbnail_y > 39)) return false;
   m->exists = true;
   return true;
 }
@@ -390,7 +398,7 @@ bool legacy_decode(const uint8_t *in, size_t size, Progress *p, LObj *objs, unsi
   for (int s = 0; s < PROGRESS_CUSTOM_SLOTS; s++) {
     if (n + 6 > size) return false;
     unsigned count = rd16(in + n), length = rd16(in + n + 2);
-    metas[s] = (CustomMeta){0, (uint16_t)length, in[n + 4], 0, 0, false, count > 0};
+    metas[s] = (CustomMeta){.end_x = (uint16_t)length, .theme = in[n + 4], .exists = count > 0};
     counts[s] = 0;
     n += 6;
     for (unsigned j = 0; j < count; j++, n += stride) {
