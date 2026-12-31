@@ -1461,6 +1461,7 @@
     host.innerHTML=rows.length?rows.slice(start,start+ADMIN_WIPS_PER_PAGE).map(row=>'<article class="clouditem"><h3>'+esc(row.name||'Untitled WIP')+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · OWNER '+esc(row.owner_id)+' · '+Number(row.file_size_bytes||0).toLocaleString()+' BYTES</p><button class="red" type="button" data-admin-delete-wip="'+row.id+'">DELETE PRIVATE WIP</button></article>').join(''):'<div class="empty">'+(adminWipRows.length?'NO MATCHING PRIVATE WIPS.':'NO PRIVATE WIPS ARE STORED.')+'</div>';
     if(nav){nav.classList.toggle('hidden',pages<=1);nav.innerHTML=pages>1?'<button type="button" class="community-page-arrow" data-admin-wip-page="'+Math.max(1,adminWipPage-1)+'" '+(adminWipPage===1?'disabled':'')+'>‹</button><span class="community-page-number">'+adminWipPage+' / '+pages+'</span><button type="button" class="community-page-arrow" data-admin-wip-page="'+Math.min(pages,adminWipPage+1)+'" '+(adminWipPage===pages?'disabled':'')+'>›</button>':'';nav.querySelectorAll('[data-admin-wip-page]').forEach(b=>b.onclick=()=>{adminWipPage=Number(b.dataset.adminWipPage);renderAdminWips();});}
     host.querySelectorAll('[data-admin-delete-wip]').forEach(b=>b.onclick=()=>adminDeleteWip(b.dataset.adminDeleteWip));
+    $('adminNormalizeSlabs')?.addEventListener('click',adminNormalizeUploadedLevels);
   }
   async function refreshAdminWips(){
     const host=$('adminWipRows');if(!host)return;
@@ -1470,6 +1471,63 @@
     const result=await client.from('levels').select('id,name,creator_name,owner_id,file_size_bytes,created_at').eq('status','wip').order('created_at',{ascending:false}).limit(2000);
     if(result.error){host.innerHTML='<div class="empty">Could not load private WIPs: '+esc(result.error.message)+'</div>';return;}
     adminWipRows=result.data||[];adminWipPage=1;renderAdminWips();
+  }
+  async function adminNormalizeUploadedLevels(){
+    const gate=await client.rpc('is_levelhub_admin');
+    if(gate.error||gate.data!==true){alert('Administrator access is required.');return;}
+    if(typeof window.numdashValidateLevelBytes!=='function'||typeof window.numdashRunPortSnapshot!=='function'){
+      alert('The level validator or NumDash Port thumbnail renderer is unavailable. Refresh the Level Hub and try again.');return;
+    }
+    if(!confirm('Normalize legacy colourable slabs in every uploaded level and regenerate every stored level thumbnail? This includes published, pending, and private WIP files. Existing level metadata and ownership will be preserved.'))return;
+    const button=$('adminNormalizeSlabs'),statusEl=$('adminNormalizeSlabsStatus');
+    if(button)button.disabled=true;
+    let checked=0,changed=0,thumbs=0,failed=0;
+    try{
+      for(let offset=0;;offset+=500){
+        const page=await client.from('levels').select('id,name,status,storage_path,thumbnail_path,created_at')
+          .order('created_at',{ascending:true}).range(offset,offset+499);
+        if(page.error)throw page.error;
+        const rows=page.data||[];
+        if(!rows.length)break;
+        for(const row of rows){
+          checked++;
+          try{
+            if(!row.storage_path)throw new Error('No stored level file path.');
+            const downloaded=await client.storage.from('levels').download(row.storage_path);
+            if(downloaded.error)throw downloaded.error;
+            const bytes=new Uint8Array(await downloaded.data.arrayBuffer());
+            const meta=window.numdashValidateLevelBytes(bytes);
+            if(meta.normalizedSlabs){
+              const savedFile=await client.storage.from('levels').upload(row.storage_path,bytes,{contentType:'application/octet-stream',upsert:true});
+              if(savedFile.error)throw savedFile.error;
+              changed++;
+            }
+            const x=meta.thumbnailCameraSet?Number(meta.thumbnailX):0;
+            const y=meta.thumbnailCameraSet?Number(meta.thumbnailY):0;
+            const snapshot=await window.numdashRunPortSnapshot(withSnapshotCamera(bytes,x,y),row.name||'Level thumbnail',x,y);
+            const jpeg=await compressSnapshotToJpeg(snapshot);
+            const nextThumb=row.storage_path+'.thumbnail.blackslab-v1.jpg';
+            const thumbUpload=await client.storage.from('levels').upload(nextThumb,jpeg,{contentType:'image/jpeg',upsert:true});
+            if(thumbUpload.error)throw thumbUpload.error;
+            const savedRow=await client.from('levels').update({thumbnail_path:nextThumb}).eq('id',row.id);
+            if(savedRow.error)throw savedRow.error;
+            if(row.thumbnail_path&&row.thumbnail_path!==nextThumb)
+              await client.storage.from('levels').remove([row.thumbnail_path]);
+            thumbs++;
+          }catch(error){
+            failed++;
+            if(statusEl)statusEl.textContent='Checked '+checked+' · normalized '+changed+' · thumbnails '+thumbs+' · failed '+failed+' (latest: '+(row.name||row.id)+': '+(error.message||String(error))+')';
+          }
+          if(statusEl)statusEl.textContent='Checked '+checked+' · normalized '+changed+' · thumbnails '+thumbs+' · failed '+failed;
+        }
+        if(rows.length<500)break;
+      }
+      if(statusEl)statusEl.textContent='Finished: checked '+checked+' uploaded levels, normalized '+changed+' files, regenerated '+thumbs+' thumbnails, and encountered '+failed+' errors.';
+      alert('Legacy slab maintenance finished. Checked '+checked+' levels; normalized '+changed+' files; regenerated '+thumbs+' thumbnails; errors: '+failed+'.');
+    }catch(error){
+      if(statusEl)statusEl.textContent='Maintenance stopped after '+checked+' levels: '+(error.message||String(error));
+      alert('Legacy slab maintenance stopped: '+(error.message||String(error)));
+    }finally{if(button)button.disabled=false;}
   }
   async function adminDeleteWip(id){
     const check=await client.rpc('is_levelhub_admin');if(check.error||check.data!==true){alert('Administrator access is required.');return;}
