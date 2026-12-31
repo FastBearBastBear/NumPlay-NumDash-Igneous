@@ -911,6 +911,15 @@
     const bytes = withSnapshotCamera(level.bytes,Number(cameraX),Number(cameraY));
     const upload = await client.storage.from('levels').upload(level.storagePath,bytes,{contentType:'application/octet-stream',upsert:true});
     if (upload.error) throw upload.error;
+    const current = await client.from('calclist_entries').select('thumbnail_path')
+      .eq('list_type',listType).eq('level_id',levelId).single();
+    if (current.error) throw current.error;
+    if (current.data?.thumbnail_path?.startsWith('snapshots/')) {
+      const cleared = await client.from('calclist_entries').update({thumbnail_path:null})
+        .eq('list_type',listType).eq('level_id',levelId);
+      if (cleared.error) throw cleared.error;
+      await client.storage.from('calclist-thumbnails').remove([current.data.thumbnail_path]);
+    }
     return {x:Number(cameraX),y:Number(cameraY)};
   };
   window.numdashBatchRenderCalclistSnapshot = async ({listType,levelId,cameraX,cameraY}) => {
