@@ -1427,22 +1427,33 @@ static const char *editor_icon_fallback(int type) {
 }
 
 static void draw_type_icon(int type, int cx, int cy, int box, int rot, unsigned alpha) {
-  /* Editor palettes can contain generated/custom entries whose artwork is
-     absent from this build. Never let a stale type or sprite index escape
-     the object and sprite tables while drawing a palette tile. */
+  /* Fit the complete multipart object, not just its largest individual
+     sprite. Part offsets and sprite anchors can make the combined artwork
+     substantially wider/taller than any one source image. */
   if (type < 0 || type >= OT_COUNT) return;
   const ObjDef *d = &objdefs[type];
-  int w = 0, h = 0;
+  float cs = rot == 1 ? 0.f : rot == 2 ? -1.f : rot == 3 ? 0.f : 1.f;
+  float sn = rot == 1 ? 1.f : rot == 2 ? 0.f : rot == 3 ? -1.f : 0.f;
+  float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
+  bool found = false;
   for (int k = 0; k < d->nparts; k++) {
-    if (OBJ_PART(d, k)->ctype >= CT_GLOW) continue;
-    int spr = OBJ_PART(d, k)->sprite;
-    if (spr < 0 || spr >= SPR_LV_END) continue;
-    const Sprite *s = sprite_def(spr);
-    if (!s) continue;
-    if (s->w > w) w = s->w;
-    if (s->h > h) h = s->h;
+    const ObjPart *pt = OBJ_PART(d, k);
+    if (pt->ctype >= CT_GLOW || pt->sprite < 0 || pt->sprite >= SPR_LV_END) continue;
+    const Sprite *s = sprite_def(pt->sprite);
+    if (!s || s->w <= 0 || s->h <= 0) continue;
+    float ox = pt->dx4 / 4.f * (2.f / 3), oy = -pt->dy4 / 4.f * (2.f / 3);
+    float x[2] = {ox - s->ax, ox + s->w - s->ax};
+    float y[2] = {oy - s->ay, oy + s->h - s->ay};
+    for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) {
+      float rx = x[a] * cs - y[b] * sn, ry = x[a] * sn + y[b] * cs;
+      if (rx < minx) minx = rx;
+      if (rx > maxx) maxx = rx;
+      if (ry < miny) miny = ry;
+      if (ry > maxy) maxy = ry;
+    }
+    found = true;
   }
-  if (!w || !h) {
+  if (!found) {
     const char *name = editor_icon_fallback(type);
     if (name) {
       color_t bg = type == OT_RED_PAD || type == OT_RED_ORB || type == OT_DASH_ORB_G ? rgb(180, 55, 65) :
@@ -1457,16 +1468,24 @@ static void draw_type_icon(int type, int cx, int cy, int box, int rot, unsigned 
     }
     return;
   }
-  float sc = box / (float)(w > h ? w : h);
-  if (sc > 1) sc = 1;
+  float width = maxx - minx, height = maxy - miny;
+  float span = width > height ? width : height;
+  if (span < 1.f) span = 1.f;
+  float sc = (box > 2 ? box - 2 : box) / span;
+  if (sc > 1.f) sc = 1.f;
+  float midx = (minx + maxx) * .5f, midy = (miny + maxy) * .5f;
   for (int k = d->nparts - 1; k >= 0; k--) {
     const ObjPart *pt = OBJ_PART(d, k);
-    if (pt->ctype >= CT_GLOW) continue;
-    if (pt->sprite < 0 || pt->sprite >= SPR_LV_END || !sprite_def(pt->sprite)) continue;
+    if (pt->ctype >= CT_GLOW || pt->sprite < 0 || pt->sprite >= SPR_LV_END) continue;
+    const Sprite *s = sprite_def(pt->sprite);
+    if (!s) continue;
     color_t tint = pt->ctype == CT_BLACK ? 0 : pt->ctype == CT_P1ADD ? app_p1() : pt->ctype == CT_P2ADD ? app_p2() : 0xffff;
     int mode = pt->ctype == CT_P1ADD || pt->ctype == CT_P2ADD ? BLEND_ADD : BLEND_NORMAL;
-    float ox = pt->dx4 / 4.f * (2.f / 3) * sc, oy = -pt->dy4 / 4.f * (2.f / 3) * sc;
-    gfx_sprite_ex(pt->sprite, (int)((cx + ox) * 16), (int)((cy + oy) * 16), rot * 90 * 16, (int)(sc * 256), 0, tint, alpha, mode);
+    float ox = pt->dx4 / 4.f * (2.f / 3), oy = -pt->dy4 / 4.f * (2.f / 3);
+    float rx = ox * cs - oy * sn, ry = ox * sn + oy * cs;
+    gfx_sprite_ex(pt->sprite, (int)((cx + (rx - midx) * sc) * 16),
+                  (int)((cy + (ry - midy) * sc) * 16), rot * 90 * 16,
+                  (int)(sc * 256), 0, tint, alpha, mode);
   }
 }
 
@@ -1509,7 +1528,7 @@ static void panel(void) {
     gfx_round_rect(bx, by, 28, 26, 4, 0, 256);
     gfx_round_rect(bx + 1, by + 1, 26, 24, 3, on ? rgb(90, 210, 60) : rgb(150, 150, 150), 256);
     gfx_round_rect(bx + 2, by + 2, 24, 22, 3, on ? rgb(60, 160, 40) : rgb(105, 105, 105), 256);
-    draw_type_icon(palette_types[idx], bx + 14, by + 9, 13, 0, 256);
+    draw_type_icon(palette_types[idx], bx + 14, by + 8, 11, 0, 256);
 #if ND_EXTRA_LEVELS
     gfx_text_ex(FONT_SMALL, bx + 14, by + 20, editor_palette_label(palette_types[idx]), 179, 0, 0xffff, 256);
 #else
