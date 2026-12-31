@@ -395,7 +395,7 @@
     document.querySelectorAll('[data-download]').forEach(b => b.onclick = () => download(b.dataset.download, b.dataset.update === '1'));
     document.querySelectorAll('[data-difficulty]').forEach(b => b.onclick = () => setDifficulty(b.dataset.difficulty));
     document.querySelectorAll('[data-cloud-delete]').forEach(b => b.onclick = () => deleteServerLevel(b.dataset.cloudDelete));
-    document.querySelectorAll('[data-record-submit]').forEach(b => b.onclick = () => submitCalculatorRecord(b.dataset.recordSubmit));
+    document.querySelectorAll('[data-record-submit]').forEach(b => b.onclick = () => submitLevelRecord(b.dataset.recordSubmit));
     document.querySelectorAll('[data-record-sort]').forEach(b => b.onclick = () => { recordSortNewestFirst[b.dataset.recordSort]=!recordSortNewestFirst[b.dataset.recordSort]; refresh(); });
     document.querySelectorAll('[data-admin-add-record]').forEach(b => b.onclick = () => adminAddLevelRecord(b.dataset.adminAddRecord));
     if (session) { await refreshMySubmissions(); await refreshMyRecordSubmissions(); await refreshMyCompletionHistory(); } else { $('mySubmissions').classList.add('hidden'); $('myRecordSubmissions').classList.add('hidden'); $('myCompletionHistory').classList.add('hidden'); }
@@ -703,7 +703,7 @@
     const n=position-1, mod100=n%100, suffix=mod100>=11&&mod100<=13?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th';
     return n+suffix+' Victor';
   }
-  async function submitCalculatorRecord(id) {
+  async function submitLevelRecord(id) {
     if(!session){alert('Sign in before submitting a World Record or completion.');return;}
     const row=currentRows.find(x=>x.id===id);
     if(!row){alert('That published level could not be found. Refresh and try again.');return;}
@@ -721,7 +721,8 @@
       if(serverBytes.length!==localBytes.length)throw new Error('The selected calculator slot does not contain this exact published level. Download the published level into that slot first.');
       for(let i=0;i<serverBytes.length;i++)if(serverBytes[i]!==localBytes[i])
         throw new Error('The selected calculator slot does not contain this exact published level. Download the published level into that slot first.');
-      const saved=await client.rpc('submit_level_record',{p_level_id:id,p_username:username,p_percent:calcResult.percent});
+      const source=calcResult.source==='port'?'port':'calculator';
+      const saved=await client.rpc('submit_level_record_with_source',{p_level_id:id,p_username:username,p_percent:calcResult.percent,p_source:source});
       if(saved.error)throw saved.error;
       status((window.numdashIsLevelHubAdmin?'Administrator record approved immediately. ':'Submission received and awaiting administrator approval. ')+row.name+' · '+calcResult.percent+'%.');
       alert(window.numdashIsLevelHubAdmin?'Your record was approved immediately.':'Your record was submitted for administrator approval.');
@@ -1442,12 +1443,13 @@
     const q=moderationQuery('pendingRecordsSearch');
     const rows=moderationPendingRecords.filter(x=>{
       const level=currentRows.find(r=>r.id===x.level_id);
-      return !q||[level?.name,level?.creator_name,x.username,x.percent,x.id].some(v=>String(v??'').toLocaleLowerCase().includes(q));
+      return !q||[level?.name,level?.creator_name,x.username,x.percent,x.source,x.id].some(v=>String(v??'').toLocaleLowerCase().includes(q));
     });
     setAdminLevelPageRenderer('pendingRecords',renderPendingRecords);
     renderAdminLevelPage('pendingRecords',rows,x=>{
       const level=currentRows.find(r=>r.id===x.level_id);
-      return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(new Date(x.created_at).toLocaleString())+'</p><div class="actions"><button class="green" data-record-approve="'+x.id+'">APPROVE</button><button class="red" data-record-reject="'+x.id+'">REJECT</button></div></article>';
+      const source=String(x.source||'').toLowerCase()==='port'?'PORT':String(x.source||'').toLowerCase()==='calculator'?'CALC':'UNKNOWN';
+      return '<article class="clouditem"><h3>'+esc(level?level.name:'Published level')+'</h3><p>'+esc(x.username)+' · '+Number(x.percent)+'% · '+esc(new Date(x.created_at).toLocaleString())+'</p><p class="record-meta">SOURCE: <strong>'+source+'</strong></p><div class="actions"><button class="green" data-record-approve="'+x.id+'">APPROVE</button><button class="red" data-record-reject="'+x.id+'">REJECT</button></div></article>';
     },'<div class="empty">'+(moderationPendingRecords.length?'NO MATCHING PENDING RECORDS.':'NO PENDING WORLD RECORDS OR COMPLETIONS.')+'</div>','pendingRecords');
     $('pendingRecords').querySelectorAll('[data-record-approve]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordApprove,'approved'));
     $('pendingRecords').querySelectorAll('[data-record-reject]').forEach(b=>b.onclick=()=>reviewLevelRecord(b.dataset.recordReject,'rejected'));
@@ -1607,7 +1609,7 @@
       moderationPendingUpdates = (updateResult.data||[]).map(x=>({...x,level_name:parentMap.get(x.level_id)?.name,creator_name:parentMap.get(x.level_id)?.creator_name,parent:parentMap.get(x.level_id)||null}));
       renderPendingUpdates();
     }
-    const pendingRecords=await client.from('level_records').select('id,level_id,username,percent,created_at')
+    const pendingRecords=await client.from('level_records').select('id,level_id,username,percent,source,created_at')
       .eq('status','pending').order('created_at',{ascending:true}).limit(200);
     if(pendingRecords.error) {
       moderationPendingRecords=[];
