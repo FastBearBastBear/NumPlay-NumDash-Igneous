@@ -80,8 +80,9 @@
       const zz=getVar(a,state,end),dy=(zz&1)?-((zz+1)/2):zz/2; y+=dy;
       if(state.p+(magic==='NDL1'?2:3)>end) throw new Error('The NumDash object list is truncated.');
       let type=magic==='NDL1'?a[state.p]:u16(a,state.p); state.p+=magic==='NDL1'?1:2;
-      // Normalize legacy white/colourable slab variants to the standard black slab.
-      if(type===7||type===8||(type>=10&&type<=13))type=7;
+      // The editor's 7th visible palette item is OT_PLANK (internal type 9).
+      // Preserve grid decoration (types 7 and 8); normalize only slab variants.
+      if(type>=10&&type<=13)type=9;
       const xf=a[state.p++];
       out.push({x,y,type,xf});
     }
@@ -153,9 +154,9 @@
       if(GD_TRIGGER_IDS.has(gd)) { ignoredTriggers++; continue; }
       let type=GD_ND[gd];
       if(!type) { unknown[gd]=(unknown[gd]||0)+1; continue; }
-      // White and colourable slab variants all become NumDash editor
-      // object 7 (the standard black slab).
-      if(type===7||type===8||(type>=10&&type<=13)) type=7;
+      // White and colourable slabs become the editor's 7th visible item:
+      // OT_PLANK, whose serialized internal object type is 9.
+      if(type>=10&&type<=13) type=9;
       const x=gdToNumDashCoord(Number(p[2])),y=gdToNumDashCoord(Number(p[3]));
       if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>65535||y< -600||y>3000) { adjusted++; continue; }
       const rot=Number(p[6])||0,norm=((rot%360)+360)%360,q=Math.round(norm/90)%4;
@@ -260,11 +261,12 @@
       (skippedTypes.length?' Skipped NumDash-only object types: '+skippedTypes.join(', ')+(Object.keys(skipped).length>8?' and more.':'.'):'')+
       ' The .gdlvl file was downloaded.');
   }
-  // Re-encode existing uploaded NDL files with every legacy slab variant set to object 7.
+  // Re-encode NDL files with every legacy colourable slab variant set to
+  // OT_PLANK (internal type 9, the 7th visible editor palette item).
   window.numdashNormalizeLevelSlabs=(bytes)=>{
     const parsed=decodeNDLObjects(bytes);
     let changed=0;
-    for(const object of parsed.objects){if(object.type===7||object.type===8||(object.type>=10&&object.type<=13)){if(object.type!==7)changed++;object.type=7;}}
+    for(const object of parsed.objects){if(object.type>=10&&object.type<=13){object.type=9;changed++;}}
     return {bytes:makeNDL(parsed.objects,parsed.theme,parsed.flags),changed};
   };
   window.numdashConvertGDFile=(file)=>{if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for batch Geometry Dash imports.');return importGDLVL(file,{returnOnly:true});};
