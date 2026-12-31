@@ -10,6 +10,7 @@
 
 enum { PAUSE_PRACTICE, PAUSE_RESUME, PAUSE_MENU, PAUSE_REPLAY };
 enum { POP_NONE, POP_COMPLETE, POP_NEWBEST };
+static unsigned runport_best_percent;
 #define FIREWORK_TIME 2.0f
 #define MENU_TIME 3.5f
 
@@ -154,6 +155,7 @@ bool play_start(int level, bool practice, bool testing) {
 
 bool play_start_loaded(void) {
   if (!app.runport_external || !level_valid(&app.L)) return false;
+  runport_best_percent = platform_runport_best(app.runport_level_id);
   app.practice = false;
   app.practice_used = false;
   app.testing = false;
@@ -197,14 +199,35 @@ static void record_custom_best(unsigned percent) {
   if (*n < 100) history[(*n)++] = (uint8_t)percent;
 }
 
+static void show_newbest(unsigned percent) {
+  char buf[48];
+  int m = (int)strlen(T("NEW BEST!\\n"));
+  memcpy(buf, T("NEW BEST!\\n"), (size_t)m);
+  int n = gfx_format_uint(buf + m, (unsigned long)percent);
+  buf[m + n] = '%';
+  buf[m + n + 1] = 0;
+  gfx_layer_build(FONT_HUGE, buf);
+  gfx_layer_line_color(0, rgb(255, 255, 110), rgb(255, 140, 0));
+  gfx_layer_line_color(1, 0xffff, 0xffff);
+  popup = POP_NEWBEST;
+  popup_t = 0;
+  if (!progress.fast_reset) death_len = 1.4f;
+}
+
 static void on_death(void) {
   int pct = (int)game_progress(&app.g);
   bool assisted_disqualified_run = run_disqualified();
   flush_jumps();
   death_len = progress.fast_reset ? 0.3f : 1.0f;
   if (app.runport_external) {
-    if (!assisted_disqualified_run && !app.practice)
-      platform_runport_result(app.runport_level_id, (unsigned)pct, 0);
+    if (!assisted_disqualified_run && !app.practice) {
+      unsigned percent = (unsigned)(pct < 0 ? 0 : pct > 100 ? 100 : pct);
+      if (percent > runport_best_percent) {
+        runport_best_percent = percent;
+        show_newbest(percent);
+      }
+      platform_runport_result(app.runport_level_id, percent, 0);
+    }
   } else if (!app.testing) {
     LevelStat *s = &progress.lv[app.level];
     if (!assisted_disqualified_run && app.practice) {
