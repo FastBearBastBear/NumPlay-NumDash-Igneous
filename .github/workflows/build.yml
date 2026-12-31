@@ -1,4 +1,5 @@
 name: Build NumDash
+run-name: NumDash Igneous
 
 # This fork is a NumDash-only build. Do not build the other NumPlay games.
 on:
