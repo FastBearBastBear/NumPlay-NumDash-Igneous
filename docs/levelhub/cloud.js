@@ -889,7 +889,7 @@
       if (host.dataset.objectUrl) URL.revokeObjectURL(host.dataset.objectUrl);
       const url = URL.createObjectURL(blob);
       host.dataset.objectUrl = url;
-      host.innerHTML = '<img alt="Live NumDash Port thumbnail preview" style="display:block;width:min(100%,640px);max-height:360px;object-fit:contain;border:1px solid #75c7e8;border-radius:6px" src="' + url + '">';
+      host.innerHTML = '<div style="width:min(100%,640px);aspect-ratio:16/9;overflow:hidden;border:1px solid #75c7e8;border-radius:6px;background:#061629"><img alt="Live NumDash Port thumbnail preview, cropped to 16:9" style="display:block;width:100%;height:100%;object-fit:cover;object-position:center" src="' + url + '"></div><p class="status" style="margin:6px 0 0">16:9 CROPPED THUMBNAIL PREVIEW · CENTER CROP</p>';
       $('snapshotStatus').textContent = 'Preview ready. This exact camera position will be saved with the submitted level.';
     } finally { button.disabled = false; }
   }
@@ -1423,7 +1423,7 @@
             const blob=await window.numdashAdminRenderLevelSnapshot(id,Number(x.value),Number(y.value));
             if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
             const url=URL.createObjectURL(blob);preview.dataset.objectUrl=url;
-            preview.innerHTML='<img alt="NumDash Port snapshot preview" style="display:block;max-width:100%;max-height:240px;object-fit:contain;margin-top:10px" src="'+url+'"><p class="status" role="status">Thumbnail ready.</p>';
+            preview.innerHTML='<div style="width:min(100%,640px);aspect-ratio:16/9;overflow:hidden;border:1px solid #75c7e8;border-radius:6px;background:#061629;margin-top:10px"><img alt="NumDash thumbnail preview, cropped to 16:9" style="display:block;width:100%;height:100%;object-fit:cover;object-position:center" src="'+url+'"></div><p class="status" role="status">16:9 CROPPED THUMBNAIL PREVIEW · CENTER CROP</p>';
           } catch(error) {
             preview.innerHTML='<p class="status" role="alert">Thumbnail rendering failed: '+String(error.message||error).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</p>';
             throw error;
