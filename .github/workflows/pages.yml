@@ -82,19 +82,21 @@ jobs:
           import os
           from pathlib import Path
           page = Path("docs/levelhub/run-port/game/numdash.html")
+          js_file = Path("docs/levelhub/run-port/game/numdash.js")
           html = page.read_text()
+          js = js_file.read_text()
           version = os.environ["GITHUB_SHA"][:12]
-          script_name = "numdash.js"
-          script_refs = html.count(script_name)
+          script_refs = html.count("numdash.js")
+          wasm_refs = js.count("numdash.wasm")
           if script_refs < 1:
               raise SystemExit("Generated NumDash page does not reference numdash.js")
-          html = html.replace(script_name, f"{script_name}?v={version}")
-          marker = "var Module = {"
-          if marker not in html:
-              raise SystemExit("Could not find the Emscripten Module configuration in the generated Port page")
-          html = html.replace(marker, f'var Module = {{ locateFile: function(path) {{ return path + "?v={version}"; }},', 1)
+          if wasm_refs < 1:
+              raise SystemExit("Generated NumDash JavaScript does not reference numdash.wasm")
+          html = html.replace("numdash.js", f"numdash.js?v={version}")
+          js = js.replace("numdash.wasm", f"numdash.wasm?v={version}")
           page.write_text(html)
-          print(f"Cache-versioned {script_refs} NumDash JavaScript reference(s) and WASM assets: {version}")
+          js_file.write_text(js)
+          print(f"Cache-versioned NumDash JavaScript ({script_refs} reference(s)) and WebAssembly ({wasm_refs} reference(s)): {version}")
           PY
       - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
