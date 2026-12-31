@@ -661,6 +661,18 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 
 
 
+<section class="section" id="myLevelWips" style="margin:16px 0">
+  <div class="cloudbar" style="align-items:center;justify-content:space-between">
+    <h2 style="margin:0">MY LEVEL WIPS</h2>
+    <button class="section-toggle" id="myLevelWipsToggle" type="button" aria-expanded="false" aria-controls="myLevelWipsBody" title="Expand My Level WIPs">▸</button>
+  </div>
+  <div id="myLevelWipsBody" class="hidden">
+    <p>Private drafts are only visible to your signed-in account. Save a selected Browser Library level here, then submit it for public moderation whenever you are ready. Public submission uses the normal final upload settings and review process.</p>
+    <div class="actions"><button class="blue" id="saveLevelWip">SAVE SELECTED LEVEL AS PRIVATE WIP</button></div>
+    <p class="status" id="myWipStatus"></p>
+    <div id="myLevelWipRows" class="cloudgrid"><div class="empty">SIGN IN TO VIEW YOUR PRIVATE LEVEL WIPS.</div></div>
+  </div>
+</section>
 <div class="foot">NUMDASH LEVEL HUB · BROWSER PROTOTYPE · NDL5 COMPATIBLE FILE WORKFLOW</div>
 </main>
 <script src="config.js?v=levelhub-config-20261223-2"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -765,7 +777,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
     }
   },6000);
 })();
-</script><script src="cloud.js?v=default-render-layout-20261231-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
+</script><script src="cloud.js?v=private-level-wips-20261231-1" onerror="document.getElementById('accountStatus').textContent='The Level Hub cloud script could not be downloaded. Check the page address or script-blocking extensions.';"></script>
 
 
 
