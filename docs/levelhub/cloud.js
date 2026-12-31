@@ -1080,10 +1080,12 @@
     const x = cameraX == null ? level.cameraX : Number(cameraX);
     const y = cameraY == null ? level.cameraY : Number(cameraY);
     if (x === level.cameraX && y === level.cameraY) {
-      const cached = await client.storage.from('levels').createSignedUrl(level.storage_path+'.thumbnail.png',60);
-      if (!cached.error && cached.data?.signedUrl) {
-        const response = await fetch(cached.data.signedUrl);
-        if (response.ok) return response.blob();
+      for (const extension of ['jpg','png']) {
+        const cached = await client.storage.from('levels').createSignedUrl(level.storage_path+'.thumbnail.'+extension,60);
+        if (!cached.error && cached.data?.signedUrl) {
+          const response = await fetch(cached.data.signedUrl);
+          if (response.ok) return response.blob();
+        }
       }
     }
     const bytes = withSnapshotCamera(level.bytes,x,y);
