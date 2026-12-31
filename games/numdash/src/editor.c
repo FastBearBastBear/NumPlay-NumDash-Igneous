@@ -115,6 +115,7 @@ static int settings_sel, clear_armed, reset_armed;
 static bool save_confirm_open;
 static int save_confirm_sel, save_confirm_action;
 static bool storage_full;
+static bool level_content_dirty;
 static bool mouse_left_was_down, mouse_right_was_down, mouse_ui_press;
 static uint32_t mouse_left_started;
 static int mouse_last_x, mouse_last_y, mouse_last_cell_x = -1, mouse_last_cell_y = -1;
@@ -400,7 +401,7 @@ bool editor_load_slot(int slot, Level *L) {
 static bool save_level(void) {
   /* View-only slots must never be rewritten, even through an automatic flush. */
   if (view_only) { app.dirty = false; return true; }
-  bool changed = app.dirty;
+  bool changed = level_content_dirty;
   meta.count = (uint16_t)count;
   fill_level(&edit_level, app.slot, &meta, count);
   meta.end_x = edit_level.end_x;
@@ -410,6 +411,7 @@ static bool save_level(void) {
   if (ok) {
     custom_meta[app.slot] = meta;
     app.dirty = false;
+    level_content_dirty = false;
     if (changed) {
       /* A saved edit invalidates the official rating as well as completion.
          Opening the editor and leaving without edits leaves both untouched. */
@@ -458,6 +460,7 @@ void editor_open(int slot) {
     app.edit_page = 0;
     undo_len = redo_len = 0;
     app.dirty = false;
+    level_content_dirty = false;
   }
   app.testing = false;
   settings_open = false;
@@ -530,7 +533,26 @@ static unsigned insert_obj(LObj o) {
 static void edited(void) {
   if (view_only) return;
   app.dirty = true;
+  level_content_dirty = true;
   fill_level(&edit_level, app.slot, &meta, count);
+}
+
+/* Snapshot camera positions use 30-unit editor grid coordinates. The camera
+   origin is the nearest valid gameplay view at the level start. */
+static void set_thumbnail_camera(void) {
+  if (view_only) return;
+  unsigned x = (unsigned)clampi((int)floorf((app.edit_cam_x + 60.0f) / 30.0f + 0.5f), 0, 2100);
+  unsigned y = (unsigned)clampi((int)floorf(app.edit_cam_y / 30.0f + 0.5f), 0, 39);
+  if (meta.thumbnail_camera_set && meta.thumbnail_x == x && meta.thumbnail_y == y) {
+    app_notice(T("THUMBNAIL VIEW UNCHANGED"));
+    return;
+  }
+  meta.thumbnail_x = (uint16_t)x;
+  meta.thumbnail_y = (uint16_t)y;
+  meta.thumbnail_camera_set = true;
+  app.dirty = true;
+  fill_level(&edit_level, app.slot, &meta, count);
+  app_notice(T("THUMBNAIL VIEW SET"));
 }
 
 enum { CONFIRM_LEAVE, CONFIRM_PLAY };
@@ -545,6 +567,7 @@ static void discard_unsaved_level(void) {
   meta = saved;
   fill_level(&edit_level, app.slot, &meta, count);
   app.dirty = false;
+  level_content_dirty = false;
   undo_len = redo_len = 0;
 }
 
@@ -924,6 +947,9 @@ void editor_tick(void) {
             if (app.brush >= (int)palette_count) app.brush = (int)palette_count - 1;
           }
         }
+      } else if (my >= 44 && my <= 66 && mx >= 252 && mx <= 315) {
+        mouse_ui_press = true;
+        set_thumbnail_camera();
       } else if (my >= 0 && my <= 44 && mx >= 252 && mx <= 315) {
         mouse_ui_press = true;
         if (my <= 22) {
@@ -1565,6 +1591,7 @@ void editor_draw(void) {
   else {
     ui_text_button(282, 12, 56, 18, T("SAVE"), BTN_GREEN, 1);
     ui_text_button(282, 32, 56, 18, T("TEST"), BTN_CYAN, 1);
+    ui_text_button(282, 52, 56, 18, meta.thumbnail_camera_set ? T("THUMB *") : T("THUMB"), BTN_PURPLE, 1);
   }
 #endif
   if (view_only) gfx_text_right(FONT_SMALL, 314, y1, T("LN: BACKGROUND"), rgb(255, 220, 120), rgb(255, 180, 60), 200);
