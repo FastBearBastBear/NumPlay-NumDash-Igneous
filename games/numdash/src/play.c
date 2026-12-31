@@ -537,8 +537,8 @@ void play_frame(float dt) {
   opts.p1 = app_p1();
   opts.p2 = app_p2();
   opts.practice = app.practice;
-  opts.show_percent = (progress.options & OPT_PERCENT) != 0;
-  opts.show_bar = (progress.options & OPT_BAR) != 0;
+  opts.show_percent = app.runport_external || (progress.options & OPT_PERCENT) != 0;
+  opts.show_bar = app.runport_external || (progress.options & OPT_BAR) != 0;
   opts.low_detail = (progress.options & OPT_LOWDETAIL) != 0;
   opts.show_hitboxes = app.show_hitboxes;
   opts.hide_player = g->complete || (respawn_phase > 0 && (respawn_phase & 1) == 0);
