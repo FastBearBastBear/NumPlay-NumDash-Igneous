@@ -498,11 +498,9 @@ static void part_offset(int xf, float dx, float dy, float *ox, float *oy) {
 typedef struct { float cx, cy, m00, m01, m10, m11; bool aligned; } ProgXf;
 typedef struct { int op, n, ct; unsigned a0, a1; float q[16]; } ProgOp;
 
-/* A program is left out of strips beyond 60 units from its anchor. */
-static bool prog_culled(const Item *it, int y0, int y1) {
-  float cy = it->y * 0.25f, s = PX * 0.5f * it->scale / 256;
-  return cy + 60 * s * 2 < y0 || cy - 60 * s * 2 > y1;
-}
+/* Tile-program strip bounds are computed from every decoded op in item_strips().
+   Do not apply a second fixed-distance cutoff here: TOP_BIG and rotated
+   programs can extend beyond any one anchor-relative radius. */
 
 /* screen = centre + M * local (clockwise turn, y up locally, y down on screen) */
 static void prog_xform(const Item *it, ProgXf *m) {
@@ -667,9 +665,11 @@ static void prepare_items(void) {
   for (int k = 0; k < nitems; k++) {
     const Item *it = &items[order[k]];
     first[k] = STRIPS;
-    if ((it->kind & 0x7f) == K_PROG)
-      for (int s = 0; s < STRIPS; s++)
-        if (!prog_culled(it, s * STRIP_H, s * STRIP_H + STRIP_H)) { first[k] = (uint8_t)s; break; }
+    if ((it->kind & 0x7f) == K_PROG) {
+      /* Use the exact same decoded geometry bounds as scene drawing. */
+      first[k] = it->strips & 15;
+      if (first[k] >= STRIPS) first[k] = STRIPS;
+    }
     count[first[k]]++;
   }
   for (int s = 0; s < STRIPS; s++)
@@ -1018,7 +1018,6 @@ void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale
 /* No FPU (the TI-Nspire and Casio calculators): the same with the turn in 65536ths and the points in 256ths of a
    pixel (an op's corners came out of floats on every strip: a third of a frame of the last levels) */
 static void draw_prog(const Item *it) {
-  if (prog_culled(it, gfx_y0, gfx_y1)) return;
   ProgXf m;
   prog_xform(it, &m);
   const int32_t cx = it->x * 64, cy = it->y * 64;   /* (1/4 px to 1/256) */
