@@ -1605,7 +1605,7 @@
   async function refreshCalclistAdmin() {
     const panel=$('calclistAdmin');
     panel.classList.remove('hidden');
-    const published=await client.from('levels').select('id,name,creator_name').eq('status','published').order('name',{ascending:true}).limit(500);
+    const published=await client.from('levels').select('id,name,creator_name,official_stars,requested_stars').eq('status','published').order('name',{ascending:true}).limit(500);
     if(published.error){
       calclistPublishedChoices=[];
       calclistSelectedLevelId=null;
@@ -1647,6 +1647,8 @@
   async function addCalclist() {
     const levelId=calclistSelectedLevelId,type=$('calclistType').value,file=$('calclistThumb').files[0];
     if(!levelId){alert('Choose a published level.');return;}
+    const selected=calclistPublishedChoices.find(row=>row.id===levelId);
+    const selectedStars=Number(selected?.official_stars)||Number(selected?.requested_stars)||0;
     let path=null;
     if(file){
       if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>5*1024*1024){alert('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');return;}
@@ -1655,15 +1657,36 @@
       const upload=await client.storage.from('calclist-thumbnails').upload(path,file,{contentType:file.type,upsert:false});
       if(upload.error){alert('Thumbnail upload failed: '+upload.error.message);return;}
     }
-    const existing=await client.from('calclist_entries').select('position').eq('list_type',type).order('position',{ascending:false}).limit(1);
+    const existing=await client.from('calclist_entries')
+      .select('level_id,position,levels!inner(official_stars,requested_stars)')
+      .eq('list_type',type).order('position',{ascending:true});
     if(existing.error){if(path)await client.storage.from('calclist-thumbnails').remove([path]);alert(existing.error.message);return;}
-    const position=(existing.data?.[0]?.position??-1)+1;
+    const rows=existing.data||[];
+    let position=rows.length;
+    if(selectedStars>0&&rows.length){
+      const rated=rows.map(row=>({row,stars:Number(row.levels?.official_stars)||Number(row.levels?.requested_stars)||0}))
+        .filter(item=>item.stars>0);
+      if(rated.length){
+        rated.sort((a,b)=>Math.abs(a.stars-selectedStars)-Math.abs(b.stars-selectedStars)||a.row.position-b.row.position);
+        const nearest=rated[0];
+        position=Number(nearest.row.position)+(selectedStars>=nearest.stars?1:0);
+      }
+    }
+    position=Math.max(0,Math.min(rows.length,position));
+    for(const row of rows.filter(item=>Number(item.position)>=position).sort((a,b)=>Number(b.position)-Number(a.position))){
+      const shifted=await client.from('calclist_entries').update({position:Number(row.position)+1})
+        .eq('list_type',type).eq('level_id',row.level_id);
+      if(shifted.error){
+        if(path)await client.storage.from('calclist-thumbnails').remove([path]);
+        alert('Could not make room in the list: '+shifted.error.message);return;
+      }
+    }
     const entry={list_type:type,level_id:levelId,position};
     if(path)entry.thumbnail_path=path;
     const saved=await client.from('calclist_entries').insert(entry);
     if(saved.error){if(path)await client.storage.from('calclist-thumbnails').remove([path]);alert('Could not add level: '+saved.error.message);return;}
     $('calclistThumb').value='';calclistSelectedLevelId=null;
-    $('calclistSelectionStatus').textContent='Level added. Choose another published level to continue.';
+    $('calclistSelectionStatus').textContent='Level added near the closest star rating. Choose another published level to continue.';
     renderCalclistLevelChoices();
     await loadAllCalclists();await renderCalclistAdmin();
   }
