@@ -140,7 +140,13 @@ static void win_reset(const Level *L) {
     unsigned n = L->flat_count < WIN_CAP ? L->flat_count : WIN_CAP;
     for (unsigned i = 0; i < n; i++) {
       const LObj *o = &L->flat[i];
-      win_objs[i] = obj_make(o->x, o->y, o->type, o->xf);
+      /* Older custom levels may still contain the four colourable slab
+       * variants. They have rendered as white in some builds; normalize them
+       * to the ordinary black plank/slab at the runtime boundary so both
+       * calculator and Port rendering agree, without changing hitbox data. */
+      unsigned type = o->type;
+      if (type >= OT_SLAB0 && type <= OT_SLAB3) type = OT_PLANK;
+      win_objs[i] = obj_make(o->x, o->y, type, o->xf);
     }
     win.count = n;
     win.flat = L->flat;
