@@ -505,9 +505,20 @@
         else preview='<div class="status">Thumbnail could not be loaded: '+esc(signed.error?.message||'unknown error')+'</div>';
       }else preview='<div class="status">'+esc(row.thumbnail_error?'Preview unavailable: '+row.thumbnail_error:'Rendering thumbnail preview…')+'</div>';
       const starOptions='<option value="">NO STAR REQUEST</option>'+Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'" '+(Number(row.requested_stars)==i+1?'selected':'')+'>'+(i+1)+' STAR'+(i?'S':'')+'</option>').join('');
-      return '<article class="clouditem"><div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start"><div>'+preview+'</div><div><h3>'+esc(row.name)+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · '+Number(row.file_size_bytes||0).toLocaleString()+' bytes</p><label>REQUESTED STARS (OPTIONAL · 1–30)</label><select class="field" data-wip-stars="'+row.id+'" style="width:100%">'+starOptions+'</select><button class="blue" type="button" data-save-wip-stars="'+row.id+'">SAVE STAR REQUEST</button><label class="status" style="display:block;margin-top:8px">UPDATE WIP FILE (.NDL)</label><input type="file" accept=".ndl" data-wip-file="'+row.id+'" class="field" style="width:100%"><button class="goldbtn" type="button" data-update-wip="'+row.id+'">UPDATE WIP FILE</button></div></div><div class="actions"><button class="green" data-submit-wip="'+row.id+'">PUBLISH</button><button class="red" data-delete-wip="'+row.id+'">DELETE WIP</button></div></article>';
+      return '<article class="clouditem"><div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start"><div>'+preview+'</div><div><h3>'+esc(row.name)+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · '+Number(row.file_size_bytes||0).toLocaleString()+' bytes</p><label>REQUESTED STARS (OPTIONAL · 1–30)</label><select class="field" data-wip-stars="'+row.id+'" style="width:100%">'+starOptions+'</select><button class="blue" type="button" data-save-wip-stars="'+row.id+'">SAVE STAR REQUEST</button><label class="status" style="display:block;margin-top:8px">UPDATE WIP FILE (.NDL)</label><input type="file" accept=".ndl" data-wip-file="'+row.id+'" class="field" style="width:100%"><button class="goldbtn" type="button" data-update-wip="'+row.id+'">UPDATE FROM .NDL FILE</button><button class="purple" type="button" data-update-wip-calculator="'+row.id+'">UPDATE FROM CONNECTED CALCULATOR</button></div></div><div class="actions"><button class="green" data-submit-wip="'+row.id+'">PUBLISH</button><button class="red" data-delete-wip="'+row.id+'">DELETE WIP</button></div></article>';
     }));
     host.innerHTML=cards.join('')||'<div class="empty">NO PRIVATE LEVEL WIPS YET. SELECT A LEVEL FROM YOUR BROWSER LIBRARY AND SAVE IT HERE.</div>';
+  }
+  async function updateSavedWipFromCalculator(id,button){
+    if(!session)return;
+    if(typeof window.numdashReadCalculatorLevel!=='function'){alert('Calculator transfer is unavailable. Refresh, then connect your calculator or choose Use Port.');return;}
+    const original=button.textContent;button.disabled=true;button.textContent='READING CALCULATOR…';
+    try{
+      const result=await window.numdashReadCalculatorLevel();
+      if(!result||!(result.bytes instanceof Uint8Array))throw new Error('The selected calculator slot did not return a valid NumDash level.');
+      await updateSavedWipFile(id,new File([result.bytes],'calculator-slot-'+Number(result.slot||0)+'.ndl',{type:'application/octet-stream'}));
+    }catch(error){alert('Could not update WIP from calculator: '+(error.message||String(error)));}
+    finally{button.disabled=false;button.textContent=original;}
   }
   async function updateSavedWipStars(id,value){
     if(!session)return;
@@ -1438,16 +1449,26 @@
     renderAdminLevelPage('adminDeleteLevels',rows,r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · '+esc(String(r.status || '').toUpperCase())+'</p><button class="red" data-cloud-delete="'+r.id+'">DELETE LEVEL</button></article>','<div class="empty">'+(moderationAllLevels.length?'NO MATCHING SERVER LEVELS.':'NO SERVER LEVELS.')+'</div>','adminDeleteLevels');
     $('adminDeleteLevels').querySelectorAll('[data-cloud-delete]').forEach(b=>b.onclick=()=>deleteServerLevel(b.dataset.cloudDelete));
   }
+  const ADMIN_WIPS_PER_PAGE=6;
+  let adminWipRows=[],adminWipPage=1;
+  function renderAdminWips(){
+    const host=$('adminWipRows'),nav=$('adminWipRowsPagination');if(!host)return;
+    const q=String($('adminWipSearch')?.value||'').trim().toLocaleLowerCase();
+    const rows=adminWipRows.filter(row=>!q||[row.name,row.creator_name,row.owner_id,row.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
+    const pages=Math.max(1,Math.ceil(rows.length/ADMIN_WIPS_PER_PAGE));adminWipPage=Math.min(adminWipPage,pages);
+    const start=(adminWipPage-1)*ADMIN_WIPS_PER_PAGE;
+    host.innerHTML=rows.length?rows.slice(start,start+ADMIN_WIPS_PER_PAGE).map(row=>'<article class="clouditem"><h3>'+esc(row.name||'Untitled WIP')+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · OWNER '+esc(row.owner_id)+' · '+Number(row.file_size_bytes||0).toLocaleString()+' BYTES</p><button class="red" type="button" data-admin-delete-wip="'+row.id+'">DELETE PRIVATE WIP</button></article>').join(''):'<div class="empty">'+(adminWipRows.length?'NO MATCHING PRIVATE WIPS.':'NO PRIVATE WIPS ARE STORED.')+'</div>';
+    if(nav){nav.classList.toggle('hidden',pages<=1);nav.innerHTML=pages>1?'<button type="button" class="community-page-arrow" data-admin-wip-page="'+Math.max(1,adminWipPage-1)+'" '+(adminWipPage===1?'disabled':'')+'>‹</button><span class="community-page-number">'+adminWipPage+' / '+pages+'</span><button type="button" class="community-page-arrow" data-admin-wip-page="'+Math.min(pages,adminWipPage+1)+'" '+(adminWipPage===pages?'disabled':'')+'>›</button>':'';nav.querySelectorAll('[data-admin-wip-page]').forEach(b=>b.onclick=()=>{adminWipPage=Number(b.dataset.adminWipPage);renderAdminWips();});}
+    host.querySelectorAll('[data-admin-delete-wip]').forEach(b=>b.onclick=()=>adminDeleteWip(b.dataset.adminDeleteWip));
+  }
   async function refreshAdminWips(){
     const host=$('adminWipRows');if(!host)return;
     const adminCheck=await client.rpc('is_levelhub_admin');
     if(adminCheck.error||adminCheck.data!==true){$('adminWipManagement')?.classList.add('hidden');return;}
     $('adminWipManagement')?.classList.remove('hidden');
-    const result=await client.from('levels').select('id,name,creator_name,owner_id,file_size_bytes,created_at').eq('status','wip').order('created_at',{ascending:false}).limit(500);
+    const result=await client.from('levels').select('id,name,creator_name,owner_id,file_size_bytes,created_at').eq('status','wip').order('created_at',{ascending:false}).limit(2000);
     if(result.error){host.innerHTML='<div class="empty">Could not load private WIPs: '+esc(result.error.message)+'</div>';return;}
-    const rows=result.data||[];
-    host.innerHTML=rows.length?rows.map(row=>'<article class="clouditem"><h3>'+esc(row.name||'Untitled WIP')+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · OWNER '+esc(row.owner_id)+' · '+Number(row.file_size_bytes||0).toLocaleString()+' BYTES</p><button class="red" type="button" data-admin-delete-wip="'+row.id+'">DELETE PRIVATE WIP</button></article>').join(''):'<div class="empty">NO PRIVATE WIPS ARE STORED.</div>';
-    host.querySelectorAll('[data-admin-delete-wip]').forEach(button=>button.onclick=()=>adminDeleteWip(button.dataset.adminDeleteWip));
+    adminWipRows=result.data||[];adminWipPage=1;renderAdminWips();
   }
   async function adminDeleteWip(id){
     const check=await client.rpc('is_levelhub_admin');if(check.error||check.data!==true){alert('Administrator access is required.');return;}
@@ -1786,7 +1807,7 @@
   async function refreshCalclistAdmin() {
     const panel=$('calclistAdmin');
     panel.classList.remove('hidden');
-    const published=await client.from('levels').select('id,name,creator_name,official_stars,requested_stars').eq('status','published').order('name',{ascending:true}).limit(500);
+    const published=await client.from('levels').select('id,name,creator_name,official_stars,requested_stars,level_number').eq('status','published').order('level_number',{ascending:true}).limit(500);
     if(published.error){
       calclistPublishedChoices=[];
       calclistSelectedLevelId=null;
@@ -1892,6 +1913,7 @@
   }
 
   $('communityLevelSearch').addEventListener('input',filterCommunityLevels);
+  $('adminWipSearch')?.addEventListener('input',()=>{adminWipPage=1;renderAdminWips();});
   $('pendingLevelsSearch').addEventListener('input',renderPendingLevels);
   $('pendingRecordsSearch').addEventListener('input',renderPendingRecords);
   $('pendingUpdatesSearch').addEventListener('input',renderPendingUpdates);
@@ -1925,10 +1947,12 @@
     const deleteButton=event.target.closest('[data-delete-wip]');
     const saveStars=event.target.closest('[data-save-wip-stars]');
     const updateFile=event.target.closest('[data-update-wip]');
+    const updateCalculator=event.target.closest('[data-update-wip-calculator]');
     if(submitButton)submitSavedWip(submitButton.dataset.submitWip).catch(e=>alert('Could not open WIP: '+(e.message||String(e))));
     if(deleteButton)deleteSavedWip(deleteButton.dataset.deleteWip);
     if(saveStars){const host=$('myLevelWipRows');const field=host.querySelector('[data-wip-stars="'+CSS.escape(saveStars.dataset.saveWipStars)+'"]');updateSavedWipStars(saveStars.dataset.saveWipStars,field?.value??'');}
     if(updateFile){const host=$('myLevelWipRows');const field=host.querySelector('[data-wip-file="'+CSS.escape(updateFile.dataset.updateWip)+'"]');if(!field?.files?.[0]){alert('Choose a new .ndl file for this WIP first.');return;}updateSavedWipFile(updateFile.dataset.updateWip,field.files[0]);}
+    if(updateCalculator)updateSavedWipFromCalculator(updateCalculator.dataset.updateWipCalculator,updateCalculator);
   });
   $('myLevelWipsToggle')?.addEventListener('click',()=>{
     const body=$('myLevelWipsBody'),button=$('myLevelWipsToggle');
