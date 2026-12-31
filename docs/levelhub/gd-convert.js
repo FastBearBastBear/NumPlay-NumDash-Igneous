@@ -132,9 +132,11 @@
       if(m&&Number(m[4])===1000) { bg=[Number(m[1]),Number(m[2]),Number(m[3])]; break; }
     }
     const theme=nearestTheme(bg),records=inner.slice(at+marker.length).split(';');
-    // Geometry Dash colorable slab variants map to NumDash's four colorable
-    // slab types (OT_SLAB0..3). If their primary color channel is black,
-    // use the ordinary slab/plank object instead (OT_PLANK).
+    // Geometry Dash colorable slab IDs 10..13 map to NumDash object types
+    // 34..37 (OT_SLAB0..OT_SLAB3). Types 10..13 are different objects and
+    // must not be used for this test. If a colorable slab's primary color
+    // channel is black, replace it with the ordinary black slab (OT_PLANK,
+    // type 9) so every downstream renderer receives the same object.
     const blackColorChannels=new Set();
     for(const part of channelText.split('|')) {
       const m=part.match(/^1_(\d+)_2_(\d+)_3_(\d+).*?_6_(\d+)/);
@@ -159,7 +161,7 @@
       if(!type) { unknown[gd]=(unknown[gd]||0)+1; continue; }
       // OT_SLAB0..OT_SLAB3 are NumDash types 10..13; their normal,
       // non-colorable counterpart is OT_PLANK (type 9).
-      if(type>=10&&type<=13&&blackColorChannels.has(Number(p[21])))
+      if(type>=34&&type<=37&&blackColorChannels.has(Number(p[21])))
         type=9;
       const x=gdToNumDashCoord(Number(p[2])),y=gdToNumDashCoord(Number(p[3]));
       if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>65535||y< -600||y>3000) { adjusted++; continue; }
