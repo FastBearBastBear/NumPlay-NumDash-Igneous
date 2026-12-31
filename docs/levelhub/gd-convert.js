@@ -79,7 +79,7 @@
       x+=getVar(a,state,end);
       const zz=getVar(a,state,end),dy=(zz&1)?-((zz+1)/2):zz/2; y+=dy;
       if(state.p+(magic==='NDL1'?2:3)>end) throw new Error('The NumDash object list is truncated.');
-      const type=magic==='NDL1'?a[state.p]:u16(a,state.p); state.p+=magic==='NDL1'?1:2;
+      let type=magic==='NDL1'?a[state.p]:u16(a,state.p); state.p+=magic==='NDL1'?1:2;if(type>=10&&type<=13)type=9;
       const xf=a[state.p++];
       out.push({x,y,type,xf});
     }
