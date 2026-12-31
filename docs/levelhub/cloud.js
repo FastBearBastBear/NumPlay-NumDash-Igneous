@@ -838,7 +838,7 @@
     if (result.error) throw result.error;
     return result.data || [];
   };
-  window.numdashAdminRenderLevelSnapshot = async (levelId) => {
+  async function getAdminSnapshotLevel(levelId) {
     if (!session) throw new Error('Sign in before previewing level thumbnails.');
     const gate = await client.rpc('is_levelhub_admin');
     if (gate.error || gate.data !== true) throw new Error('Moderator access is required.');
@@ -853,12 +853,26 @@
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
     window.numdashValidateLevelBytes(bytes);
-    if (bytes.length < 24 || String.fromCharCode(...bytes.subarray(0,4)) !== 'NDL5' || bytes[19] !== 1)
-      throw new Error('This submission does not contain a saved snapshot camera position yet.');
-    const cameraX = bytes[20] | (bytes[21] << 8), cameraY = bytes[22] | (bytes[23] << 8);
-    if (cameraX > 2100 || cameraY > 39) throw new Error('The saved snapshot camera position is outside the allowed range.');
+    const hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
+    const cameraX = hasPosition ? (bytes[20] | (bytes[21] << 8)) : 0;
+    const cameraY = hasPosition ? (bytes[22] | (bytes[23] << 8)) : 0;
+    if (cameraX > 2100 || cameraY > 39) throw new Error('The saved thumbnail camera position is outside the allowed range.');
+    return { ...found.data, bytes, cameraX, cameraY, hasPosition };
+  }
+  window.numdashAdminRenderLevelSnapshot = async (levelId, cameraX, cameraY) => {
+    const level = await getAdminSnapshotLevel(levelId);
+    const x = cameraX == null ? level.cameraX : Number(cameraX);
+    const y = cameraY == null ? level.cameraY : Number(cameraY);
+    const bytes = withSnapshotCamera(level.bytes,x,y);
     if (typeof window.numdashRunPortSnapshot !== 'function') throw new Error('The NumDash Port snapshot renderer is unavailable.');
-    return window.numdashRunPortSnapshot(bytes,found.data.name||'NumDash Level',cameraX,cameraY);
+    return window.numdashRunPortSnapshot(bytes,level.name||'NumDash Level',x,y);
+  };
+  window.numdashAdminSaveLevelSnapshotPosition = async (levelId,cameraX,cameraY) => {
+    const level = await getAdminSnapshotLevel(levelId);
+    const bytes = withSnapshotCamera(level.bytes,Number(cameraX),Number(cameraY));
+    const upload = await client.storage.from('levels').upload(level.storage_path,bytes,{contentType:'application/octet-stream',upsert:true});
+    if (upload.error) throw upload.error;
+    return {x:Number(cameraX),y:Number(cameraY)};
   };
 
   window.numdashBatchRenderCalclistSnapshot = async ({listType,levelId}) => {
@@ -878,9 +892,9 @@
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
     window.numdashValidateLevelBytes(bytes);
-    if (bytes.length < 24 || String.fromCharCode(...bytes.subarray(0,4)) !== 'NDL5' || bytes[19] !== 1)
-      throw new Error('This level does not contain a saved snapshot camera position yet.');
-    const cameraX = bytes[20] | (bytes[21] << 8), cameraY = bytes[22] | (bytes[23] << 8);
+    const hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
+    const cameraX = hasPosition ? (bytes[20] | (bytes[21] << 8)) : 0;
+    const cameraY = hasPosition ? (bytes[22] | (bytes[23] << 8)) : 0;
     if (cameraX > 2100 || cameraY > 39) throw new Error('The saved snapshot camera position is outside the allowed range.');
     if (typeof window.numdashRunPortSnapshot !== 'function')
       throw new Error('Open or reload the Level Hub so the NumDash Port snapshot renderer can load.');
