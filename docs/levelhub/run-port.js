@@ -353,24 +353,19 @@
         module = frame.contentWindow && frame.contentWindow.Module;
         const exportsReady = module &&
           typeof module._np_runport_snapshot_ready === 'function' &&
-          typeof module._np_runport_snapshot_alloc === 'function' &&
-          typeof module._np_runport_snapshot_free === 'function' &&
-          typeof module._np_runport_snapshot_level === 'function';
+          typeof module._np_runport_snapshot_level === 'function' &&
+          typeof module.ccall === 'function';
         runtimeInitialized = runtimeInitialized || !!(frame.contentWindow && frame.contentWindow.numdashPortRuntimeInitialized);
         if (exportsReady && runtimeInitialized && module._np_runport_snapshot_ready()) break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       if (!module || !runtimeInitialized || typeof module._np_runport_snapshot_level !== 'function' ||
-          typeof module._np_runport_snapshot_ready !== 'function' || !module._np_runport_snapshot_ready())
+          typeof module._np_runport_snapshot_ready !== 'function' ||
+          typeof module.ccall !== 'function' || !module._np_runport_snapshot_ready())
         throw new Error('The NumDash Port runtime did not signal initialization with the snapshot functions ready.');
-      const ptr = module._np_runport_snapshot_alloc(levelBytes.length);
-      if (!ptr) throw new Error('Could not allocate memory for the snapshot level.');
-      try {
-        module.HEAPU8.set(levelBytes, ptr);
-        module._np_runport_snapshot_level(ptr, levelBytes.length, 0, cameraX, cameraY);
-      } finally {
-        module._np_runport_snapshot_free(ptr);
-      }
+      module.ccall('np_runport_snapshot_level', null,
+        ['array', 'number', 'string', 'number', 'number'],
+        [levelBytes, levelBytes.length, String(name || ''), cameraX, cameraY]);
       await new Promise(resolve => frame.contentWindow.requestAnimationFrame(() =>
         frame.contentWindow.requestAnimationFrame(resolve)));
       const canvas = frame.contentDocument.querySelector('canvas');
