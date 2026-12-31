@@ -2,6 +2,7 @@
 #include "app.h"
 #include "ui.h"
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../../common/np_text.h"
 #ifdef __EMSCRIPTEN__
@@ -71,6 +72,11 @@ void app_go(Screen s) {
 }
 
 #ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
+void *np_runport_snapshot_alloc(unsigned size) { return malloc(size); }
+EMSCRIPTEN_KEEPALIVE
+void np_runport_snapshot_free(void *ptr) { free(ptr); }
+
 EMSCRIPTEN_KEEPALIVE
 void np_runport_snapshot_level(const uint8_t *bytes, int len, const char *name, unsigned camera_x, unsigned camera_y) {
   if (!app.running || !bytes || len <= 0) return;
