@@ -89,6 +89,9 @@
   function status(message) { $('usbStatus').textContent = message; }
   function controls() {
     const connected = isConnected() && !busy;
+    document.querySelectorAll('[data-record-submit]').forEach(button=>{
+      button.textContent=virtualMode?'SUBMIT PORT RESULT':'SUBMIT CALCULATOR RESULT';
+    });
     $('usbConnect').disabled = busy || !!calc;
     if ($('usbUsePort')) $('usbUsePort').disabled = busy || !!calc || virtualMode;
     $('usbSlot').disabled = busy;
@@ -294,7 +297,7 @@
       }
       if (!Number.isInteger(percent) || percent < 0 || percent > 100)
         throw new Error('The selected slot has invalid Normal Mode progress data.');
-      return {slot, percent, bytes:levelBytes, meta};
+      return {slot, percent, bytes:levelBytes, meta, source:virtualMode?'port':'calculator'};
     } finally { busy = false; controls(); }
   }
   window.numdashReadCalculatorProgress = readCalculatorProgress;
