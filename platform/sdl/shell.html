@@ -26,7 +26,12 @@
         window.numdashRunPortOnStorageChanged = value => window.parent.numdashRunPortOnStorageChanged(value);
     } catch (e) { /* standalone browser builds retain their own local save */ }
   }
-  var Module = { canvas: document.getElementById('canvas') };
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    onRuntimeInitialized: function () {
+      window.dispatchEvent(new Event('numdash-port-runtime-initialized'));
+    }
+  };
   Module.canvas.focus();
   window.addEventListener('message', function (event) {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
