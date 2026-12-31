@@ -84,9 +84,11 @@ jobs:
           page = Path("docs/levelhub/run-port/game/numdash.html")
           html = page.read_text()
           version = os.environ["GITHUB_SHA"][:12]
-          html, scripts = re.subn(r'(<script\\b[^>]*\\bsrc=["\\'])numdash\\.js(["\\'])', rf'\\1numdash.js?v={version}\\2', html)
+          script_ref = 'src="numdash.js"'
+          scripts = html.count(script_ref)
           if scripts != 1:
               raise SystemExit(f"Expected one NumDash runtime script reference, found {scripts}")
+          html = html.replace(script_ref, f'src="numdash.js?v={version}"', 1)
           marker = "var Module = {"
           if marker not in html:
               raise SystemExit("Could not find the Emscripten Module configuration in the generated Port page")
