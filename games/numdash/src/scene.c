@@ -1284,11 +1284,10 @@ void scene_draw(void) {
       continue;
     }
 #endif
-    const Sprite *s = sprite_def(it->spr);
-    int ext = (s->w > s->h ? s->w : s->h) * (it->scale > 256 ? it->scale : 256) / 256 + 2;
-    if (kind == K_QUAD) ext *= 2;
-    int y = it->y >> 2;
-    if (y + ext < gfx_y0 || y - ext > gfx_y1) continue;
+    /* item_strips() already computes the exact rotated/scaled sprite bounds.
+       A second centre-based estimate here used the unrotated maximum dimension,
+       which underestimates the vertical reach of large diagonal rotations and
+       drops whole strips from large saws and other rotating objects. */
     color_t c;
     int mode;
     unsigned pa;
