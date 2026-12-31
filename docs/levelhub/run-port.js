@@ -353,27 +353,18 @@
         module = frame.contentWindow && frame.contentWindow.Module;
         const exportsReady = module &&
           typeof module._np_runport_snapshot_ready === 'function' &&
-          typeof module._np_runport_snapshot_level === 'function' &&
-          typeof module._malloc === 'function' &&
-          typeof module._free === 'function' &&
-          module.HEAPU8 instanceof Uint8Array;
+          typeof module.ccall === 'function';
         runtimeInitialized = runtimeInitialized || !!(frame.contentWindow && frame.contentWindow.numdashPortRuntimeInitialized);
         if (exportsReady && runtimeInitialized && module._np_runport_snapshot_ready()) break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
-      if (!module || !runtimeInitialized || typeof module._np_runport_snapshot_level !== 'function' ||
+      if (!module || !runtimeInitialized ||
           typeof module._np_runport_snapshot_ready !== 'function' ||
-          typeof module._malloc !== 'function' || typeof module._free !== 'function' ||
-          !(module.HEAPU8 instanceof Uint8Array) || !module._np_runport_snapshot_ready())
-        throw new Error('The NumDash Port runtime did not expose the snapshot memory functions.');
-      const ptr = module._malloc(levelBytes.length);
-      if (!ptr) throw new Error('Could not allocate memory for the snapshot level.');
-      try {
-        module.HEAPU8.set(levelBytes, ptr);
-        module._np_runport_snapshot_level(ptr, levelBytes.length, 0, cameraX, cameraY);
-      } finally {
-        module._free(ptr);
-      }
+          typeof module.ccall !== 'function' || !module._np_runport_snapshot_ready())
+        throw new Error('The NumDash Port runtime did not finish initializing its snapshot interface.');
+      module.ccall('np_runport_snapshot_level', null,
+        ['array', 'number', 'string', 'number', 'number'],
+        [levelBytes, levelBytes.length, String(name || ''), cameraX, cameraY]);
       await new Promise(resolve => frame.contentWindow.requestAnimationFrame(() =>
         frame.contentWindow.requestAnimationFrame(resolve)));
       const canvas = frame.contentDocument.querySelector('canvas');
