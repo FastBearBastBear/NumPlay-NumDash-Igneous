@@ -156,7 +156,7 @@
     if(!chosen.length||chosen.length>16){say('calclistHelperStatus','Select between 1 and 16 valid helper entries.');return;}
     const items=chosen.map(r=>{
       const i=helperItems.indexOf(r),get=k=>document.querySelector('[data-helper-'+k+'="'+i+'"]');
-      return {...r,name:get('name').value.trim(),creator:get('creator').value.trim(),requestedStars:0,officialStars:Number(get('stars').value)||0,description:get('description').value.trim(),slot:Number(get('slot').value),listType:get('list').value,thumbnailFile:get('thumb').files[0],position:Number(get('position').value)};
+      return {...r,name:get('name').value.trim(),creator:get('creator').value.trim(),requestedStars:0,officialStars:Number(get('stars').value)||0,description:get('description').value.trim(),slot:Number(get('slot').value),listType:get('list').value,thumbnailFile:get('thumb').files[0]||null,position:Number(get('position').value)};
     });
     const destinations=items.map(x=>x.slot);
     if(new Set(destinations).size!==destinations.length){say('calclistHelperStatus','Choose a different NumDash destination slot for each selected helper file.');return;}
