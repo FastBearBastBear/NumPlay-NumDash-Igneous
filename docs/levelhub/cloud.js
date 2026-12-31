@@ -567,7 +567,7 @@
     const panel = $('mySubmissions');
     const result = await client.from('levels')
       .select('id,level_number,owner_id,name,creator_name,description,status,rejection_reason,storage_path')
-      .eq('owner_id', session.user.id).order('created_at', {ascending:false}).limit(100);
+      .eq('owner_id', session.user.id).neq('status','wip').order('created_at', {ascending:false}).limit(100);
     if (result.error) { panel.classList.remove('hidden'); $('mySubmissionRows').innerHTML = '<div class="empty">Could not load your submissions: ' + esc(result.error.message) + '</div>'; return; }
     const rows = result.data || [];
     const updatesResult = rows.length ? await client.from('level_updates').select('id,level_id,status,rejection_reason,created_at').in('level_id',rows.map(x=>x.id)).order('created_at',{ascending:false}) : {data:[],error:null};
@@ -1426,10 +1426,10 @@
     const found=await client.from('levels').select('id,name,storage_path,thumbnail_path').eq('id',id).eq('status','wip').maybeSingle();
     if(found.error||!found.data){alert('That private WIP is no longer available.');await refreshAdminWips();return;}
     if(!confirm('Permanently delete private WIP "'+found.data.name+'" to free server storage?'))return;
-    const deleted=await client.from('levels').delete().eq('id',id).eq('status','wip');
-    if(deleted.error){alert('Could not delete private WIP: '+deleted.error.message);return;}
     const files=[found.data.storage_path,found.data.thumbnail_path].filter(Boolean);
-    if(files.length){const removed=await client.storage.from('levels').remove(files);if(removed.error)alert('WIP record deleted, but a stored file could not be removed: '+removed.error.message);}
+    if(files.length){const removed=await client.storage.from('levels').remove(files);if(removed.error){alert('Could not remove the WIP files: '+removed.error.message);return;}}
+    const deleted=await client.from('levels').delete().eq('id',id).eq('status','wip');
+    if(deleted.error){alert('The WIP files were removed, but its database record could not be deleted: '+deleted.error.message);return;}
     await refreshAdminWips();
   }
   async function refreshModeration() {
