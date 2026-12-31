@@ -421,7 +421,12 @@
       const previewBytes=withSnapshotCamera(bytes,cameraX,cameraY);
       const preview=await window.numdashRunPortSnapshot(previewBytes,suggested||'WIP preview',cameraX,cameraY);
       previewUrl=URL.createObjectURL(preview);
-      imageHost.innerHTML='<img alt="Selected level preview rendered by NumDash Port" style="display:block;width:min(100%,680px);max-height:52vh;object-fit:contain" src="'+previewUrl+'">';
+      const previewImage=new Image();
+      previewImage.alt='Selected level preview rendered by NumDash Port';
+      previewImage.style.cssText='display:block;width:min(100%,680px);max-height:52vh;object-fit:contain';
+      previewImage.src=previewUrl;
+      await previewImage.decode();
+      imageHost.replaceChildren(previewImage);
       const nameInput=$('myWipNameInput');
       nameInput.value=suggested;
       $('myWipPreviewStatus').textContent='Confirm the level shown above, then enter or edit its private name.';
@@ -507,7 +512,7 @@
   }
   async function updateSavedWipFile(id,file){
     if(!session||!file)return;
-    if(!/\\.ndl$/i.test(file.name)){alert('Choose a NumDash .ndl file.');return;}
+    if(!/\.ndl$/i.test(file.name)){alert('Choose a NumDash .ndl file.');return;}
     const current=await client.from('levels').select('id,name,storage_path,thumbnail_path,requested_stars').eq('id',id).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();
     if(current.error||!current.data){alert('That WIP could not be found.');return;}
     const bytes=new Uint8Array(await file.arrayBuffer());
@@ -865,7 +870,11 @@
     const decoded = window.numdashValidateLevelBytes ? window.numdashValidateLevelBytes(r.bytes) : null;
     setSnapshotCameraUi(decoded && decoded.thumbnailCameraSet ? decoded.thumbnailX : 0,
       decoded && decoded.thumbnailCameraSet ? decoded.thumbnailY : 0);
-    $('snapshotPreview').innerHTML = '';
+    snapshotPreviewBlob = null;
+    const snapshotHost=$('snapshotPreview');
+    if(snapshotHost.dataset.objectUrl)URL.revokeObjectURL(snapshotHost.dataset.objectUrl);
+    snapshotHost.dataset.objectUrl='';
+    snapshotHost.innerHTML = '';
     $('publishStatus').textContent = '';
     $('publishForm').classList.remove('hidden');
     renderSnapshotPreview().catch(error => $('snapshotStatus').textContent = 'Preview unavailable: ' + (error.message || String(error)));
@@ -1849,8 +1858,8 @@
     const updateFile=event.target.closest('[data-update-wip]');
     if(submitButton)submitSavedWip(submitButton.dataset.submitWip).catch(e=>alert('Could not open WIP: '+(e.message||String(e))));
     if(deleteButton)deleteSavedWip(deleteButton.dataset.deleteWip);
-    if(saveStars){const field=host.querySelector('[data-wip-stars="'+CSS.escape(saveStars.dataset.saveWipStars)+'"]');updateSavedWipStars(saveStars.dataset.saveWipStars,field?.value??'');}
-    if(updateFile){const field=host.querySelector('[data-wip-file="'+CSS.escape(updateFile.dataset.updateWip)+'"]');if(!field?.files?.[0]){alert('Choose a new .ndl file for this WIP first.');return;}updateSavedWipFile(updateFile.dataset.updateWip,field.files[0]);}
+    if(saveStars){const host=$('myLevelWipRows');const field=host.querySelector('[data-wip-stars="'+CSS.escape(saveStars.dataset.saveWipStars)+'"]');updateSavedWipStars(saveStars.dataset.saveWipStars,field?.value??'');}
+    if(updateFile){const host=$('myLevelWipRows');const field=host.querySelector('[data-wip-file="'+CSS.escape(updateFile.dataset.updateWip)+'"]');if(!field?.files?.[0]){alert('Choose a new .ndl file for this WIP first.');return;}updateSavedWipFile(updateFile.dataset.updateWip,field.files[0]);}
   });
   $('myLevelWipsToggle')?.addEventListener('click',()=>{
     const body=$('myLevelWipsBody'),button=$('myLevelWipsToggle');
