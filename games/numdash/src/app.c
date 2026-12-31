@@ -80,6 +80,8 @@ void np_runport_snapshot_level(const uint8_t *bytes, int len, const char *name, 
   }
   app.fading_out = false;
   app.fade = 0;
+  app.dialog = DLG_NONE;
+  app.notice_t = 0;
   app.screen = SCR_SNAPSHOT;
   app.t = 0;
 }
