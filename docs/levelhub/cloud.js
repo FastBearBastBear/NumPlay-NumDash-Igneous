@@ -867,16 +867,28 @@
     const level = await getAdminSnapshotLevel(levelId);
     const x = cameraX == null ? level.cameraX : Number(cameraX);
     const y = cameraY == null ? level.cameraY : Number(cameraY);
+    if (x === level.cameraX && y === level.cameraY) {
+      const cached = await client.storage.from('levels').createSignedUrl(level.storage_path+'.thumbnail.png',60);
+      if (!cached.error && cached.data?.signedUrl) {
+        const response = await fetch(cached.data.signedUrl);
+        if (response.ok) return response.blob();
+      }
+    }
     const bytes = withSnapshotCamera(level.bytes,x,y);
     if (typeof window.numdashRunPortSnapshot !== 'function') throw new Error('The NumDash Port snapshot renderer is unavailable.');
     return window.numdashRunPortSnapshot(bytes,level.name||'NumDash Level',x,y);
   };
   window.numdashAdminSaveLevelSnapshotPosition = async (levelId,cameraX,cameraY) => {
     const level = await getAdminSnapshotLevel(levelId);
-    const bytes = withSnapshotCamera(level.bytes,Number(cameraX),Number(cameraY));
+    const x=Number(cameraX),y=Number(cameraY);
+    const bytes = withSnapshotCamera(level.bytes,x,y);
+    if (typeof window.numdashRunPortSnapshot !== 'function') throw new Error('The NumDash Port snapshot renderer is unavailable.');
+    const image = await window.numdashRunPortSnapshot(bytes,level.name||'NumDash Level',x,y);
+    const imageUpload = await client.storage.from('levels').upload(level.storage_path+'.thumbnail.png',image,{contentType:'image/png',upsert:true});
+    if (imageUpload.error) throw imageUpload.error;
     const upload = await client.storage.from('levels').upload(level.storage_path,bytes,{contentType:'application/octet-stream',upsert:true});
     if (upload.error) throw upload.error;
-    return {x:Number(cameraX),y:Number(cameraY)};
+    return {x,y};
   };
 
   async function getCalclistSnapshotLevel(listType,levelId) {
@@ -1049,18 +1061,24 @@
     const path = session.user.id + '/' + id + '.ndl';
     const submissionBytes = withSnapshotCamera(r.bytes, snapshotCamera.x, snapshotCamera.y);
     const format = new TextDecoder().decode(submissionBytes.slice(0, 4));
+    const thumbnailPath = path + '.thumbnail.png';
     $('confirmPublish').disabled = true;
-    $('publishStatus').textContent = 'Uploading level…';
+    $('publishStatus').textContent = 'Preparing the saved Port thumbnail…';
     try {
+      if (!snapshotPreviewBlob) snapshotPreviewBlob = await window.numdashRunPortSnapshot(
+        submissionBytes,name,snapshotCamera.x,snapshotCamera.y);
+      $('publishStatus').textContent = 'Uploading level and its saved thumbnail…';
       const upload = await client.storage.from('levels').upload(path, submissionBytes, {contentType:'application/octet-stream', upsert:false});
       if (upload.error) throw upload.error;
+      const thumbnailUpload = await client.storage.from('levels').upload(thumbnailPath,snapshotPreviewBlob,{contentType:'image/png',upsert:false});
+      if (thumbnailUpload.error) { await client.storage.from('levels').remove([path]); throw thumbnailUpload.error; }
       const insert = await client.from('levels').insert({
         owner_id: session.user.id, name, creator_name: creator,
         description: $('publishDescription').value.trim(), storage_path: path, file_format: format,
         file_size_bytes: submissionBytes.length, requested_stars: Number(r.requested) || 0
       });
       if (insert.error) {
-        await client.storage.from('levels').remove([path]);
+        await client.storage.from('levels').remove([path,thumbnailPath]);
         throw insert.error;
       }
       status('Submission received. It will appear in the community after approval.');
@@ -1068,6 +1086,7 @@
       $('publishForm').classList.add('hidden');
       await refreshModeration();
     } catch (e) {
+      await client.storage.from('levels').remove([path,thumbnailPath]).catch(()=>{});
       let message = e && e.message ? e.message : String(e);
       if (e && e.code === '23505') {
         message = 'An identical level file has already been submitted. The duplicate upload was discarded.';
