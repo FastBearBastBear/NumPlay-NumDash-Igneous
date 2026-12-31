@@ -1275,7 +1275,7 @@
       const insert = await client.from('levels').insert({
         owner_id: session.user.id, name, creator_name: creator,
         description: $('publishDescription').value.trim(), storage_path: path, file_format: format,
-        file_size_bytes: submissionBytes.length, requested_stars: $('publishRequestedStars').value===''?null:Number($('publishRequestedStars').value)
+        file_size_bytes: submissionBytes.length, thumbnail_path: thumbnailPath, requested_stars: $('publishRequestedStars').value===''?null:Number($('publishRequestedStars').value)
       });
       if (insert.error) {
         await client.storage.from('levels').remove([path,thumbnailPath]);
