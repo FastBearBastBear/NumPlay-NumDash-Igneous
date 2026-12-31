@@ -45,6 +45,9 @@ typedef struct {
   uint8_t stars;
   bool stars_enabled;
   bool exists;
+  /* Optional creator-selected snapshot camera, in 30-unit editor grid cells. */
+  uint16_t thumbnail_x, thumbnail_y;
+  bool thumbnail_camera_set;
 } CustomMeta;
 
 void progress_defaults(Progress *p);
