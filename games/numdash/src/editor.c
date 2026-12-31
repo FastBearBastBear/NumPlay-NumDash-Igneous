@@ -81,8 +81,12 @@ static void palette_rebuild(void) {
     palette_append(type);
     /* Keep every saw/blade hazard immediately after Mirror OFF. */
     if (type == OT_MIRROR_OFF) {
-      for (unsigned j = 0; j < sizeof(palette_sawblade_types) / sizeof(palette_sawblade_types[0]); j++)
-        palette_append(palette_sawblade_types[j]);
+      for (unsigned j = 0; j < sizeof(palette_sawblade_types) / sizeof(palette_sawblade_types[0]); j++) {
+        unsigned saw_type = palette_sawblade_types[j];
+        /* Non-colliding rotating variants are decoration, not hazards. */
+        if (progress.more_deco_blocks || objdefs[saw_type].hit != HIT_NONE)
+          palette_append(saw_type);
+      }
       palette_append(OT_GRID_SLOPE);
       palette_append(OT_GRID_WSLOPE);
       palette_append(OT_BLOCK_WSLOPE);
@@ -1369,7 +1373,40 @@ _Static_assert(sizeof editor_icon_names / sizeof editor_icon_names[0] == EDITOR_
 static const char *editor_palette_label(unsigned type) {
   for (unsigned i = 0; i < EDITOR_TYPES; i++)
     if (editor_types[i] == type) return editor_icon_names[i];
-  return "";
+  /* Keep every added saw/blade identifiable in the compact palette. */
+  switch (type) {
+    case OT_SAW_BIG: return "BIG SAW";
+    case OT_SAW_MED: return "MED SAW";
+    case OT_SAW_SMALL: return "SM SAW";
+    case OT_BLADE_BIG: return "BIG BLADE";
+    case OT_BLADE_MED: return "MED BLADE";
+    case OT_BLADE_SMALL: return "SM BLADE";
+    case OT_OBLADE_BIG: return "BIG O BLADE";
+    case OT_OBLADE_MED: return "MED O BLADE";
+    case OT_OBLADE_SMALL: return "SM O BLADE";
+    case OT_GEAR_L: return "BIG GEAR";
+    case OT_GEAR_M: return "MED GEAR";
+    case OT_GEAR_S: return "SM GEAR";
+    case OT_WHEEL_L: return "BIG WHEEL";
+    case OT_WHEEL_M: return "MED WHEEL";
+    case OT_WHEEL_S: return "SM WHEEL";
+    case OT_SPIKEWHEEL: return "SPIKE WHEEL";
+    case OT_CARTWHEEL_L: return "BIG CART";
+    case OT_CARTWHEEL_M: return "MED CART";
+    case OT_CARTWHEEL_S: return "SM CART";
+    case OT_COGSAW_L: return "BIG COGSAW";
+    case OT_COGSAW_M: return "MED COGSAW";
+    case OT_COGSAW_S: return "SM COGSAW";
+    case OT_DARKBLADE_L: return "BIG DARK";
+    case OT_DARKBLADE_M: return "MED DARK";
+    case OT_SCYTHE: return "SCYTHE";
+#if ND_EXTRA_LEVELS
+    case OT_LIGHT_BLADE_L: return "BIG LIGHT";
+    case OT_LIGHT_BLADE_M: return "MED LIGHT";
+    case OT_LIGHT_BLADE_S: return "SM LIGHT";
+#endif
+    default: return "";
+  }
 }
 
 static const char *editor_icon_fallback(int type) {
