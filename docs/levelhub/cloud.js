@@ -850,7 +850,7 @@
     if (signed.error || !signed.data?.signedUrl) throw signed.error || new Error('Could not prepare the level download.');
     const response = await fetch(signed.data.signedUrl);
     if (!response.ok) throw new Error('The submitted level download failed ('+response.status+').');
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    let bytes = new Uint8Array(await response.arrayBuffer());
     if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
     window.numdashValidateLevelBytes(bytes);
     let hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
@@ -914,7 +914,7 @@
     if (signed.error || !signed.data?.signedUrl) throw signed.error || new Error('Could not prepare the level download.');
     const response = await fetch(signed.data.signedUrl);
     if (!response.ok) throw new Error('The published level download failed ('+response.status+').');
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    let bytes = new Uint8Array(await response.arrayBuffer());
     if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
     window.numdashValidateLevelBytes(bytes);
     let hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
