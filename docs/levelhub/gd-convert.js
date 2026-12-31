@@ -79,7 +79,9 @@
       x+=getVar(a,state,end);
       const zz=getVar(a,state,end),dy=(zz&1)?-((zz+1)/2):zz/2; y+=dy;
       if(state.p+(magic==='NDL1'?2:3)>end) throw new Error('The NumDash object list is truncated.');
-      let type=magic==='NDL1'?a[state.p]:u16(a,state.p); state.p+=magic==='NDL1'?1:2;if(type>=10&&type<=13)type=9;
+      let type=magic==='NDL1'?a[state.p]:u16(a,state.p); state.p+=magic==='NDL1'?1:2;
+      // Normalize legacy white/colourable slab variants to the standard black slab.
+      if(type===7||type===8||(type>=10&&type<=13))type=7;
       const xf=a[state.p++];
       out.push({x,y,type,xf});
     }
@@ -258,6 +260,13 @@
       (skippedTypes.length?' Skipped NumDash-only object types: '+skippedTypes.join(', ')+(Object.keys(skipped).length>8?' and more.':'.'):'')+
       ' The .gdlvl file was downloaded.');
   }
+  // Re-encode existing uploaded NDL files with every legacy slab variant set to object 7.
+  window.numdashNormalizeLevelSlabs=(bytes)=>{
+    const parsed=decodeNDLObjects(bytes);
+    let changed=0;
+    for(const object of parsed.objects){if(object.type===7||object.type===8||(object.type>=10&&object.type<=13)){if(object.type!==7)changed++;object.type=7;}}
+    return {bytes:makeNDL(parsed.objects,parsed.theme,parsed.flags),changed};
+  };
   window.numdashConvertGDFile=(file)=>{if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for batch Geometry Dash imports.');return importGDLVL(file,{returnOnly:true});};
   $('usbImportGD').addEventListener('click',()=>$('gdLevelFile').click());
   $('gdLevelFile').addEventListener('change',async e=>{
