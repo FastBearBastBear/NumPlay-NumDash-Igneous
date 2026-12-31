@@ -1067,7 +1067,7 @@
     const gate = await client.rpc('is_levelhub_admin');
     if (gate.error || gate.data !== true) throw new Error('Moderator access is required.');
     if (!levelId) throw new Error('Choose a pending level.');
-    const found = await client.from('levels').select('name,storage_path').eq('id',levelId).single();
+    const found = await client.from('levels').select('name,storage_path,thumbnail_path').eq('id',levelId).single();
     if (found.error) throw found.error;
     if (!found.data?.storage_path) throw new Error('The submitted level file is unavailable.');
     const signed = await client.storage.from('levels').createSignedUrl(found.data.storage_path,60);
@@ -1076,7 +1076,12 @@
     if (!response.ok) throw new Error('The submitted level download failed ('+response.status+').');
     let bytes = new Uint8Array(await response.arrayBuffer());
     if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
-    window.numdashValidateLevelBytes(bytes);
+    const validation = window.numdashValidateLevelBytes(bytes);
+    let normalizedSlabs = !!validation.normalizedSlabs;
+    if (normalizedSlabs) {
+      const repaired = await client.storage.from('levels').upload(found.data.storage_path,bytes,{contentType:'application/octet-stream',upsert:true});
+      if (repaired.error) throw new Error('Could not save the corrected black-slab NDL file: '+repaired.error.message);
+    }
     let hasPosition = bytes.length >= 24 && String.fromCharCode(...bytes.subarray(0,4)) === 'NDL5' && bytes[19] === 1;
     let cameraX = hasPosition ? (bytes[20] | (bytes[21] << 8)) : 0;
     let cameraY = hasPosition ? (bytes[22] | (bytes[23] << 8)) : 0;
@@ -1090,7 +1095,7 @@
       cameraY = 0;
       hasPosition = true;
     }
-    return { ...found.data, bytes, cameraX, cameraY, hasPosition };
+    return { ...found.data, bytes, cameraX, cameraY, hasPosition, normalizedSlabs };
   }
   window.numdashAdminGetLevelSnapshotInfo = async levelId => {
     const level = await getAdminSnapshotLevel(levelId);
@@ -1100,10 +1105,17 @@
     const level = await getAdminSnapshotLevel(levelId);
     const x = cameraX == null ? level.cameraX : Number(cameraX);
     const y = cameraY == null ? level.cameraY : Number(cameraY);
-    if (x === level.cameraX && y === level.cameraY) {
-      // Prefer an explicitly uploaded custom thumbnail over generated snapshots.
-      for (const extension of ['png','jpg']) {
-        const cached = await client.storage.from('levels').createSignedUrl(level.storage_path+'.thumbnail.'+extension,60);
+    if (x === level.cameraX && y === level.cameraY && !level.normalizedSlabs) {
+      // A custom PNG is authoritative. Otherwise use the thumbnail path that
+      // the maintenance job most recently wrote to the level row, rather than
+      // an older fixed-name JPG that can contain the pre-repair white slab.
+      const custom = await client.storage.from('levels').createSignedUrl(level.storage_path+'.thumbnail.png',60);
+      if (!custom.error && custom.data?.signedUrl) {
+        const response = await fetch(custom.data.signedUrl);
+        if (response.ok) return response.blob();
+      }
+      if (level.thumbnail_path) {
+        const cached = await client.storage.from('levels').createSignedUrl(level.thumbnail_path,60);
         if (!cached.error && cached.data?.signedUrl) {
           const response = await fetch(cached.data.signedUrl);
           if (response.ok) return response.blob();
@@ -1121,10 +1133,13 @@
     if (typeof window.numdashRunPortSnapshot !== 'function') throw new Error('The NumDash Port snapshot renderer is unavailable.');
     const image = await window.numdashRunPortSnapshot(bytes,level.name||'NumDash Level',x,y);
     const jpegImage = await compressSnapshotToJpeg(image);
-    const imageUpload = await client.storage.from('levels').upload(level.storage_path+'.thumbnail.jpg',jpegImage,{contentType:'image/jpeg',upsert:true});
+    const thumbnailPath=level.storage_path+'.thumbnail.jpg';
+    const imageUpload = await client.storage.from('levels').upload(thumbnailPath,jpegImage,{contentType:'image/jpeg',upsert:true});
     if (imageUpload.error) throw imageUpload.error;
     const upload = await client.storage.from('levels').upload(level.storage_path,bytes,{contentType:'application/octet-stream',upsert:true});
     if (upload.error) throw upload.error;
+    const savedPath=await client.from('levels').update({thumbnail_path:thumbnailPath}).eq('storage_path',level.storage_path);
+    if(savedPath.error)throw savedPath.error;
     return {x,y};
   };
   window.numdashAdminSetLevelCustomThumbnail = async (levelId,file) => {
