@@ -313,6 +313,36 @@ static unsigned start_speed_position(unsigned speed) {
 static LObj published_level_objs[CUSTOM_MAX];
 static char published_level_name[64];
 
+static float snapshot_camera_x, snapshot_camera_y;
+
+bool editor_snapshot_prepare(const uint8_t *bytes, size_t len, const char *name, unsigned camera_x, unsigned camera_y) {
+  if (camera_x > 2100 || camera_y > 39 || !editor_load_published(bytes, len, &app.L, name)) return false;
+  snapshot_camera_x = 15.0f + (float)camera_x * 30.0f;
+  snapshot_camera_y = (float)camera_y * 30.0f;
+  memset(&app.g, 0, sizeof(app.g));
+  app.g.L = &app.L;
+  app.g.cam_x = app.g.ground_x = app.g.bg_x = snapshot_camera_x;
+  app.g.cam_y = snapshot_camera_y;
+  app.g.dead = true;
+  for (int channel = 0; channel < CH_COUNT; channel++)
+    memcpy(app.g.ch[channel].cur, app.L.colors[channel], 3);
+  memset(&opts, 0, sizeof(opts));
+  opts.p1 = app_p1();
+  opts.p2 = app_p2();
+  opts.hide_player = true;
+  opts.time = app.t;
+  scene_prepare(&app.g, &opts);
+  return true;
+}
+
+void editor_snapshot_frame(float dt) {
+  (void)dt;
+  app.g.cam_x = app.g.ground_x = app.g.bg_x = snapshot_camera_x;
+  app.g.cam_y = snapshot_camera_y;
+  opts.time = app.t;
+  scene_prepare(&app.g, &opts);
+}
+
 bool editor_load_published(const uint8_t *bytes, size_t len, Level *L, const char *name) {
   CustomMeta m = {0};
   if (!bytes || !L || !custom_decode(bytes, len, published_level_objs, CUSTOM_MAX, &m)) return false;
