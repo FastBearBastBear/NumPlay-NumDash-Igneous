@@ -1,4 +1,5 @@
 name: Pages
+run-name: NumDash Igneous
 
 # Build and deploy the site only when site content changes. Scheduled runs keep
 # repository badges fresh; releases and manual runs remain supported.
