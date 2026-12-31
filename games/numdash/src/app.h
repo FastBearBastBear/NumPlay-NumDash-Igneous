@@ -7,7 +7,7 @@
 #include "save.h"
 #include "scene.h"
 
-typedef enum { SCR_MENU, SCR_SELECT, SCR_PLAY, SCR_GARAGE, SCR_CREATOR, SCR_EDITOR, SCR_LOADING } Screen;
+typedef enum { SCR_MENU, SCR_SELECT, SCR_PLAY, SCR_GARAGE, SCR_CREATOR, SCR_EDITOR, SCR_LOADING, SCR_SNAPSHOT } Screen;
 enum { DLG_NONE, DLG_QUIT, DLG_INFO };
 #define MAX_CHECKPOINTS 32
 
@@ -118,6 +118,8 @@ uint32_t creator_pointer(int x, int y);
 void creator_draw(void);
 bool editor_load_slot(int slot, Level *L);
 bool editor_load_published(const uint8_t *bytes, size_t len, Level *L, const char *name);
+bool editor_snapshot_prepare(const uint8_t *bytes, size_t len, const char *name, unsigned camera_x, unsigned camera_y);
+void editor_snapshot_frame(float dt);
 bool editor_set_top10_level(unsigned list, unsigned position, const uint8_t *bytes, size_t len, const char *name);
 void editor_flush(void);
 unsigned editor_object_count(void);
