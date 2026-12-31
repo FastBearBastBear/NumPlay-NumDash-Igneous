@@ -1161,7 +1161,7 @@
         x.value=String(info.x);y.value=String(info.y);
         tools.querySelector('[data-pending-x-value]').textContent=String(info.x);
         tools.querySelector('[data-pending-y-value]').textContent=String(info.y);
-        tools.querySelector('[data-pending-position-status]').textContent=info.hasPosition?'Creator-saved position: ('+info.x+', '+info.y+').':'No creator position was saved. Defaulting to (0, 0).';
+        tools.querySelector('[data-pending-position-status]').textContent='Saved camera position: ('+info.x+', '+info.y+').';
         const render=async()=>{
           const blob=await window.numdashAdminRenderLevelSnapshot(id,Number(x.value),Number(y.value));
           const preview=tools.querySelector('[data-pending-preview]');
