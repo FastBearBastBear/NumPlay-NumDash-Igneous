@@ -42,6 +42,7 @@ bool platform_save_write(const char *name, const uint8_t *data, uint32_t len);
 bool platform_save_remove(const char *name);
 
 /* Browser Run Port callbacks; no-op on calculator and native desktop builds. */
+unsigned platform_runport_best(const char *level_id);
 void platform_runport_attempt(const char *level_id);
 void platform_runport_result(const char *level_id, unsigned percent, unsigned coins);
 
