@@ -1100,7 +1100,8 @@
     const x = cameraX == null ? level.cameraX : Number(cameraX);
     const y = cameraY == null ? level.cameraY : Number(cameraY);
     if (x === level.cameraX && y === level.cameraY) {
-      for (const extension of ['jpg','png']) {
+      // Prefer an explicitly uploaded custom thumbnail over generated snapshots.
+      for (const extension of ['png','jpg']) {
         const cached = await client.storage.from('levels').createSignedUrl(level.storage_path+'.thumbnail.'+extension,60);
         if (!cached.error && cached.data?.signedUrl) {
           const response = await fetch(cached.data.signedUrl);
@@ -1510,6 +1511,12 @@
               const savedFile=await client.storage.from('levels').upload(row.storage_path,bytes,{contentType:'application/octet-stream',upsert:true});
               if(savedFile.error)throw savedFile.error;
               changed++;
+            }
+            // A separately uploaded custom image is authoritative: leave it untouched and
+            // do not replace its associated thumbnail path with an auto-generated render.
+            const customThumb=await client.storage.from('levels').download(row.storage_path+'.thumbnail.png');
+            if(!customThumb.error){
+              continue;
             }
             const x=meta.thumbnailCameraSet?Number(meta.thumbnailX):0;
             const y=meta.thumbnailCameraSet?Number(meta.thumbnailY):0;
