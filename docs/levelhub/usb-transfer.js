@@ -40,7 +40,7 @@
       let data = bytes.slice(end + 1, at + 2 + total);
       if (name.toLowerCase().endsWith('.ndl')) {
         const magic = new TextDecoder().decode(data.slice(0, 4));
-        const header = magic === 'NDL4' ? 19 : magic === 'NDL3' ? 17 : (magic === 'NDL1' || magic === 'NDL2') ? 16 : 0;
+        const header = magic === 'NDL5' ? 24 : magic === 'NDL4' ? 19 : magic === 'NDL3' ? 17 : (magic === 'NDL1' || magic === 'NDL2') ? 16 : 0;
         const exact = header ? header + rd16(data, 8) : 0;
         if (!exact || exact > data.length) throw new Error('Virtual Calculator level file ' + name + ' is invalid.');
         data = data.slice(0, exact);
