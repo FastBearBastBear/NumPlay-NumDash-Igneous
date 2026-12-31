@@ -471,6 +471,11 @@
       .eq('owner_id',session.user.id).eq('status','wip').order('created_at',{ascending:false}).limit(100);
     if(result.error){host.innerHTML='<div class="empty">Could not load your WIPs: '+esc(result.error.message)+'</div>';return;}
     const rows=result.data||[];
+    // cloud.js is loaded immediately before run-port.js; wait briefly for its renderer before handling legacy WIPs.
+    if(rows.some(row=>!row.thumbnail_path)&&typeof window.numdashRunPortSnapshot!=='function'){
+      const deadline=Date.now()+10000;
+      while(Date.now()<deadline&&typeof window.numdashRunPortSnapshot!=='function')await new Promise(resolve=>setTimeout(resolve,50));
+    }
     // Older WIPs predate saved thumbnails. Render and persist those once so every WIP has a real preview.
     for(const row of rows){
       if(row.thumbnail_path)continue;
