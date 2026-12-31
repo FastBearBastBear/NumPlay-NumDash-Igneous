@@ -4,6 +4,17 @@
 #include "../../common/epsilon_app.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
+EM_JS(int, web_runport_best, (const char *id), {
+  try {
+    const p = window.parent;
+    if (!p || !p.numdashRunPortSave || !p.numdashRunPortSave.load) return 0;
+    const data = p.numdashRunPortSave.load();
+    const levels = data && data.publishedLevels;
+    const entry = levels && levels[UTF8ToString(id)];
+    const best = entry ? Number(entry.bestPercent) : 0;
+    return Number.isFinite(best) ? Math.max(0, Math.min(100, Math.floor(best))) : 0;
+  } catch (_) { return 0; }
+});
 EM_JS(void, web_runport_attempt, (const char *id), {
   if (window.parent && window.parent.numdashRunPortOnGameAttempt)
     window.parent.numdashRunPortOnGameAttempt(UTF8ToString(id));
@@ -12,11 +23,13 @@ EM_JS(void, web_runport_result, (const char *id, int percent, int coins), {
   if (window.parent && window.parent.numdashRunPortOnGameResult)
     window.parent.numdashRunPortOnGameResult(UTF8ToString(id), percent, coins);
 });
+unsigned platform_runport_best(const char *id) { return (unsigned)web_runport_best(id); }
 void platform_runport_attempt(const char *id) { web_runport_attempt(id); }
 void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
   web_runport_result(id, (int)percent, (int)coins);
 }
 #else
+unsigned platform_runport_best(const char *id) { (void)id; return 0; }
 void platform_runport_attempt(const char *id) { (void)id; }
 void platform_runport_result(const char *id, unsigned percent, unsigned coins) {
   (void)id; (void)percent; (void)coins;
