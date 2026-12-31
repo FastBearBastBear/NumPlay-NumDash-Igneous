@@ -1461,7 +1461,7 @@
     host.innerHTML=rows.length?rows.slice(start,start+ADMIN_WIPS_PER_PAGE).map(row=>'<article class="clouditem"><h3>'+esc(row.name||'Untitled WIP')+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · OWNER '+esc(row.owner_id)+' · '+Number(row.file_size_bytes||0).toLocaleString()+' BYTES</p><button class="red" type="button" data-admin-delete-wip="'+row.id+'">DELETE PRIVATE WIP</button></article>').join(''):'<div class="empty">'+(adminWipRows.length?'NO MATCHING PRIVATE WIPS.':'NO PRIVATE WIPS ARE STORED.')+'</div>';
     if(nav){nav.classList.toggle('hidden',pages<=1);nav.innerHTML=pages>1?'<button type="button" class="community-page-arrow" data-admin-wip-page="'+Math.max(1,adminWipPage-1)+'" '+(adminWipPage===1?'disabled':'')+'>‹</button><span class="community-page-number">'+adminWipPage+' / '+pages+'</span><button type="button" class="community-page-arrow" data-admin-wip-page="'+Math.min(pages,adminWipPage+1)+'" '+(adminWipPage===pages?'disabled':'')+'>›</button>':'';nav.querySelectorAll('[data-admin-wip-page]').forEach(b=>b.onclick=()=>{adminWipPage=Number(b.dataset.adminWipPage);renderAdminWips();});}
     host.querySelectorAll('[data-admin-delete-wip]').forEach(b=>b.onclick=()=>adminDeleteWip(b.dataset.adminDeleteWip));
-    $('adminNormalizeSlabs')?.addEventListener('click',adminNormalizeUploadedLevels);
+    if($('adminNormalizeSlabs'))$('adminNormalizeSlabs').onclick=adminNormalizeUploadedLevels;
   }
   async function refreshAdminWips(){
     const host=$('adminWipRows');if(!host)return;
