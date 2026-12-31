@@ -346,6 +346,10 @@ bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, Cust
     uint16_t type = v2 ? (uint16_t)rd16(in + pos) : in[pos];
     pos += v2 ? 2 : 1;
     uint8_t xf = in[pos++];
+    /* Old NDL uploads can contain serialized slab type 389, which is outside
+       the current object table. Normalize it before range validation so the
+       calculator and browser Port both render it as the ordinary black plank. */
+    if (type == 389 || (type >= OT_SLAB0 && type <= OT_SLAB3)) type = OT_PLANK;
     if (x > 0xffff || y < -600 || y > 3000 || !type || type >= OT_COUNT || (xf & 0xf0)) return false;
     objs[i] = (LObj){(uint16_t)x, (int16_t)y, type, xf};
   }
