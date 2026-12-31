@@ -538,10 +538,10 @@ static void edited(void) {
 }
 
 /* Snapshot camera positions use 30-unit editor grid coordinates. The camera
-   origin is the nearest valid gameplay view at the level start. */
+   origin is the first legal gameplay camera at the level start (x=15, y=0). */
 static void set_thumbnail_camera(void) {
   if (view_only) return;
-  unsigned x = (unsigned)clampi((int)floorf((app.edit_cam_x + 60.0f) / 30.0f + 0.5f), 0, 2100);
+  unsigned x = (unsigned)clampi((int)floorf((app.edit_cam_x - 15.0f) / 30.0f + 0.5f), 0, 2100);
   unsigned y = (unsigned)clampi((int)floorf(app.edit_cam_y / 30.0f + 0.5f), 0, 39);
   if (meta.thumbnail_camera_set && meta.thumbnail_x == x && meta.thumbnail_y == y) {
     app_notice(T("THUMBNAIL VIEW UNCHANGED"));
