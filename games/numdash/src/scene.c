@@ -735,7 +735,17 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
   } else {
     level_iter(L, cam_x - 90, cam_x + VIEW_W + 90, &it);
   }
-  for (const RObj *ob; (ob = level_next(&it));) {
+  for (const RObj *source; (source = level_next(&it));) {
+    /* Normalize legacy colourable slab variants in the actual scene-render
+     * path. Thumbnail snapshots use this loop directly, so normalizing only
+     * in obj_make()/the custom-level window is not sufficient. */
+    RObj normalized;
+    const RObj *ob = source;
+    if (source->type >= OT_SLAB0 && source->type <= OT_SLAB3) {
+      normalized = *source;
+      normalized.type = OT_PLANK;
+      ob = &normalized;
+    }
     unsigned i = it.gi;
     const ObjDef *d = &objdefs[ob->type];
     const LStyle *st = obj_style(L, ob);
