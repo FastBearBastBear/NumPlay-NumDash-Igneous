@@ -1926,7 +1926,7 @@
   function renderCalclistLevelChoices() {
     const host=$('calclistLevelChoices');
     const query=($('calclistSearch').value||'').trim().toLowerCase();
-    const rows=calclistPublishedChoices.filter(r=>!query||(r.name+' '+(r.creator_name||'')).toLowerCase().includes(query));
+    const rows=calclistPublishedChoices.filter(r=>!query||(r.name+' '+(r.creator_name||'')).toLowerCase().includes(query)).reverse();
     setAdminLevelPageRenderer('calclistLevelChoices',renderCalclistLevelChoices);
     renderAdminLevelPage('calclistLevelChoices',rows,r=>'<button type="button" class="clouditem calclist-level-pick'+(r.id===calclistSelectedLevelId?' is-selected':'')+'" data-calclist-select="'+r.id+'" aria-pressed="'+(r.id===calclistSelectedLevelId?'true':'false')+'"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name||'UNKNOWN')+'</p>'+(r.id===calclistSelectedLevelId?'<strong>SELECTED</strong>':'<span class="calclist-meta">CLICK TO SELECT</span>')+'</button>','<div class="empty">NO MATCHING PUBLISHED LEVELS.</div>','calclistLevelChoices');
     host.querySelectorAll('[data-calclist-select]').forEach(b=>b.onclick=()=>{
