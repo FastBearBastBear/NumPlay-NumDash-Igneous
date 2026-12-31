@@ -923,6 +923,31 @@
     return window.numdashRunPortSnapshot(bytes,level.name,x,y);
   };
 
+  window.numdashBatchSaveSnapshotThumbnail = async ({listType,levelId,file,cameraX,cameraY}) => {
+    if (!session) throw new Error('Sign in before saving Calclist thumbnails.');
+    const gate = await client.rpc('is_levelhub_admin');
+    if (gate.error || gate.data !== true) throw new Error('Moderator access is required.');
+    if (!['calclist','impossible'].includes(listType) || !levelId || !(file instanceof File) || file.type !== 'image/png' || file.size > 5*1024*1024)
+      throw new Error('A valid PNG snapshot is required.');
+    const level = await getCalclistSnapshotLevel(listType,levelId);
+    const bytes = withSnapshotCamera(level.bytes,Number(cameraX),Number(cameraY));
+    const current = await client.from('calclist_entries').select('thumbnail_path')
+      .eq('list_type',listType).eq('level_id',levelId).single();
+    if (current.error) throw current.error;
+    const path = 'snapshots/'+listType+'/'+levelId+'-'+crypto.randomUUID()+'.png';
+    const uploaded = await client.storage.from('calclist-thumbnails').upload(path,file,{contentType:'image/png',upsert:false});
+    if (uploaded.error) throw uploaded.error;
+    const savedLevel = await client.storage.from('levels').upload(level.storagePath,bytes,{contentType:'application/octet-stream',upsert:true});
+    if (savedLevel.error) { await client.storage.from('calclist-thumbnails').remove([path]); throw savedLevel.error; }
+    const saved = await client.from('calclist_entries').update({thumbnail_path:path})
+      .eq('list_type',listType).eq('level_id',levelId);
+    if (saved.error) { await client.storage.from('calclist-thumbnails').remove([path]); throw saved.error; }
+    if (current.data?.thumbnail_path) await client.storage.from('calclist-thumbnails').remove([current.data.thumbnail_path]);
+    await loadAllCalclists();
+    await renderCalclistAdmin();
+    return {path,x:Number(cameraX),y:Number(cameraY)};
+  };
+
   window.numdashBatchUpdateCalclistThumbnail = async ({listType,levelId,file}) => {
     if (!session) throw new Error('Sign in before changing Calclist thumbnails.');
     const gate = await client.rpc('is_levelhub_admin');
