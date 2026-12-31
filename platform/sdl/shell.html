@@ -29,6 +29,7 @@
   var Module = {
     canvas: document.getElementById('canvas'),
     onRuntimeInitialized: function () {
+      window.numdashPortRuntimeInitialized = true;
       window.dispatchEvent(new Event('numdash-port-runtime-initialized'));
     }
   };
