@@ -70,10 +70,11 @@
   function decodeNDLObjects(a) {
     if(a.length<16) throw new Error('NumDash level file is too short.');
     const magic=new TextDecoder().decode(a.slice(0,4));
-    if(!['NDL1','NDL2','NDL3','NDL4'].includes(magic)) throw new Error('The selected calculator slot is not a supported NumDash level.');
-    const head=magic==='NDL4'?19:(magic==='NDL3'?17:16);
+    if(!['NDL1','NDL2','NDL3','NDL4','NDL5'].includes(magic)) throw new Error('The selected calculator slot is not a supported NumDash level.');
+    const head=magic==='NDL5'?24:(magic==='NDL4'?19:(magic==='NDL3'?17:16));
     const end=head+u16(a,8),count=u16(a,10),theme=u16(a,14);
-    if(end>a.length||count>5000||u32(a,4)!==crc32(a.slice(8,end))) throw new Error('The NumDash level failed its integrity check.');
+    if(a.length<head||end>a.length||count>5000||u32(a,4)!==crc32(a.slice(8,end))) throw new Error('The NumDash level failed its integrity check.');
+    if(magic==='NDL5'&&(a[19]>1||u16(a,20)>2100||u16(a,22)>39)) throw new Error('The NumDash thumbnail camera metadata is invalid.');
     const state={p:head},out=[]; let x=0,y=0;
     for(let i=0;i<count;i++) {
       x+=getVar(a,state,end);
@@ -83,7 +84,7 @@
       // Preserve the serialized type here; the shared normalizer below
       // converts slab variants to OT_PLANK (internal type 9).
       const xf=a[state.p++];
-      out.push({x,y,type,xf});
+      out.push({x,y,type,xf,typeOffset:state.p-(magic==='NDL1'?2:3)});
     }
     if(state.p!==end) throw new Error('The NumDash object data has unexpected trailing bytes.');
     const flags=magic==='NDL1'?a[15]:a[16];
@@ -261,13 +262,27 @@
       (skippedTypes.length?' Skipped NumDash-only object types: '+skippedTypes.join(', ')+(Object.keys(skipped).length>8?' and more.':'.'):'')+
       ' The .gdlvl file was downloaded.');
   }
-  // Re-encode NDL files with every legacy colourable slab variant set to
-  // OT_PLANK (internal type 9, the 7th visible editor palette item).
-  window.numdashNormalizeLevelSlabs=(bytes)=>{
+  // Normalize legacy colourable slabs in-place so every NDL generation,
+  // including NDL5 files with saved thumbnail-camera metadata, keeps its
+  // original header, settings, and camera position.
+  window.numdashNormalizeLevelSlabs=(source)=>{
+    const bytes=source instanceof Uint8Array?new Uint8Array(source):new Uint8Array(source);
     const parsed=decodeNDLObjects(bytes);
     let changed=0;
-    for(const object of parsed.objects){if(object.type===389||(object.type>=10&&object.type<=13)){object.type=9;changed++;}}
-    return {bytes:makeNDL(parsed.objects,parsed.theme,parsed.flags),changed};
+    for(const object of parsed.objects){
+      if(object.type===389||(object.type>=10&&object.type<=13)){
+        const offset=object.typeOffset;
+        bytes[offset]=9;
+        if(new TextDecoder().decode(bytes.slice(0,4))!=='NDL1')bytes[offset+1]=0;
+        changed++;
+      }
+    }
+    if(changed){
+      const magic=new TextDecoder().decode(bytes.slice(0,4));
+      const head=magic==='NDL5'?24:magic==='NDL4'?19:magic==='NDL3'?17:16;
+      w32(bytes,4,crc32(bytes.slice(8,head+u16(bytes,8))));
+    }
+    return {bytes,changed};
   };
   window.numdashConvertGDFile=(file)=>{if(window.numdashBatchAdmin!==true)throw new Error('Administrator access is required for batch Geometry Dash imports.');return importGDLVL(file,{returnOnly:true});};
   $('usbImportGD').addEventListener('click',()=>$('gdLevelFile').click());
