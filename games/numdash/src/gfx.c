@@ -532,7 +532,7 @@ static inline __attribute__((always_inline)) void ex_span(uint16_t *p, int n, in
 typedef struct { float sc, cs, sn, cx, cy; int bx, by, bw, bh; } ExGeom;
 /* gfx_sprite_ex's transform and the box of the turned sprite (its flips do
    not change the box). */
-static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, float yscale, ExGeom *g) {
+static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, float yscale, int flips, ExGeom *g) {
   /* (the last turn's cosine and sine are kept: sprites in a row often turn alike) */
   static int last_ang16 = 0;
   static float last_cs = 1, last_sn = 0;
@@ -542,6 +542,13 @@ static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, 
   }
   float sc = scale256 / 256.f, cs = last_cs, sn = last_sn, cx = x16 / 16.f, cy = y16 / 16.f;
   float w = s->w, h = s->h, ax = s->ax, ay = s->ay;
+  /* XF_ANCHOR mirrors the image around its anchor. Its destination bounds
+     therefore use the mirrored anchor too; using the original anchor clips
+     off-centre quadrants (notably large PF_QUAD saws and gears). */
+  if (flips & XF_ANCHOR) {
+    if (flips & XF_FLIPX) ax = w - ax;
+    if (flips & XF_FLIPY) ay = h - ay;
+  }
   float corners[4][2] = {{-ax, -ay}, {w - ax, -ay}, {-ax, h - ay}, {w - ax, h - ay}};
   float mnx = 1e9f, mny = 1e9f, mxx = -1e9f, mxy = -1e9f;
   for (int k = 0; k < 4; k++) {
@@ -555,7 +562,7 @@ static void ex_geom(const Sprite *s, int x16, int y16, int ang16, int scale256, 
 }
 void gfx_sprite_ex_rows(int spr, int x16, int y16, int ang16, int scale256, int *y0, int *y1) {
   ExGeom g;
-  ex_geom(sprite_def(spr), x16, y16, ang16, scale256, 1.f, &g);
+  ex_geom(sprite_def(spr), x16, y16, ang16, scale256, 1.f, 0, &g);
   *y0 = g.by;
   *y1 = g.by + g.bh;
 }
@@ -571,7 +578,8 @@ void gfx_sprite_ex_quad_rows(int spr, int x16, int y16, int ang16, int scale256,
     if (q == 1 || q == 2) mirrored.ax = (int16_t)(s->w - s->ax);
     if (q >= 2) mirrored.ay = (int16_t)(s->h - s->ay);
     ExGeom g;
-    ex_geom(&mirrored, x16, y16, ang16, scale256, 1.f, &g);
+    int qf = (q == 1 || q == 2 ? XF_FLIPX : 0) | (q >= 2 ? XF_FLIPY : 0) | XF_ANCHOR;
+    ex_geom(s, x16, y16, ang16, scale256, 1.f, qf, &g);
     if (g.by < lo) lo = g.by;
     if (g.by + g.bh > hi) hi = g.by + g.bh;
   }
@@ -583,7 +591,7 @@ static void gfx_sprite_ex_scaled(int spr, int x16, int y16, int ang16, int scale
   if (spr < 0 || !alpha || scale256 <= 0) return;
   const Sprite *s = sprite_def(spr);
   ExGeom g;
-  ex_geom(s, x16, y16, ang16, scale256, yscale, &g);
+  ex_geom(s, x16, y16, ang16, scale256, yscale, flips, &g);
   const float sc = g.sc, cs = g.cs, sn = g.sn, cx = g.cx, cy = g.cy;
   const float w = s->w, h = s->h, ax = s->ax, ay = s->ay;
   int bx = g.bx, by = g.by, bw = g.bw, bh = g.bh;
