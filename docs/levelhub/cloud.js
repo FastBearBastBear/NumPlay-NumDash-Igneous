@@ -1657,17 +1657,19 @@
     renderSelectedAdminLevel();
   }
   async function downloadPendingForTesting(id, kind) {
-    const adminCheck = await client.rpc('is_levelhub_admin');
-    if (adminCheck.error || adminCheck.data !== true) { alert('Administrator access is required to download pending levels.'); return; }
-    const row = kind === 'update'
-      ? moderationPendingUpdates.find(x=>x.id===id)
-      : moderationPendingLevels.find(x=>x.id===id);
-    if (!row) { alert('That pending item is no longer in the moderation queue. Refresh and try again.'); return; }
-    const path = row.storage_path;
-    if (!path) { alert('The pending level file path is unavailable. Refresh the moderation queue.'); return; }
     try {
+      const adminCheck = await client.rpc('is_levelhub_admin');
+      if (adminCheck.error) throw new Error('Could not verify administrator access: '+adminCheck.error.message);
+      if (adminCheck.data !== true) throw new Error('Administrator access is required to download pending levels.');
+      const row = kind === 'update'
+        ? moderationPendingUpdates.find(x=>x.id===id)
+        : moderationPendingLevels.find(x=>x.id===id);
+      if (!row) throw new Error('That pending item is no longer in the moderation queue. Refresh and try again.');
+      const path = row.storage_path;
+      if (!path) throw new Error('The pending level file path is unavailable. Refresh the moderation queue.');
       const {data,error}=await client.storage.from('levels').createSignedUrl(path,60);
       if(error)throw error;
+      if(!data?.signedUrl)throw new Error('The storage service did not return a download link.');
       const response=await fetch(data.signedUrl);
       if(!response.ok)throw new Error('The pending level download failed ('+response.status+').');
       let bytes=new Uint8Array(await response.arrayBuffer());
@@ -1683,7 +1685,11 @@
         difficultyOverride:''
       });
       status('Downloaded pending '+(kind==='update'?'update':'level')+' for testing in My Browser Library. Select it, choose a calculator slot, then use DOWNLOAD TO CALCULATOR. No moderation decision was made.');
-    } catch(e) { alert('Could not download pending level for testing: '+(e.message||String(e))); }
+    } catch(e) {
+      const message=e?.message||String(e);
+      status('Could not download pending item for testing: '+message);
+      alert('Could not download pending level for testing: '+message);
+    }
   }
   async function reviewLevelUpdate(id, nextStatus) {
     const reason = nextStatus === 'rejected' ? prompt('Optional reason for rejecting this update:') : '';
