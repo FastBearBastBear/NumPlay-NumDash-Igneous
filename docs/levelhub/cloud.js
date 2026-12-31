@@ -384,12 +384,71 @@
     await refreshNotifications();
     if (session) await refreshModeration();
     else {
+      await refreshMyLevelWips();
       window.numdashBatchAdmin=false;
       $('openBatchUpload')?.classList.add('hidden');
       $('batchUploadScreen')?.classList.add('hidden');
       $('moderationPanel').classList.add('hidden');
       $('ratingDesk').classList.add('hidden');
     }
+  }
+  async function saveSelectedLevelWip() {
+    if(!session){alert('Sign in to save a private level WIP.');return;}
+    const r=window.numdashSelectedRecord;
+    if(!r||!(r.bytes instanceof Uint8Array)||!r.bytes.length){alert('Select a local level before saving it as a WIP.');return;}
+    const suggested=String(r.name||'Untitled Level').trim().slice(0,80);
+    const name=prompt('Private WIP name:',suggested);
+    if(name===null)return;
+    const clean=name.trim();
+    if(!clean||clean.length>80){alert('Enter a WIP name between 1 and 80 characters.');return;}
+    const id=crypto.randomUUID(),path=session.user.id+'/'+id+'.ndl';
+    const bytes=r.bytes,format=new TextDecoder().decode(bytes.slice(0,4));
+    const button=$('saveLevelWip');if(button)button.disabled=true;
+    $('myWipStatus').textContent='Saving private level…';
+    try{
+      const upload=await client.storage.from('levels').upload(path,bytes,{contentType:'application/octet-stream',upsert:false});
+      if(upload.error)throw upload.error;
+      const inserted=await client.from('levels').insert({
+        owner_id:session.user.id,name:clean,creator_name:String(r.creator||'').trim().slice(0,48)||'PRIVATE WIP',
+        description:String(r.description||'').slice(0,2000),storage_path:path,file_format:format,
+        file_size_bytes:bytes.length,requested_stars:Math.max(0,Math.min(30,Math.round(Number(r.requested)||0))),status:'wip'
+      }).select('id').single();
+      if(inserted.error){await client.storage.from('levels').remove([path]);throw inserted.error;}
+      $('myWipStatus').textContent='Saved privately. Only your signed-in account can access this WIP.';
+      await refreshMyLevelWips();
+    }catch(e){$('myWipStatus').textContent='Could not save WIP: '+(e.message||String(e));}
+    finally{if(button)button.disabled=false;}
+  }
+  async function refreshMyLevelWips(){
+    const host=$('myLevelWipRows');if(!host)return;
+    if(!session){host.innerHTML='<div class="empty">SIGN IN TO VIEW YOUR PRIVATE LEVEL WIPS.</div>';return;}
+    const result=await client.from('levels').select('id,name,creator_name,description,storage_path,file_format,file_size_bytes,requested_stars,created_at')
+      .eq('owner_id',session.user.id).eq('status','wip').order('created_at',{ascending:false}).limit(100);
+    if(result.error){host.innerHTML='<div class="empty">Could not load your WIPs: '+esc(result.error.message)+'</div>';return;}
+    const rows=result.data||[];
+    host.innerHTML=rows.length?rows.map(row=>'<article class="clouditem"><h3>'+esc(row.name)+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · '+Number(row.file_size_bytes||0).toLocaleString()+' bytes</p><div class="actions"><button class="green" data-submit-wip="'+row.id+'">SUBMIT FOR PUBLIC UPLOAD</button><button class="red" data-delete-wip="'+row.id+'">DELETE WIP</button></div></article>').join(''):'<div class="empty">NO PRIVATE LEVEL WIPS YET. SELECT A LEVEL FROM YOUR BROWSER LIBRARY AND SAVE IT HERE.</div>';
+  }
+  async function submitSavedWip(id){
+    if(!session)return;
+    const found=await client.from('levels').select('id,owner_id,name,creator_name,description,storage_path,requested_stars,file_format,file_size_bytes')
+      .eq('id',id).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();
+    if(found.error||!found.data){alert('That private WIP could not be found. Refresh the list and try again.');return;}
+    const file=await client.storage.from('levels').download(found.data.storage_path);
+    if(file.error){alert('Could not load your private WIP file: '+file.error.message);return;}
+    const bytes=new Uint8Array(await file.data.arrayBuffer());
+    if(window.numdashValidateLevelBytes&&!window.numdashValidateLevelBytes(bytes)){alert('This WIP file failed its NumDash integrity check.');return;}
+    window.numdashSelectedRecord={id:'wip-'+id,name:found.data.name,creator:found.data.creator_name,description:found.data.description,requested:found.data.requested_stars,bytes};
+    publishingWipId=id;publishingUpdateLevelId=null;
+    await openPublishForm();
+  }
+  async function deleteSavedWip(id){
+    if(!session||!confirm('Permanently delete this private WIP?'))return;
+    const found=await client.from('levels').select('id,storage_path').eq('id',id).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();
+    if(found.error||!found.data){alert('That WIP is no longer available.');return;}
+    const removed=await client.from('levels').delete().eq('id',id).eq('owner_id',session.user.id).eq('status','wip');
+    if(removed.error){alert('Could not delete WIP: '+removed.error.message);return;}
+    await client.storage.from('levels').remove([found.data.storage_path]);
+    await refreshMyLevelWips();
   }
   async function refreshMySubmissions() {
     const panel = $('mySubmissions');
@@ -612,6 +671,7 @@
   }
   function safeName(s) { return String(s || 'level').replace(/[^a-z0-9-_]+/gi, '_').slice(0, 48) || 'level'; }
   let publishingUpdateLevelId = null;
+  let publishingWipId = null;
   let snapshotCamera = { x: 0, y: 0 };
   let snapshotPreviewBlob = null;
   function snapshotCrc32(bytes) {
@@ -694,6 +754,7 @@
     $('publishForm').querySelector('p').textContent = updateMode
       ? 'This submits a new file version for the published level. The current public version stays available until an administrator approves the update.'
       : 'These names are shown publicly on the community level page. Your signed-in account remains the private uploader/owner.';
+    publishingWipId = publishingWipId || null;
     $('publishName').value = String(r.name || '').trim();
     $('publishCreator').value = String(r.creator || '').trim();
     $('publishDescription').value = String(r.description || '').trim();
@@ -1102,6 +1163,7 @@
       status('Submission received. It will appear in the community after approval.');
       $('publishStatus').textContent = 'Submission received. Your account is saved as the private uploader; the displayed creator name is "' + creator + '".';
       $('publishForm').classList.add('hidden');
+      if(publishingWipId){const wip=await client.from('levels').select('storage_path').eq('id',publishingWipId).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();await client.from('levels').delete().eq('id',publishingWipId).eq('owner_id',session.user.id).eq('status','wip');if(wip.data?.storage_path)await client.storage.from('levels').remove([wip.data.storage_path]);publishingWipId=null;await refreshMyLevelWips();}
       await refreshModeration();
     } catch (e) {
       await client.storage.from('levels').remove([path,thumbnailPath]).catch(()=>{});
@@ -1642,6 +1704,18 @@
     $('snapshotStatus').textContent = 'Could not render preview: ' + (error.message || String(error));
   }));
   $('submitCloud').onclick = openPublishForm;
+  $('saveLevelWip')?.addEventListener('click',saveSelectedLevelWip);
+  $('myLevelWipRows')?.addEventListener('click',event=>{
+    const submitButton=event.target.closest('[data-submit-wip]');
+    const deleteButton=event.target.closest('[data-delete-wip]');
+    if(submitButton)submitSavedWip(submitButton.dataset.submitWip).catch(e=>alert('Could not open WIP: '+(e.message||String(e))));
+    if(deleteButton)deleteSavedWip(deleteButton.dataset.deleteWip);
+  });
+  $('myLevelWipsToggle')?.addEventListener('click',()=>{
+    const body=$('myLevelWipsBody'),button=$('myLevelWipsToggle');
+    const open=body.classList.toggle('hidden')===false;
+    button.setAttribute('aria-expanded',String(open));button.textContent=open?'▾':'▸';
+  });
   $('confirmPublish').onclick = submit;
   $('cancelPublish').onclick = () => $('publishForm').classList.add('hidden');
   $('refreshCloud').onclick = refresh;
