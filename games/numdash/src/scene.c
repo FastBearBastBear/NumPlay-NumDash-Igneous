@@ -741,7 +741,7 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
      * in obj_make()/the custom-level window is not sufficient. */
     RObj normalized;
     const RObj *ob = source;
-    if (source->type >= OT_SLAB0 && source->type <= OT_SLAB3) {
+    if (source->type == OT_GRAD_SLAB || (source->type >= OT_SLAB0 && source->type <= OT_SLAB3)) {
       normalized = *source;
       normalized.type = OT_PLANK;
       ob = &normalized;
