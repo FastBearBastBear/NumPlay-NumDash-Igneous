@@ -1584,7 +1584,9 @@
     const existing=await client.from('calclist_entries').select('position').eq('list_type',type).order('position',{ascending:false}).limit(1);
     if(existing.error){if(path)await client.storage.from('calclist-thumbnails').remove([path]);alert(existing.error.message);return;}
     const position=(existing.data?.[0]?.position??-1)+1;
-    const saved=await client.from('calclist_entries').insert({list_type:type,level_id:levelId,position,thumbnail_path:path});
+    const entry={list_type:type,level_id:levelId,position};
+    if(path)entry.thumbnail_path=path;
+    const saved=await client.from('calclist_entries').insert(entry);
     if(saved.error){if(path)await client.storage.from('calclist-thumbnails').remove([path]);alert('Could not add level: '+saved.error.message);return;}
     $('calclistThumb').value='';calclistSelectedLevelId=null;
     $('calclistSelectionStatus').textContent='Level added. Choose another published level to continue.';
