@@ -634,7 +634,8 @@
     if (objectEnd > source.length) throw new Error('The level object data is truncated.');
     const output = new Uint8Array(24 + payloadLength);
     output.set(source.slice(0, 8), 0);
-    output.set(source.slice(10, 17), 10);
+    output.set(source.slice(10, 16), 10);
+    output[16] = magic === 'NDL1' || magic === 'NDL2' ? source[15] : source[16];
     if (magic === 'NDL4' || magic === 'NDL5') output.set(source.slice(17, 19), 17);
     output[19] = 1;
     output[20] = x & 255; output[21] = x >>> 8;
@@ -696,8 +697,13 @@
     $('publishName').value = String(r.name || '').trim();
     $('publishCreator').value = String(r.creator || '').trim();
     $('publishDescription').value = String(r.description || '').trim();
+    const decoded = window.numdashValidateLevelBytes ? window.numdashValidateLevelBytes(r.bytes) : null;
+    setSnapshotCameraUi(decoded && decoded.thumbnailCameraSet ? decoded.thumbnailX : 0,
+      decoded && decoded.thumbnailCameraSet ? decoded.thumbnailY : 0);
+    $('snapshotPreview').innerHTML = '';
     $('publishStatus').textContent = '';
     $('publishForm').classList.remove('hidden');
+    renderSnapshotPreview().catch(error => $('snapshotStatus').textContent = 'Preview unavailable: ' + (error.message || String(error)));
     $('publishName').focus();
   }
 
@@ -714,13 +720,14 @@
     if (!confirm('Submit a new version of this level for administrator approval? The current published version will remain live until approval.')) return;
     const id = crypto.randomUUID();
     const path = session.user.id + '/' + id + '.ndl';
-    const format = new TextDecoder().decode(r.bytes.slice(0,4));
+    const submissionBytes = withSnapshotCamera(r.bytes, snapshotCamera.x, snapshotCamera.y);
+    const format = new TextDecoder().decode(submissionBytes.slice(0,4));
     $('confirmPublish').disabled = true;
     $('publishStatus').textContent = 'Uploading update…';
     try {
-      const upload = await client.storage.from('levels').upload(path, r.bytes, {contentType:'application/octet-stream',upsert:false});
+      const upload = await client.storage.from('levels').upload(path, submissionBytes, {contentType:'application/octet-stream',upsert:false});
       if (upload.error) throw upload.error;
-      const insert = await client.from('level_updates').insert({level_id:publishingUpdateLevelId,owner_id:session.user.id,storage_path:path,file_format:format,file_size_bytes:r.bytes.length});
+      const insert = await client.from('level_updates').insert({level_id:publishingUpdateLevelId,owner_id:session.user.id,storage_path:path,file_format:format,file_size_bytes:submissionBytes.length});
       if (insert.error) { await client.storage.from('levels').remove([path]); throw insert.error; }
       $('publishForm').classList.add('hidden');
       $('publishStatus').textContent = 'Update submitted. The existing published version remains live until an administrator approves this update.';
@@ -966,16 +973,17 @@
     if (!confirm('Submit "' + name + '" by "' + creator + '" for community moderation?')) return;
     const id = crypto.randomUUID();
     const path = session.user.id + '/' + id + '.ndl';
-    const format = new TextDecoder().decode(r.bytes.slice(0, 4));
+    const submissionBytes = withSnapshotCamera(r.bytes, snapshotCamera.x, snapshotCamera.y);
+    const format = new TextDecoder().decode(submissionBytes.slice(0, 4));
     $('confirmPublish').disabled = true;
     $('publishStatus').textContent = 'Uploading level…';
     try {
-      const upload = await client.storage.from('levels').upload(path, r.bytes, {contentType:'application/octet-stream', upsert:false});
+      const upload = await client.storage.from('levels').upload(path, submissionBytes, {contentType:'application/octet-stream', upsert:false});
       if (upload.error) throw upload.error;
       const insert = await client.from('levels').insert({
         owner_id: session.user.id, name, creator_name: creator,
         description: $('publishDescription').value.trim(), storage_path: path, file_format: format,
-        file_size_bytes: r.bytes.length, requested_stars: Number(r.requested) || 0
+        file_size_bytes: submissionBytes.length, requested_stars: Number(r.requested) || 0
       });
       if (insert.error) {
         await client.storage.from('levels').remove([path]);
@@ -1464,6 +1472,15 @@
     const {error} = await client.auth.signOut({scope:'local'});
     if (error) alert(error.message);
   };
+  $('snapshotCameraX').addEventListener('input', () => {
+    setSnapshotCameraUi(Number($('snapshotCameraX').value), snapshotCamera.y);
+  });
+  $('snapshotCameraY').addEventListener('input', () => {
+    setSnapshotCameraUi(snapshotCamera.x, Number($('snapshotCameraY').value));
+  });
+  $('snapshotPreviewButton').addEventListener('click', () => renderSnapshotPreview().catch(error => {
+    $('snapshotStatus').textContent = 'Could not render preview: ' + (error.message || String(error));
+  }));
   $('submitCloud').onclick = openPublishForm;
   $('confirmPublish').onclick = submit;
   $('cancelPublish').onclick = () => $('publishForm').classList.add('hidden');
