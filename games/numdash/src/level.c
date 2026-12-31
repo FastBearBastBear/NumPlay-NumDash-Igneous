@@ -28,7 +28,7 @@ RObj obj_make(float x, float y, unsigned type, unsigned xf) {
    * variants into a runtime render object. This covers built-in/custom
    * levels, calculator, Port, and the snapshot Renderer regardless of which
    * loader or conversion path created the object. */
-  if (type >= OT_SLAB0 && type <= OT_SLAB3) type = OT_PLANK;
+  if (type == 389 || (type >= OT_SLAB0 && type <= OT_SLAB3)) type = OT_PLANK;
   uint32_t xq = (uint32_t)((int32_t)(x * 32 + (x >= 0 ? .5f : -.5f)) + OBJ_XBIAS);
   uint32_t yq = (uint32_t)((int32_t)(y * 32 + (y >= 0 ? .5f : -.5f)) + OBJ_YBIAS);
   RObj o;
