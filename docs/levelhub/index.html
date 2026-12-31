@@ -488,6 +488,24 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 
 
 .calculator-connect-stack{display:inline-flex;flex-direction:column;gap:4px;align-items:stretch;vertical-align:middle;min-width:150px}.calculator-connect-stack button{width:100%;margin:0;white-space:nowrap}.calculator-connect-stack button.purple{background:linear-gradient(180deg,#bd8cff,#7139bd);border-color:#e6d2ff;color:#fff}
+/* Generated Port renders use a consistent landscape frame and fill their preview column cleanly. */
+.calclist-columns .calclist-entry.has-default-render .calclist-preview{
+  width:100%;
+  min-width:0;
+  align-self:start;
+}
+.calclist-columns .calclist-entry.has-default-render .calclist-preview img{
+  display:block;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  aspect-ratio:16 / 9;
+  object-fit:cover!important;
+  object-position:center;
+  background:#061629;
+  border:1px solid #75c7e8;
+  border-radius:7px;
+}
 </style>
 
 <style id="runPortStyles">
