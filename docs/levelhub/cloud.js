@@ -503,7 +503,7 @@
         else preview='<div class="status">Thumbnail could not be loaded: '+esc(signed.error?.message||'unknown error')+'</div>';
       }else preview='<div class="status">'+esc(row.thumbnail_error?'Preview unavailable: '+row.thumbnail_error:'Rendering thumbnail preview…')+'</div>';
       const starOptions='<option value="">NO STAR REQUEST</option>'+Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'" '+(Number(row.requested_stars)==i+1?'selected':'')+'>'+(i+1)+' STAR'+(i?'S':'')+'</option>').join('');
-      return '<article class="clouditem"><div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start"><div>'+preview+'</div><div><h3>'+esc(row.name)+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · '+Number(row.file_size_bytes||0).toLocaleString()+' bytes</p><label>REQUESTED STARS (OPTIONAL · 1–30)</label><select class="field" data-wip-stars="'+row.id+'" style="width:100%">'+starOptions+'</select><button class="blue" type="button" data-save-wip-stars="'+row.id+'">SAVE STAR REQUEST</button><label class="status" style="display:block;margin-top:8px">UPDATE WIP FILE (.NDL)</label><input type="file" accept=".ndl" data-wip-file="'+row.id+'" class="field" style="width:100%"><button class="goldbtn" type="button" data-update-wip="'+row.id+'">UPDATE WIP FILE</button></div></div><div class="actions"><button class="green" data-submit-wip="'+row.id+'">SUBMIT FOR PUBLIC UPLOAD</button><button class="red" data-delete-wip="'+row.id+'">DELETE WIP</button></div></article>';
+      return '<article class="clouditem"><div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start"><div>'+preview+'</div><div><h3>'+esc(row.name)+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · '+Number(row.file_size_bytes||0).toLocaleString()+' bytes</p><label>REQUESTED STARS (OPTIONAL · 1–30)</label><select class="field" data-wip-stars="'+row.id+'" style="width:100%">'+starOptions+'</select><button class="blue" type="button" data-save-wip-stars="'+row.id+'">SAVE STAR REQUEST</button><label class="status" style="display:block;margin-top:8px">UPDATE WIP FILE (.NDL)</label><input type="file" accept=".ndl" data-wip-file="'+row.id+'" class="field" style="width:100%"><button class="goldbtn" type="button" data-update-wip="'+row.id+'">UPDATE WIP FILE</button></div></div><div class="actions"><button class="green" data-submit-wip="'+row.id+'">PUBLISH</button><button class="red" data-delete-wip="'+row.id+'">DELETE WIP</button></div></article>';
     }));
     host.innerHTML=cards.join('')||'<div class="empty">NO PRIVATE LEVEL WIPS YET. SELECT A LEVEL FROM YOUR BROWSER LIBRARY AND SAVE IT HERE.</div>';
   }
@@ -556,11 +556,11 @@
   }
   async function deleteSavedWip(id){
     if(!session||!confirm('Permanently delete this private WIP?'))return;
-    const found=await client.from('levels').select('id,storage_path').eq('id',id).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();
+    const found=await client.from('levels').select('id,storage_path,thumbnail_path').eq('id',id).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();
     if(found.error||!found.data){alert('That WIP is no longer available.');return;}
     const removed=await client.from('levels').delete().eq('id',id).eq('owner_id',session.user.id).eq('status','wip');
     if(removed.error){alert('Could not delete WIP: '+removed.error.message);return;}
-    await client.storage.from('levels').remove([found.data.storage_path]);
+    await client.storage.from('levels').remove([found.data.storage_path,found.data.thumbnail_path].filter(Boolean));
     await refreshMyLevelWips();
   }
   async function refreshMySubmissions() {
@@ -1280,7 +1280,7 @@
       const insert = await client.from('levels').insert({
         owner_id: session.user.id, name, creator_name: creator,
         description: $('publishDescription').value.trim(), storage_path: path, file_format: format,
-        file_size_bytes: submissionBytes.length, thumbnail_path: thumbnailPath, requested_stars: $('publishRequestedStars').value===''?null:Number($('publishRequestedStars').value)
+        file_size_bytes: submissionBytes.length, thumbnail_path: thumbnailPath, source_wip_id: publishingWipId, requested_stars: $('publishRequestedStars').value===''?null:Number($('publishRequestedStars').value)
       });
       if (insert.error) {
         await client.storage.from('levels').remove([path,thumbnailPath]);
@@ -1289,7 +1289,7 @@
       status('Submission received. It will appear in the community after approval.');
       $('publishStatus').textContent = 'Submission received. Your account is saved as the private uploader; the displayed creator name is "' + creator + '".';
       $('publishForm').classList.add('hidden');
-      if(publishingWipId){const wip=await client.from('levels').select('storage_path,thumbnail_path').eq('id',publishingWipId).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();await client.from('levels').delete().eq('id',publishingWipId).eq('owner_id',session.user.id).eq('status','wip');if(wip.data)await client.storage.from('levels').remove([wip.data.storage_path,wip.data.thumbnail_path].filter(Boolean));publishingWipId=null;await refreshMyLevelWips();}
+      if(publishingWipId){publishingWipId=null;await refreshMyLevelWips();}
       await refreshModeration();
     } catch (e) {
       await client.storage.from('levels').remove([path,thumbnailPath]).catch(()=>{});
@@ -1410,6 +1410,28 @@
     renderAdminLevelPage('adminDeleteLevels',rows,r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · '+esc(String(r.status || '').toUpperCase())+'</p><button class="red" data-cloud-delete="'+r.id+'">DELETE LEVEL</button></article>','<div class="empty">'+(moderationAllLevels.length?'NO MATCHING SERVER LEVELS.':'NO SERVER LEVELS.')+'</div>','adminDeleteLevels');
     $('adminDeleteLevels').querySelectorAll('[data-cloud-delete]').forEach(b=>b.onclick=()=>deleteServerLevel(b.dataset.cloudDelete));
   }
+  async function refreshAdminWips(){
+    const host=$('adminWipRows');if(!host)return;
+    const adminCheck=await client.rpc('is_levelhub_admin');
+    if(adminCheck.error||adminCheck.data!==true){$('adminWipManagement')?.classList.add('hidden');return;}
+    $('adminWipManagement')?.classList.remove('hidden');
+    const result=await client.from('levels').select('id,name,creator_name,owner_id,file_size_bytes,created_at').eq('status','wip').order('created_at',{ascending:false}).limit(500);
+    if(result.error){host.innerHTML='<div class="empty">Could not load private WIPs: '+esc(result.error.message)+'</div>';return;}
+    const rows=result.data||[];
+    host.innerHTML=rows.length?rows.map(row=>'<article class="clouditem"><h3>'+esc(row.name||'Untitled WIP')+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · OWNER '+esc(row.owner_id)+' · '+Number(row.file_size_bytes||0).toLocaleString()+' BYTES</p><button class="red" type="button" data-admin-delete-wip="'+row.id+'">DELETE PRIVATE WIP</button></article>').join(''):'<div class="empty">NO PRIVATE WIPS ARE STORED.</div>';
+    host.querySelectorAll('[data-admin-delete-wip]').forEach(button=>button.onclick=()=>adminDeleteWip(button.dataset.adminDeleteWip));
+  }
+  async function adminDeleteWip(id){
+    const check=await client.rpc('is_levelhub_admin');if(check.error||check.data!==true){alert('Administrator access is required.');return;}
+    const found=await client.from('levels').select('id,name,storage_path,thumbnail_path').eq('id',id).eq('status','wip').maybeSingle();
+    if(found.error||!found.data){alert('That private WIP is no longer available.');await refreshAdminWips();return;}
+    if(!confirm('Permanently delete private WIP "'+found.data.name+'" to free server storage?'))return;
+    const deleted=await client.from('levels').delete().eq('id',id).eq('status','wip');
+    if(deleted.error){alert('Could not delete private WIP: '+deleted.error.message);return;}
+    const files=[found.data.storage_path,found.data.thumbnail_path].filter(Boolean);
+    if(files.length){const removed=await client.storage.from('levels').remove(files);if(removed.error)alert('WIP record deleted, but a stored file could not be removed: '+removed.error.message);}
+    await refreshAdminWips();
+  }
   async function refreshModeration() {
     const adminCheck = await client.rpc('is_levelhub_admin');
     if (adminCheck.error || adminCheck.data !== true) { window.numdashBatchAdmin=false; $('openBatchUpload')?.classList.add('hidden'); $('batchUploadScreen')?.classList.add('hidden'); $('moderationPanel').classList.add('hidden'); $('ratingDesk').classList.add('hidden'); $('calclistAdmin').classList.add('hidden'); return; }
@@ -1445,7 +1467,7 @@
     }
     const allLevels = await client.from('levels')
       .select('id,name,creator_name,status')
-      .order('created_at', {ascending:false}).limit(200);
+      .neq('status','wip').order('created_at', {ascending:false}).limit(200);
     if(allLevels.error) {
       moderationAllLevels=[];
       $('adminDeleteLevels').innerHTML='<div class="empty">Could not load server levels: '+esc(allLevels.error.message)+'</div>';
@@ -1453,6 +1475,7 @@
       moderationAllLevels=allLevels.data||[];
       renderAllServerLevels();
     }
+    await refreshAdminWips();
     $('moderationPanel').classList.toggle('hidden',
       moderationPendingLevels.length===0 &&
       moderationPendingUpdates.length===0 &&
@@ -1520,11 +1543,24 @@
   async function review(id, nextStatus) {
     const reason = nextStatus === 'rejected' ? prompt('Optional rejection reason:') : '';
     if (reason === null) return;
+    let sourceWip=null;
+    if(nextStatus==='published'){
+      const linked=await client.from('levels').select('source_wip_id').eq('id',id).maybeSingle();
+      if(linked.error){alert('Could not check the linked private WIP: '+linked.error.message);return;}
+      sourceWip=linked.data?.source_wip_id||null;
+    }
     const {error} = await client.rpc('admin_review_level', {
       p_level_id:id, p_status:nextStatus, p_rejection_reason:reason || ''
     });
     if (error) { alert(error.message); return; }
+    if(sourceWip){
+      const wip=await client.from('levels').select('storage_path,thumbnail_path').eq('id',sourceWip).eq('status','wip').maybeSingle();
+      const removed=await client.from('levels').delete().eq('id',sourceWip).eq('status','wip');
+      if(removed.error)alert('The level was published, but its original WIP record could not be removed: '+removed.error.message);
+      else if(wip.data){const files=[wip.data.storage_path,wip.data.thumbnail_path].filter(Boolean);if(files.length){const cleanup=await client.storage.from('levels').remove(files);if(cleanup.error)alert('The level was published and the WIP record removed, but a WIP file could not be cleaned up: '+cleanup.error.message);}}
+    }
     await refreshModeration();
+    await refreshMyLevelWips();
   }
   async function setDifficulty(id) {
     const row = currentRows.find(r => r.id === id);
