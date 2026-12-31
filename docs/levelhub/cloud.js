@@ -769,6 +769,32 @@
     if (result.error) throw result.error;
     return result.data || [];
   };
+  window.numdashBatchRenderCalclistSnapshot = async ({listType,levelId}) => {
+    if (!session) throw new Error('Sign in before previewing Calclist thumbnails.');
+    const gate = await client.rpc('is_levelhub_admin');
+    if (gate.error || gate.data !== true) throw new Error('Moderator access is required.');
+    if (!['calclist','impossible'].includes(listType) || !levelId) throw new Error('Choose a valid Calclist entry.');
+    const found = await client.from('calclist_entries')
+      .select('levels!inner(name,storage_path)').eq('list_type',listType).eq('level_id',levelId).single();
+    if (found.error) throw found.error;
+    const storagePath = found.data?.levels?.storage_path;
+    if (!storagePath) throw new Error('The published level file is unavailable.');
+    const signed = await client.storage.from('levels').createSignedUrl(storagePath,60);
+    if (signed.error || !signed.data?.signedUrl) throw signed.error || new Error('Could not prepare the level download.');
+    const response = await fetch(signed.data.signedUrl);
+    if (!response.ok) throw new Error('The published level download failed ('+response.status+').');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!window.numdashValidateLevelBytes) throw new Error('The NumDash level validator is unavailable.');
+    window.numdashValidateLevelBytes(bytes);
+    if (bytes.length < 24 || String.fromCharCode(...bytes.subarray(0,4)) !== 'NDL5' || bytes[19] !== 1)
+      throw new Error('This level does not contain a saved snapshot camera position yet.');
+    const cameraX = bytes[20] | (bytes[21] << 8), cameraY = bytes[22] | (bytes[23] << 8);
+    if (cameraX > 2100 || cameraY > 39) throw new Error('The saved snapshot camera position is outside the allowed range.');
+    if (typeof window.numdashRunPortSnapshot !== 'function')
+      throw new Error('Open or reload the Level Hub so the NumDash Port snapshot renderer can load.');
+    return window.numdashRunPortSnapshot(bytes,found.data.levels.name||'NumDash Level',cameraX,cameraY);
+  };
+
   window.numdashBatchUpdateCalclistThumbnail = async ({listType,levelId,file}) => {
     if (!session) throw new Error('Sign in before changing Calclist thumbnails.');
     const gate = await client.rpc('is_levelhub_admin');
