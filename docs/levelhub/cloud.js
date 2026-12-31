@@ -95,7 +95,7 @@
   }
   async function refreshStorageUsage() {
     const panel = $('adminStorageMeter');
-    if (!panel || panel.classList.contains('hidden') || !session) return;
+    if (!panel || panel.classList.contains('hidden') || panel.classList.contains('is-collapsed') || !session) return;
     $('storageUsed').textContent = 'Refreshing…';
     const result = await client.rpc('admin_get_storage_usage');
     if (result.error) {
@@ -136,6 +136,16 @@
       storageRefreshTimer = setInterval(refreshStorageUsage, 60000);
     }
   }
+  $('storageCollapse').addEventListener('click', () => {
+    const panel = $('adminStorageMeter');
+    const collapsed = panel.classList.toggle('is-collapsed');
+    const button = $('storageCollapse');
+    button.textContent = collapsed ? '▸' : '▾';
+    button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    button.setAttribute('aria-label', (collapsed ? 'Expand' : 'Collapse') + ' Server Storage');
+    button.title = (collapsed ? 'Expand' : 'Collapse') + ' Server Storage';
+    if (!collapsed) refreshStorageUsage();
+  });
   async function refreshNotifications() {
     const panel = $('accountInbox');
     if (!session) { panel.classList.add('hidden'); return; }
