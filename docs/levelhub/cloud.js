@@ -443,10 +443,11 @@
       const id=crypto.randomUUID(),path=session.user.id+'/'+id+'.ndl';
       const format=new TextDecoder().decode(bytes.slice(0,4));
       $('myWipStatus').textContent='Saving private level…';
-      const thumbnailPath=path+'.thumbnail.png';
+      const thumbnailPath=path+'.thumbnail.jpg';
       const upload=await client.storage.from('levels').upload(path,bytes,{contentType:'application/octet-stream',upsert:false});
       if(upload.error)throw upload.error;
-      const thumbnailUpload=await client.storage.from('levels').upload(thumbnailPath,preview,{contentType:'image/png',upsert:false});
+      const jpegPreview=await compressSnapshotToJpeg(preview);
+      const thumbnailUpload=await client.storage.from('levels').upload(thumbnailPath,jpegPreview,{contentType:'image/jpeg',upsert:false});
       if(thumbnailUpload.error){await client.storage.from('levels').remove([path]);throw thumbnailUpload.error;}
       const inserted=await client.from('levels').insert({
         owner_id:session.user.id,name:clean,creator_name:String(r.creator||'').trim().slice(0,48)||'PRIVATE WIP',
@@ -487,8 +488,9 @@
         if(!meta||typeof window.numdashRunPortSnapshot!=='function')continue;
         const x=meta.thumbnailCameraSet?Number(meta.thumbnailX):0,y=meta.thumbnailCameraSet?Number(meta.thumbnailY):0;
         const blob=await window.numdashRunPortSnapshot(withSnapshotCamera(bytes,x,y),row.name||'WIP thumbnail',x,y);
-        const path=row.storage_path+'.thumbnail.png';
-        const uploaded=await client.storage.from('levels').upload(path,blob,{contentType:'image/png',upsert:true});
+        const path=row.storage_path+'.thumbnail.jpg';
+        const jpeg=await compressSnapshotToJpeg(blob);
+        const uploaded=await client.storage.from('levels').upload(path,jpeg,{contentType:'image/jpeg',upsert:true});
         if(uploaded.error)throw uploaded.error;
         const saved=await client.from('levels').update({thumbnail_path:path}).eq('id',row.id).eq('owner_id',session.user.id).eq('status','wip');
         if(saved.error)throw saved.error;
@@ -525,12 +527,13 @@
     if(!meta){alert('The selected file is not a valid NumDash level.');return;}
     if(typeof window.numdashRunPortSnapshot!=='function'){alert('The NumDash Port thumbnail renderer is not ready. Refresh the page and try again.');return;}
     const x=meta.thumbnailCameraSet?Number(meta.thumbnailX):0,y=meta.thumbnailCameraSet?Number(meta.thumbnailY):0;
-    const base=session.user.id+'/'+crypto.randomUUID()+'.ndl',thumbPath=base+'.thumbnail.png';
+    const base=session.user.id+'/'+crypto.randomUUID()+'.ndl',thumbPath=base+'.thumbnail.jpg';
     try{
       const snapshot=await window.numdashRunPortSnapshot(withSnapshotCamera(bytes,x,y),current.data.name||'WIP thumbnail',x,y);
       const upload=await client.storage.from('levels').upload(base,bytes,{contentType:'application/octet-stream',upsert:false});
       if(upload.error)throw upload.error;
-      const thumb=await client.storage.from('levels').upload(thumbPath,snapshot,{contentType:'image/png',upsert:false});
+      const jpegSnapshot=await compressSnapshotToJpeg(snapshot);
+      const thumb=await client.storage.from('levels').upload(thumbPath,jpegSnapshot,{contentType:'image/jpeg',upsert:false});
       if(thumb.error){await client.storage.from('levels').remove([base]);throw thumb.error;}
       const saved=await client.from('levels').update({storage_path:base,thumbnail_path:thumbPath,file_format:new TextDecoder().decode(bytes.slice(0,4)),file_size_bytes:bytes.length})
         .eq('id',id).eq('owner_id',session.user.id).eq('status','wip').select('id').maybeSingle();
@@ -794,6 +797,27 @@
       for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
     }
     return (crc ^ 0xffffffff) >>> 0;
+  }
+  async function compressSnapshotToJpeg(blob) {
+    if (!(blob instanceof Blob)) throw new Error('The generated level thumbnail is not a valid image.');
+    const bitmap = await createImageBitmap(blob);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext('2d', {alpha:false});
+      if (!context) throw new Error('Could not prepare the JPEG thumbnail encoder.');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(bitmap,0,0);
+      const jpeg = await new Promise((resolve,reject) => canvas.toBlob(
+        result => result ? resolve(result) : reject(new Error('Could not encode the level thumbnail as JPEG.')),
+        'image/jpeg',0.88
+      ));
+      return jpeg;
+    } finally {
+      bitmap.close();
+    }
   }
   function withSnapshotCamera(source, x, y) {
     if (!(source instanceof Uint8Array) || source.length < 16) throw new Error('The selected level file is invalid.');
@@ -1072,7 +1096,8 @@
     const bytes = withSnapshotCamera(level.bytes,x,y);
     if (typeof window.numdashRunPortSnapshot !== 'function') throw new Error('The NumDash Port snapshot renderer is unavailable.');
     const image = await window.numdashRunPortSnapshot(bytes,level.name||'NumDash Level',x,y);
-    const imageUpload = await client.storage.from('levels').upload(level.storage_path+'.thumbnail.png',image,{contentType:'image/png',upsert:true});
+    const jpegImage = await compressSnapshotToJpeg(image);
+    const imageUpload = await client.storage.from('levels').upload(level.storage_path+'.thumbnail.jpg',jpegImage,{contentType:'image/jpeg',upsert:true});
     if (imageUpload.error) throw imageUpload.error;
     const upload = await client.storage.from('levels').upload(level.storage_path,bytes,{contentType:'application/octet-stream',upsert:true});
     if (upload.error) throw upload.error;
@@ -1266,7 +1291,7 @@
     const path = session.user.id + '/' + id + '.ndl';
     const submissionBytes = withSnapshotCamera(r.bytes, snapshotCamera.x, snapshotCamera.y);
     const format = new TextDecoder().decode(submissionBytes.slice(0, 4));
-    const thumbnailPath = path + '.thumbnail.png';
+    const thumbnailPath = path + '.thumbnail.jpg';
     $('confirmPublish').disabled = true;
     $('publishStatus').textContent = 'Preparing the saved Port thumbnail…';
     try {
@@ -1275,7 +1300,8 @@
       $('publishStatus').textContent = 'Uploading level and its saved thumbnail…';
       const upload = await client.storage.from('levels').upload(path, submissionBytes, {contentType:'application/octet-stream', upsert:false});
       if (upload.error) throw upload.error;
-      const thumbnailUpload = await client.storage.from('levels').upload(thumbnailPath,snapshotPreviewBlob,{contentType:'image/png',upsert:false});
+      const jpegPreview = await compressSnapshotToJpeg(snapshotPreviewBlob);
+      const thumbnailUpload = await client.storage.from('levels').upload(thumbnailPath,jpegPreview,{contentType:'image/jpeg',upsert:false});
       if (thumbnailUpload.error) { await client.storage.from('levels').remove([path]); throw thumbnailUpload.error; }
       const insert = await client.from('levels').insert({
         owner_id: session.user.id, name, creator_name: creator,
