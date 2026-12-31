@@ -1105,23 +1105,9 @@
     const level = await getAdminSnapshotLevel(levelId);
     const x = cameraX == null ? level.cameraX : Number(cameraX);
     const y = cameraY == null ? level.cameraY : Number(cameraY);
-    if (x === level.cameraX && y === level.cameraY && !level.normalizedSlabs) {
-      // A custom PNG is authoritative. Otherwise use the thumbnail path that
-      // the maintenance job most recently wrote to the level row, rather than
-      // an older fixed-name JPG that can contain the pre-repair white slab.
-      const custom = await client.storage.from('levels').createSignedUrl(level.storage_path+'.thumbnail.png',60);
-      if (!custom.error && custom.data?.signedUrl) {
-        const response = await fetch(custom.data.signedUrl);
-        if (response.ok) return response.blob();
-      }
-      if (level.thumbnail_path) {
-        const cached = await client.storage.from('levels').createSignedUrl(level.thumbnail_path,60);
-        if (!cached.error && cached.data?.signedUrl) {
-          const response = await fetch(cached.data.signedUrl);
-          if (response.ok) return response.blob();
-        }
-      }
-    }
+    // Always render the current NDL bytes through the compiled NumDash Port.
+    // A previously repaired file can still have an obsolete custom PNG or JPG
+    // cached beside it, so cached images must never mask the live renderer here.
     const bytes = withSnapshotCamera(level.bytes,x,y);
     if (typeof window.numdashRunPortSnapshot !== 'function') throw new Error('The NumDash Port snapshot renderer is unavailable.');
     return window.numdashRunPortSnapshot(bytes,level.name||'NumDash Level',x,y);
@@ -1140,6 +1126,9 @@
     if (upload.error) throw upload.error;
     const savedPath=await client.from('levels').update({thumbnail_path:thumbnailPath}).eq('storage_path',level.storage_path);
     if(savedPath.error)throw savedPath.error;
+    // Choosing a generated Port snapshot replaces any older custom override.
+    const removedCustom=await client.storage.from('levels').remove([level.storage_path+'.thumbnail.png']);
+    if(removedCustom.error)console.warn('Could not remove the older custom thumbnail override:',removedCustom.error.message);
     return {x,y};
   };
   window.numdashAdminSetLevelCustomThumbnail = async (levelId,file) => {
