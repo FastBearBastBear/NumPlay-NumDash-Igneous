@@ -438,14 +438,17 @@
       const id=crypto.randomUUID(),path=session.user.id+'/'+id+'.ndl';
       const format=new TextDecoder().decode(bytes.slice(0,4));
       $('myWipStatus').textContent='Saving private level…';
+      const thumbnailPath=path+'.thumbnail.png';
       const upload=await client.storage.from('levels').upload(path,bytes,{contentType:'application/octet-stream',upsert:false});
       if(upload.error)throw upload.error;
+      const thumbnailUpload=await client.storage.from('levels').upload(thumbnailPath,preview,{contentType:'image/png',upsert:false});
+      if(thumbnailUpload.error){await client.storage.from('levels').remove([path]);throw thumbnailUpload.error;}
       const inserted=await client.from('levels').insert({
         owner_id:session.user.id,name:clean,creator_name:String(r.creator||'').trim().slice(0,48)||'PRIVATE WIP',
         description:String(r.description||'').slice(0,2000),storage_path:path,file_format:format,
-        file_size_bytes:bytes.length,requested_stars:Math.max(0,Math.min(30,Math.round(Number(r.requested)||0))),status:'wip'
+        file_size_bytes:bytes.length,thumbnail_path:thumbnailPath,requested_stars:Number(r.requested)>0?Math.max(1,Math.min(30,Math.round(Number(r.requested)))):null,status:'wip'
       }).select('id').single();
-      if(inserted.error){await client.storage.from('levels').remove([path]);throw inserted.error;}
+      if(inserted.error){await client.storage.from('levels').remove([path,thumbnailPath]);throw inserted.error;}
       $('myWipStatus').textContent='Saved privately. Only your signed-in account can access this WIP.';
       await refreshMyLevelWips();
     }catch(e){$('myWipStatus').textContent='Could not save WIP: '+(e.message||String(e));}
@@ -459,11 +462,73 @@
   async function refreshMyLevelWips(){
     const host=$('myLevelWipRows');if(!host)return;
     if(!session){host.innerHTML='<div class="empty">SIGN IN TO VIEW YOUR PRIVATE LEVEL WIPS.</div>';return;}
-    const result=await client.from('levels').select('id,name,creator_name,description,storage_path,file_format,file_size_bytes,requested_stars,created_at')
+    const result=await client.from('levels').select('id,name,creator_name,description,storage_path,thumbnail_path,file_format,file_size_bytes,requested_stars,created_at')
       .eq('owner_id',session.user.id).eq('status','wip').order('created_at',{ascending:false}).limit(100);
     if(result.error){host.innerHTML='<div class="empty">Could not load your WIPs: '+esc(result.error.message)+'</div>';return;}
     const rows=result.data||[];
-    host.innerHTML=rows.length?rows.map(row=>'<article class="clouditem"><h3>'+esc(row.name)+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · '+Number(row.file_size_bytes||0).toLocaleString()+' bytes</p><div class="actions"><button class="green" data-submit-wip="'+row.id+'">SUBMIT FOR PUBLIC UPLOAD</button><button class="red" data-delete-wip="'+row.id+'">DELETE WIP</button></div></article>').join(''):'<div class="empty">NO PRIVATE LEVEL WIPS YET. SELECT A LEVEL FROM YOUR BROWSER LIBRARY AND SAVE IT HERE.</div>';
+    // Older WIPs predate saved thumbnails. Render and persist those once so every WIP has a real preview.
+    for(const row of rows){
+      if(row.thumbnail_path)continue;
+      try{
+        const downloaded=await client.storage.from('levels').download(row.storage_path);
+        if(downloaded.error)throw downloaded.error;
+        const bytes=new Uint8Array(await downloaded.data.arrayBuffer());
+        const meta=window.numdashValidateLevelBytes?window.numdashValidateLevelBytes(bytes):null;
+        if(!meta||typeof window.numdashRunPortSnapshot!=='function')continue;
+        const x=meta.thumbnailCameraSet?Number(meta.thumbnailX):0,y=meta.thumbnailCameraSet?Number(meta.thumbnailY):0;
+        const blob=await window.numdashRunPortSnapshot(withSnapshotCamera(bytes,x,y),row.name||'WIP thumbnail',x,y);
+        const path=row.storage_path+'.thumbnail.png';
+        const uploaded=await client.storage.from('levels').upload(path,blob,{contentType:'image/png',upsert:true});
+        if(uploaded.error)throw uploaded.error;
+        const saved=await client.from('levels').update({thumbnail_path:path}).eq('id',row.id).eq('owner_id',session.user.id).eq('status','wip');
+        if(saved.error)throw saved.error;
+        row.thumbnail_path=path;
+      }catch(error){row.thumbnail_error=error.message||String(error);}
+    }
+    const cards=await Promise.all(rows.map(async row=>{
+      let preview='';
+      if(row.thumbnail_path){
+        const signed=await client.storage.from('levels').createSignedUrl(row.thumbnail_path,3600);
+        if(!signed.error&&signed.data?.signedUrl)preview='<img src="'+esc(signed.data.signedUrl)+'" alt="Rendered thumbnail for '+esc(row.name)+'" style="display:block;width:100%;height:92px;object-fit:cover;border:1px solid #75c7e8;border-radius:5px;background:#061629">';
+        else preview='<div class="status">Thumbnail could not be loaded: '+esc(signed.error?.message||'unknown error')+'</div>';
+      }else preview='<div class="status">'+esc(row.thumbnail_error?'Preview unavailable: '+row.thumbnail_error:'Rendering thumbnail preview…')+'</div>';
+      const starOptions='<option value="">NO STAR REQUEST</option>'+Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'" '+(Number(row.requested_stars)==i+1?'selected':'')+'>'+(i+1)+' STAR'+(i?'S':'')+'</option>').join('');
+      return '<article class="clouditem"><div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start"><div>'+preview+'</div><div><h3>'+esc(row.name)+'</h3><p>PRIVATE · '+esc(row.creator_name||'')+' · '+Number(row.file_size_bytes||0).toLocaleString()+' bytes</p><label>REQUESTED STARS (OPTIONAL · 1–30)</label><select class="field" data-wip-stars="'+row.id+'" style="width:100%">'+starOptions+'</select><button class="blue" type="button" data-save-wip-stars="'+row.id+'">SAVE STAR REQUEST</button><label class="status" style="display:block;margin-top:8px">UPDATE WIP FILE (.NDL)</label><input type="file" accept=".ndl" data-wip-file="'+row.id+'" class="field" style="width:100%"><button class="goldbtn" type="button" data-update-wip="'+row.id+'">UPDATE WIP FILE</button></div></div><div class="actions"><button class="green" data-submit-wip="'+row.id+'">SUBMIT FOR PUBLIC UPLOAD</button><button class="red" data-delete-wip="'+row.id+'">DELETE WIP</button></div></article>';
+    }));
+    host.innerHTML=cards.join('')||'<div class="empty">NO PRIVATE LEVEL WIPS YET. SELECT A LEVEL FROM YOUR BROWSER LIBRARY AND SAVE IT HERE.</div>';
+  }
+  async function updateSavedWipStars(id,value){
+    if(!session)return;
+    const requested=value===''?null:Number(value);
+    if(requested!==null&&(!Number.isInteger(requested)||requested<1||requested>30)){alert('Requested stars must be optional or between 1 and 30.');return;}
+    const result=await client.from('levels').update({requested_stars:requested}).eq('id',id).eq('owner_id',session.user.id).eq('status','wip').select('id').maybeSingle();
+    if(result.error||!result.data){alert('Could not update the WIP star request: '+(result.error?.message||'WIP not found or not owned by this account.'));return;}
+    await refreshMyLevelWips();
+  }
+  async function updateSavedWipFile(id,file){
+    if(!session||!file)return;
+    if(!/\\.ndl$/i.test(file.name)){alert('Choose a NumDash .ndl file.');return;}
+    const current=await client.from('levels').select('id,name,storage_path,thumbnail_path,requested_stars').eq('id',id).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();
+    if(current.error||!current.data){alert('That WIP could not be found.');return;}
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const meta=window.numdashValidateLevelBytes?window.numdashValidateLevelBytes(bytes):null;
+    if(!meta){alert('The selected file is not a valid NumDash level.');return;}
+    if(typeof window.numdashRunPortSnapshot!=='function'){alert('The NumDash Port thumbnail renderer is not ready. Refresh the page and try again.');return;}
+    const x=meta.thumbnailCameraSet?Number(meta.thumbnailX):0,y=meta.thumbnailCameraSet?Number(meta.thumbnailY):0;
+    const base=session.user.id+'/'+crypto.randomUUID()+'.ndl',thumbPath=base+'.thumbnail.png';
+    try{
+      const snapshot=await window.numdashRunPortSnapshot(withSnapshotCamera(bytes,x,y),current.data.name||'WIP thumbnail',x,y);
+      const upload=await client.storage.from('levels').upload(base,bytes,{contentType:'application/octet-stream',upsert:false});
+      if(upload.error)throw upload.error;
+      const thumb=await client.storage.from('levels').upload(thumbPath,snapshot,{contentType:'image/png',upsert:false});
+      if(thumb.error){await client.storage.from('levels').remove([base]);throw thumb.error;}
+      const saved=await client.from('levels').update({storage_path:base,thumbnail_path:thumbPath,file_format:new TextDecoder().decode(bytes.slice(0,4)),file_size_bytes:bytes.length})
+        .eq('id',id).eq('owner_id',session.user.id).eq('status','wip').select('id').maybeSingle();
+      if(saved.error||!saved.data){await client.storage.from('levels').remove([base,thumbPath]);throw saved.error||new Error('WIP ownership check failed.');}
+      await client.storage.from('levels').remove([current.data.storage_path,current.data.thumbnail_path].filter(Boolean));
+      await refreshMyLevelWips();
+      alert('WIP file and rendered thumbnail updated.');
+    }catch(error){alert('Could not update WIP file: '+(error.message||String(error)));}
   }
   async function submitSavedWip(id){
     if(!session)return;
@@ -477,6 +542,7 @@
     window.numdashSelectedRecord={id:'wip-'+id,name:found.data.name,creator:found.data.creator_name,description:found.data.description,requested:found.data.requested_stars,bytes};
     publishingWipId=id;publishingUpdateLevelId=null;
     await openPublishForm();
+    $('publishForm').scrollIntoView({behavior:'smooth',block:'start'});
   }
   async function deleteSavedWip(id){
     if(!session||!confirm('Permanently delete this private WIP?'))return;
@@ -795,6 +861,7 @@
     $('publishName').value = String(r.name || '').trim();
     $('publishCreator').value = String(r.creator || '').trim();
     $('publishDescription').value = String(r.description || '').trim();
+    $('publishRequestedStars').value = Number(r.requested)>=1&&Number(r.requested)<=30?String(Math.round(Number(r.requested))):'';
     const decoded = window.numdashValidateLevelBytes ? window.numdashValidateLevelBytes(r.bytes) : null;
     setSnapshotCameraUi(decoded && decoded.thumbnailCameraSet ? decoded.thumbnailX : 0,
       decoded && decoded.thumbnailCameraSet ? decoded.thumbnailY : 0);
@@ -1199,7 +1266,7 @@
       const insert = await client.from('levels').insert({
         owner_id: session.user.id, name, creator_name: creator,
         description: $('publishDescription').value.trim(), storage_path: path, file_format: format,
-        file_size_bytes: submissionBytes.length, requested_stars: Number(r.requested) || 0
+        file_size_bytes: submissionBytes.length, requested_stars: $('publishRequestedStars').value===''?null:Number($('publishRequestedStars').value)
       });
       if (insert.error) {
         await client.storage.from('levels').remove([path,thumbnailPath]);
@@ -1208,7 +1275,7 @@
       status('Submission received. It will appear in the community after approval.');
       $('publishStatus').textContent = 'Submission received. Your account is saved as the private uploader; the displayed creator name is "' + creator + '".';
       $('publishForm').classList.add('hidden');
-      if(publishingWipId){const wip=await client.from('levels').select('storage_path').eq('id',publishingWipId).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();await client.from('levels').delete().eq('id',publishingWipId).eq('owner_id',session.user.id).eq('status','wip');if(wip.data?.storage_path)await client.storage.from('levels').remove([wip.data.storage_path]);publishingWipId=null;await refreshMyLevelWips();}
+      if(publishingWipId){const wip=await client.from('levels').select('storage_path,thumbnail_path').eq('id',publishingWipId).eq('owner_id',session.user.id).eq('status','wip').maybeSingle();await client.from('levels').delete().eq('id',publishingWipId).eq('owner_id',session.user.id).eq('status','wip');if(wip.data)await client.storage.from('levels').remove([wip.data.storage_path,wip.data.thumbnail_path].filter(Boolean));publishingWipId=null;await refreshMyLevelWips();}
       await refreshModeration();
     } catch (e) {
       await client.storage.from('levels').remove([path,thumbnailPath]).catch(()=>{});
@@ -1778,8 +1845,12 @@
   $('myLevelWipRows')?.addEventListener('click',event=>{
     const submitButton=event.target.closest('[data-submit-wip]');
     const deleteButton=event.target.closest('[data-delete-wip]');
+    const saveStars=event.target.closest('[data-save-wip-stars]');
+    const updateFile=event.target.closest('[data-update-wip]');
     if(submitButton)submitSavedWip(submitButton.dataset.submitWip).catch(e=>alert('Could not open WIP: '+(e.message||String(e))));
     if(deleteButton)deleteSavedWip(deleteButton.dataset.deleteWip);
+    if(saveStars){const field=host.querySelector('[data-wip-stars="'+CSS.escape(saveStars.dataset.saveWipStars)+'"]');updateSavedWipStars(saveStars.dataset.saveWipStars,field?.value??'');}
+    if(updateFile){const field=host.querySelector('[data-wip-file="'+CSS.escape(updateFile.dataset.updateWip)+'"]');if(!field?.files?.[0]){alert('Choose a new .ndl file for this WIP first.');return;}updateSavedWipFile(updateFile.dataset.updateWip,field.files[0]);}
   });
   $('myLevelWipsToggle')?.addEventListener('click',()=>{
     const body=$('myLevelWipsBody'),button=$('myLevelWipsToggle');
