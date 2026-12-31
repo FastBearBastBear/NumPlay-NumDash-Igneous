@@ -348,7 +348,7 @@
       let module = null;
       while (Date.now() - started < 20000) {
         module = frame.contentWindow && frame.contentWindow.Module;
-        if (module && module.runtimeInitialized && module.HEAPU8 &&
+        if (module && module.calledRun && module.HEAPU8 &&
             typeof module._np_runport_snapshot_ready === 'function' && module._np_runport_snapshot_ready() &&
             typeof module._np_runport_snapshot_alloc === 'function' &&
             typeof module._np_runport_snapshot_free === 'function' && typeof module._np_runport_snapshot_level === 'function') break;
