@@ -95,36 +95,44 @@
   }
   async function refreshStorageUsage() {
     const panel = $('adminStorageMeter');
-    if (!panel || panel.classList.contains('hidden') || panel.classList.contains('is-collapsed') || !session) return;
-    $('storageUsed').textContent = 'Refreshing…';
-    const result = await client.rpc('admin_get_storage_usage');
-    if (result.error) {
+    if (!panel || panel.classList.contains('hidden') || panel.classList.contains('is-collapsed')) return;
+    if (!session || !client) {
       $('storageUsed').textContent = 'Usage unavailable';
-      $('storageRemaining').textContent = result.error.message || 'Could not read server storage.';
+      $('storageRemaining').textContent = 'Sign in with the administrator account to view server storage.';
       $('storageBuckets').innerHTML = '';
       return;
     }
-    const data = result.data || {};
-    const used = Math.max(0, Number(data.total_bytes) || 0);
-    const quota = Math.max(1, Number(data.quota_bytes) || 1073741824);
-    const remaining = Math.max(0, quota - used);
-    const percent = used / quota * 100;
-    $('storageUsed').textContent = formatStorageBytes(used) + ' used';
-    $('storageQuota').textContent = 'of ' + formatStorageBytes(quota) + ' Free plan allowance';
-    $('storageFill').style.width = Math.min(100, percent).toFixed(2) + '%';
-    $('storageFill').style.background = percent >= 90
-      ? 'linear-gradient(90deg,#ffb15e,#ff626f)'
-      : 'linear-gradient(90deg,#a8ff45,#55f4ff)';
-    $('storageRemaining').textContent = remaining > 0
-      ? formatStorageBytes(remaining) + ' remaining · ' + percent.toFixed(4) + '% used'
-      : 'Quota reached · ' + percent.toFixed(2) + '% used';
-    const buckets = Array.isArray(data.buckets) ? data.buckets : [];
-    $('storageBuckets').innerHTML = buckets.map(b =>
-      '<div class="storage-bucket"><span>' + esc(b.bucket_name || b.bucket_id || 'Storage bucket') +
-      ' (' + Number(b.object_count || 0) + ')</span><strong>' + formatStorageBytes(b.bytes) + '</strong></div>'
-    ).join('') || '<div class="storage-muted">No storage buckets found.</div>';
-    $('storageMeasured').textContent = 'All Storage buckets · updated ' +
-      (data.measured_at ? new Date(data.measured_at).toLocaleTimeString() : 'just now');
+    $('storageUsed').textContent = 'Refreshing…';
+    $('storageRemaining').textContent = 'Contacting the storage usage service…';
+    try {
+      const result = await client.rpc('admin_get_storage_usage');
+      if (result.error) throw result.error;
+      const data = Array.isArray(result.data) ? (result.data[0] || {}) : (result.data || {});
+      const used = Math.max(0, Number(data.total_bytes) || 0);
+      const quota = Math.max(1, Number(data.quota_bytes) || 1073741824);
+      const remaining = Math.max(0, quota - used);
+      const percent = used / quota * 100;
+      $('storageUsed').textContent = formatStorageBytes(used) + ' used';
+      $('storageQuota').textContent = 'of ' + formatStorageBytes(quota) + ' Free plan allowance';
+      $('storageFill').style.width = Math.min(100, percent).toFixed(2) + '%';
+      $('storageFill').style.background = percent >= 90
+        ? 'linear-gradient(90deg,#ffb15e,#ff626f)'
+        : 'linear-gradient(90deg,#a8ff45,#55f4ff)';
+      $('storageRemaining').textContent = remaining > 0
+        ? formatStorageBytes(remaining) + ' remaining · ' + percent.toFixed(4) + '% used'
+        : 'Quota reached · ' + percent.toFixed(2) + '% used';
+      const buckets = Array.isArray(data.buckets) ? data.buckets : [];
+      $('storageBuckets').innerHTML = buckets.map(b =>
+        '<div class="storage-bucket"><span>' + esc(b.bucket_name || b.bucket_id || 'Storage bucket') +
+        ' (' + Number(b.object_count || 0) + ')</span><strong>' + formatStorageBytes(b.bytes) + '</strong></div>'
+      ).join('') || '<div class="storage-muted">No storage buckets found.</div>';
+      $('storageMeasured').textContent = 'All Storage buckets · updated ' +
+        (data.measured_at ? new Date(data.measured_at).toLocaleTimeString() : 'just now');
+    } catch (error) {
+      $('storageUsed').textContent = 'Usage unavailable';
+      $('storageRemaining').textContent = error?.message || 'Could not read server storage. Press REFRESH to try again.';
+      $('storageBuckets').innerHTML = '<div class="storage-muted">Storage usage could not be loaded.</div>';
+    }
   }
   function showAdminStorageMeter(isAdmin) {
     const panel = $('adminStorageMeter');
