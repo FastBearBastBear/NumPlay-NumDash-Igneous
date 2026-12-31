@@ -78,6 +78,22 @@ jobs:
           make -C games/numdash port TARGET=web
           mkdir -p docs/levelhub/run-port/game
           cp games/numdash/build/web/numdash.html games/numdash/build/web/numdash.js games/numdash/build/web/numdash.wasm docs/levelhub/run-port/game/
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          page = Path("docs/levelhub/run-port/game/numdash.html")
+          html = page.read_text()
+          version = os.environ["GITHUB_SHA"][:12]
+          html, scripts = re.subn(r'(<script\\b[^>]*\\bsrc=["\\'])numdash\\.js(["\\'])', rf'\\1numdash.js?v={version}\\2', html)
+          if scripts != 1:
+              raise SystemExit(f"Expected one NumDash runtime script reference, found {scripts}")
+          marker = "var Module = {"
+          if marker not in html:
+              raise SystemExit("Could not find the Emscripten Module configuration in the generated Port page")
+          html = html.replace(marker, f'var Module = {{ locateFile: function(path) {{ return path + "?v={version}"; }},', 1)
+          page.write_text(html)
+          print(f"Cache-versioned NumDash Port JS and WASM assets: {version}")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
         with:
