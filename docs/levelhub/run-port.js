@@ -346,16 +346,22 @@
       });
       const started = Date.now();
       let module = null;
-      while (Date.now() - started < 20000) {
+      let runtimeInitialized = false;
+      const markRuntimeInitialized = () => { runtimeInitialized = true; };
+      frame.contentWindow.addEventListener('numdash-port-runtime-initialized', markRuntimeInitialized, { once: true });
+      while (Date.now() - started < 30000) {
         module = frame.contentWindow && frame.contentWindow.Module;
-        if (module && module.calledRun && module.HEAPU8 &&
-            typeof module._np_runport_snapshot_ready === 'function' && module._np_runport_snapshot_ready() &&
-            typeof module._np_runport_snapshot_alloc === 'function' &&
-            typeof module._np_runport_snapshot_free === 'function' && typeof module._np_runport_snapshot_level === 'function') break;
+        const exportsReady = module &&
+          typeof module._np_runport_snapshot_ready === 'function' &&
+          typeof module._np_runport_snapshot_alloc === 'function' &&
+          typeof module._np_runport_snapshot_free === 'function' &&
+          typeof module._np_runport_snapshot_level === 'function';
+        if (exportsReady && runtimeInitialized && module._np_runport_snapshot_ready()) break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
-      if (!module || !module.HEAPU8 || typeof module._np_runport_snapshot_level !== 'function')
-        throw new Error('The NumDash Port snapshot renderer did not initialize with the required capture function.');
+      if (!module || !runtimeInitialized || typeof module._np_runport_snapshot_level !== 'function' ||
+          typeof module._np_runport_snapshot_ready !== 'function' || !module._np_runport_snapshot_ready())
+        throw new Error('The NumDash Port runtime did not signal initialization with the snapshot functions ready.');
       const ptr = module._np_runport_snapshot_alloc(levelBytes.length);
       if (!ptr) throw new Error('Could not allocate memory for the snapshot level.');
       try {
