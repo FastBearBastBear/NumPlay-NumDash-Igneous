@@ -196,7 +196,17 @@
            const previous=preview.dataset.objectUrl;
            if(previous)URL.revokeObjectURL(previous);
            const url=URL.createObjectURL(blob);preview.dataset.objectUrl=url;
-           preview.innerHTML='<img alt="Generated NumDash snapshot thumbnail" style="display:block;max-width:100%;max-height:180px;object-fit:contain" src="'+url+'">';
+           preview.innerHTML='<img alt="Generated NumDash snapshot thumbnail" style="display:block;max-width:100%;max-height:180px;object-fit:contain" src="'+url+'"><button class="blue" type="button" data-manager-apply-snapshot="'+esc(id)+'">USE SNAPSHOT THUMBNAIL</button>';
+           preview.querySelector('[data-manager-apply-snapshot]').addEventListener('click',async()=>{
+             if(!confirm('Use this generated snapshot as the Calclist thumbnail? This replaces the current thumbnail, but you can still upload a different custom thumbnail afterward.'))return;
+             const apply=preview.querySelector('[data-manager-apply-snapshot]');apply.disabled=true;
+             try{
+               const image=await fetch(url).then(response=>{if(!response.ok)throw new Error('Could not read the snapshot preview.');return response.blob();});
+               await window.numdashBatchUpdateCalclistThumbnail({listType:type,levelId:id,file:new File([image],'numdash-snapshot.png',{type:'image/png'})});
+               say('batchManagerStatus','Snapshot saved as the Calclist thumbnail. You can still replace it with a custom image.');
+               await refreshManager();
+             }catch(error){say('batchManagerStatus','Could not save snapshot thumbnail: '+(error.message||String(error)));apply.disabled=false;}
+           });
          }
          say('batchManagerStatus','Snapshot preview rendered. The existing custom thumbnail has not been changed.');
        }catch(e){say('batchManagerStatus','Could not render snapshot: '+(e.message||String(e)));}
