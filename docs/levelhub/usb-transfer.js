@@ -285,7 +285,7 @@
         const ndc = extraEntry[1], magic = new TextDecoder().decode(ndc.slice(0,4));
         const versions = {NDC1:{version:1,size:40,slots:5,offset:12},NDC2:{version:2,size:67,slots:8,offset:12},
           NDC3:{version:3,size:71,slots:8,offset:16},NDC4:{version:4,size:82,slots:8,offset:16},
-          NDC5:{version:5,size:183,slots:16,offset:16},NDC6:{version:6,size:309,slots:26,offset:16}};
+          NDC5:{version:5,size:183,slots:16,offset:16},NDC6:{version:6,size:309,slots:26,offset:16},NDC7:{version:7,size:2935,slots:26,offset:16}};
         const v = versions[magic];
         if (!v || ndc.length < v.size || ndc[8] !== v.version || rd32(ndc,4) !== ndCrc32(ndc.slice(8,v.size)))
           throw new Error('The calculator extra progress file is not a recognized, valid version.');
@@ -308,43 +308,60 @@
   const wr16 = (a, p, v) => { a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; };
   const wr32 = (a, p, v) => { a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; a[p + 2] = (v >>> 16) & 255; a[p + 3] = (v >>> 24) & 255; };
   function officialSave(existing, progress, slot, stars) {
-    const size=16+(26-3)*11+40, tail=16+(26-3)*11, oldV5Tail=16+(16-3)*11;
-    let out=new Uint8Array(size);
-    if(existing){
-      const magic=new TextDecoder().decode(existing.slice(0,4));
-      const versions={
-        NDC1:{version:1,size:40,offset:12,slots:5,practice:false},
-        NDC2:{version:2,size:67,offset:12,slots:8,practice:false},
-        NDC3:{version:3,size:71,offset:16,slots:8,practice:true},
-        NDC4:{version:4,size:82,offset:16,slots:8,practice:true},
-        NDC5:{version:5,size:183,offset:16,slots:16,practice:true},
-        NDC6:{version:6,size:size,offset:16,slots:26,practice:true}
-      };
-      const v=versions[magic];
-      if(!v||existing.length<v.size||existing[8]!==v.version||rd32(existing,4)!==ndCrc32(existing.slice(8,v.size)))
-        throw new Error('The calculator’s numdash.ndc progress file is not a recognized, valid version. No save data was changed.');
-      if(magic==='NDC6')out.set(existing.slice(0,size));
-      else{
-        out.set(new TextEncoder().encode('NDC6'),0);out[8]=6;
-        if(v.practice)wr32(out,12,rd32(existing,12));
+    // NDC7 adds per-slot best-progress history after the NDC6 fields.
+    // Keep the complete record when it is already NDC7; migrate older records
+    // without discarding their existing slot statistics or rating metadata.
+    const tail = 16 + (26 - 3) * 11;
+    const legacySize = tail + 40;
+    const size = legacySize + 26 * 101;
+    const out = new Uint8Array(size);
+    const versions = {
+      NDC1:{version:1,size:40,offset:12,slots:5,practice:false},
+      NDC2:{version:2,size:67,offset:12,slots:8,practice:false},
+      NDC3:{version:3,size:71,offset:16,slots:8,practice:true},
+      NDC4:{version:4,size:82,offset:16,slots:8,practice:true},
+      NDC5:{version:5,size:183,offset:16,slots:16,practice:true},
+      NDC6:{version:6,size:legacySize,offset:16,slots:26,practice:true},
+      NDC7:{version:7,size,offset:16,slots:26,practice:true}
+    };
+    let magic = '';
+    if (existing) {
+      magic = new TextDecoder().decode(existing.slice(0,4));
+      const v = versions[magic];
+      if (!v || existing.length < v.size || existing[8] !== v.version ||
+          rd32(existing,4) !== ndCrc32(existing.slice(8,v.size))) {
+        const gotMagic = magic || '(missing)';
+        const gotVersion = existing.length > 8 ? existing[8] : '(missing)';
+        const expected = v ? v.size : 'a supported version';
+        throw new Error('The calculator’s numdash.ndc file failed validation (format '+gotMagic+', version '+gotVersion+', '+existing.length+' bytes; expected '+expected+'). No save data was changed.');
+      }
+      if (magic === 'NDC7') {
+        out.set(existing.slice(0,size));
+      } else {
+        out.set(new TextEncoder().encode('NDC7'),0);
+        out[8] = 7;
+        if (v.practice) wr32(out,12,rd32(existing,12));
         let src=v.offset,dst=16;
-        for(let i=3;i<v.slots;i++,src+=11,dst+=11)out.set(existing.slice(src,src+11),dst);
+        for(let i=3;i<v.slots;i++,src+=11,dst+=11) out.set(existing.slice(src,src+11),dst);
         if(magic==='NDC4'){
           const old=existing.slice(71,82);
           wr32(out,tail+4,old[0]);out[tail+8]=old[1];wr32(out,tail+9,old[2]);
           out.set(old.slice(3,11),tail+13);
-        }else if(magic==='NDC5'){
-          const old=existing.slice(oldV5Tail,oldV5Tail+24);
+        } else if(magic==='NDC5'){
+          const old=existing.slice(16+(16-3)*11,16+(16-3)*11+24);
           wr32(out,tail,rd16(old,0));wr32(out,tail+4,rd16(old,2));out[tail+8]=old[4];
           wr32(out,tail+9,rd16(old,5));out.set(old.slice(7,23),tail+13);out[tail+39]=old[23];
+        } else if(magic==='NDC6') {
+          out.set(existing.slice(16,legacySize),16);
         }
       }
-    }else{
-      out.set(new TextEncoder().encode('NDC6'),0);out[8]=6;
+    } else {
+      out.set(new TextEncoder().encode('NDC7'),0);
+      out[8] = 7;
     }
-    if((!existing||!['NDC5','NDC6'].includes(new TextDecoder().decode(existing.slice(0,4))))&&
-       progress&&progress.length>=192&&new TextDecoder().decode(progress.slice(0,4))==='NDS1'&&
-       rd32(progress,4)===ndCrc32(progress.slice(8,192)))wr32(out,tail,progress[189]);
+    if ((!existing || !['NDC5','NDC6','NDC7'].includes(magic)) &&
+        progress && progress.length >= 192 && new TextDecoder().decode(progress.slice(0,4)) === 'NDS1' &&
+        rd32(progress,4) === ndCrc32(progress.slice(8,192))) wr32(out,tail,progress[189]);
     const mask=rd32(out,tail+9),bit=(1<<slot)>>>0;
     if(stars>0){wr32(out,tail+9,(mask|bit)>>>0);out[tail+13+slot]=Math.max(0,Math.min(255,Number(stars)||0));}
     else{wr32(out,tail+9,(mask&~bit)>>>0);out[tail+13+slot]=0;}
