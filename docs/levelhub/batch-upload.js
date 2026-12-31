@@ -181,12 +181,26 @@
     const type=$('batchManagerType').value,rows=managerRows.filter(x=>x.list_type===type).sort((a,b)=>Number(a.position)-Number(b.position));
     const pageCount=Math.max(1,Math.ceil(rows.length/6));managerPage=Math.min(managerPage,pageCount);
     const start=(managerPage-1)*6,visible=rows.slice(start,start+6);
-    $('batchCalclistManager').innerHTML=rows.length?visible.map((r,i)=>'<article class="batch-row"><label class="batch-check"><input type="checkbox" data-manager-remove="'+esc(r.level_id)+'"><strong>'+(start+i+1)+'. '+esc(r.levels?.name||'Unknown level')+'</strong></label><p class="batch-file-name">BY '+esc(r.levels?.creator_name||'UNKNOWN')+' · '+Number(r.levels?.official_stars||r.levels?.requested_stars||0)+' STARS</p><label>NEW LIST POSITION</label><input class="field" type="number" min="1" max="'+rows.length+'" data-manager-position="'+esc(r.level_id)+'" value="'+(start+i+1)+'"><p class="status" data-manager-camera-status="'+esc(r.level_id)+'">Loading saved camera position…</p><label>X GRID: <output data-manager-x-value="'+esc(r.level_id)+'">0</output></label><input class="field" type="range" min="0" max="2100" value="0" data-manager-x="'+esc(r.level_id)+'"><label>Y GRID: <output data-manager-y-value="'+esc(r.level_id)+'">0</output></label><input class="field" type="range" min="0" max="39" value="0" data-manager-y="'+esc(r.level_id)+'"><div class="actions"><button class="gray" type="button" data-manager-see-thumbnail="'+esc(r.level_id)+'">PREVIEW POSITION</button><button class="goldbtn" type="button" data-manager-save-position="'+esc(r.level_id)+'">SAVE POSITION</button></div><div class="batch-snapshot-preview" data-manager-preview="'+esc(r.level_id)+'"></div><label>REPLACE LEVEL THUMBNAIL</label><input class="field" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-manager-thumbnail="'+esc(r.level_id)+'"><p class="status">Choose a JPG, PNG, WEBP, or GIF image (maximum 5 MB), then save it.</p><button class="blue" type="button" data-manager-save-thumbnail="'+esc(r.level_id)+'">SAVE THUMBNAIL</button></article>').join(''):'<div class="empty">NO ENTRIES IN THIS LIST YET.</div>';
+    $('batchCalclistManager').innerHTML=rows.length?visible.map((r,i)=>'<article class="batch-row"><label class="batch-check"><input type="checkbox" data-manager-remove="'+esc(r.level_id)+'"><strong>'+(start+i+1)+'. '+esc(r.levels?.name||'Unknown level')+'</strong></label><p class="batch-file-name">BY '+esc(r.levels?.creator_name||'UNKNOWN')+' · '+Number(r.levels?.official_stars||r.levels?.requested_stars||0)+' STARS</p><label>NEW LIST POSITION</label><input class="field" type="number" min="1" max="'+rows.length+'" data-manager-position="'+esc(r.level_id)+'" value="'+(start+i+1)+'"><p class="status" data-manager-camera-status="'+esc(r.level_id)+'">Loading saved camera position…</p><label>X GRID: <output data-manager-x-value="'+esc(r.level_id)+'">0</output></label><input class="field" type="range" min="0" max="2100" value="0" data-manager-x="'+esc(r.level_id)+'"><label>Y GRID: <output data-manager-y-value="'+esc(r.level_id)+'">0</output></label><input class="field" type="range" min="0" max="39" value="0" data-manager-y="'+esc(r.level_id)+'"><div class="actions"><button class="gray" type="button" data-manager-see-thumbnail="'+esc(r.level_id)+'">VIEW SAVED THUMBNAIL</button><button class="blue" type="button" data-manager-render-snapshot="'+esc(r.level_id)+'">RENDER NEW SNAPSHOT</button><button class="goldbtn" type="button" data-manager-save-position="'+esc(r.level_id)+'">SAVE POSITION</button></div><div class="batch-snapshot-preview" data-manager-preview="'+esc(r.level_id)+'"></div><label>REPLACE LEVEL THUMBNAIL</label><input class="field" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-manager-thumbnail="'+esc(r.level_id)+'"><p class="status">Choose a JPG, PNG, WEBP, or GIF image (maximum 5 MB), then save it.</p><button class="blue" type="button" data-manager-save-thumbnail="'+esc(r.level_id)+'">SAVE THUMBNAIL</button></article>').join(''):'<div class="empty">NO ENTRIES IN THIS LIST YET.</div>';
     const nav=$('batchCalclistManagerPagination');
     if(nav){nav.innerHTML=pageCount>1?'<button type="button" class="community-page-arrow" data-manager-page="'+Math.max(1,managerPage-1)+'" '+(managerPage===1?'disabled':'')+'>‹</button><span class="community-page-number">'+managerPage+' / '+pageCount+'</span><button type="button" class="community-page-arrow" data-manager-page="'+Math.min(pageCount,managerPage+1)+'" '+(managerPage===pageCount?'disabled':'')+'>›</button>':'';nav.classList.toggle('hidden',pageCount<=1);nav.querySelectorAll('[data-manager-page]').forEach(b=>b.onclick=()=>{managerPage=Number(b.dataset.managerPage);renderManager();});}
-    $('batchCalclistManager').querySelectorAll('[data-manager-see-thumbnail]').forEach(button=>button.addEventListener('click',async()=>{
+    $('batchCalclistManager').querySelectorAll('[data-manager-see-thumbnail]').forEach(button=>button.addEventListener('click',()=>{
       if(!requireAdmin())return;
       const id=button.dataset.managerSeeThumbnail;
+      const row=managerRows.find(item=>item.list_type===type&&item.level_id===id);
+      const preview=$('batchCalclistManager').querySelector('[data-manager-preview="'+CSS.escape(id)+'"]');
+      if(!preview)return;
+      if(!row?.thumbnail_path){preview.innerHTML='<p class="status">No saved thumbnail yet. Use RENDER NEW SNAPSHOT to create one.</p>';return;}
+      const url=window.numdashBatchGetCalclistThumbnailUrl(row.thumbnail_path);
+      if(!url){say('batchManagerStatus','Could not locate the saved thumbnail image.');return;}
+      if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
+      preview.dataset.objectUrl='';
+      preview.innerHTML='<img alt="Saved Calclist thumbnail" style="display:block;max-width:100%;max-height:180px;object-fit:contain" src="'+url+'"><p class="status">Showing the saved image. No Port rendering was needed.</p>';
+      say('batchManagerStatus','Loaded the saved thumbnail image without starting the Port renderer.');
+    }));
+    $('batchCalclistManager').querySelectorAll('[data-manager-render-snapshot]').forEach(button=>button.addEventListener('click',async()=>{
+      if(!requireAdmin())return;
+      const id=button.dataset.managerRenderSnapshot;
       const preview=$('batchCalclistManager').querySelector('[data-manager-preview="'+CSS.escape(id)+'"]');
       const x=$('batchCalclistManager').querySelector('[data-manager-x="'+CSS.escape(id)+'"]');
       const y=$('batchCalclistManager').querySelector('[data-manager-y="'+CSS.escape(id)+'"]');
@@ -197,19 +211,19 @@
         if(preview){
           if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
           const url=URL.createObjectURL(blob);preview.dataset.objectUrl=url;
-          preview.innerHTML='<img alt="Generated NumDash snapshot thumbnail" style="display:block;max-width:100%;max-height:180px;object-fit:contain" src="'+url+'"><button class="blue" type="button" data-manager-apply-snapshot="'+esc(id)+'">USE SNAPSHOT THUMBNAIL</button>';
+          preview.innerHTML='<img alt="Generated NumDash snapshot thumbnail preview" style="display:block;max-width:100%;max-height:180px;object-fit:contain" src="'+url+'"><button class="goldbtn" type="button" data-manager-apply-snapshot="'+esc(id)+'">SAVE SNAPSHOT PNG</button>';
           preview.querySelector('[data-manager-apply-snapshot]').addEventListener('click',async()=>{
-            if(!confirm('Use this generated snapshot as the Calclist thumbnail? This replaces the current thumbnail, but you can still upload a different custom thumbnail afterward.'))return;
+            if(!confirm('Save this rendered PNG as the permanent Calclist thumbnail and save the selected camera position? This replaces the current thumbnail.'))return;
             const apply=preview.querySelector('[data-manager-apply-snapshot]');apply.disabled=true;
             try{
               const image=await fetch(url).then(response=>{if(!response.ok)throw new Error('Could not read the snapshot preview.');return response.blob();});
-              await window.numdashBatchUpdateCalclistThumbnail({listType:type,levelId:id,file:new File([image],'numdash-snapshot.png',{type:'image/png'})});
-              say('batchManagerStatus','Snapshot saved as the Calclist thumbnail. You can still replace it with a custom image.');
+              await window.numdashBatchSaveSnapshotThumbnail({listType:type,levelId:id,file:new File([image],'numdash-snapshot.png',{type:'image/png'}),cameraX:Number(x.value),cameraY:Number(y.value)});
+              say('batchManagerStatus','Snapshot PNG saved permanently. Future views will load this image without rendering again.');
               await refreshManager();
-            }catch(error){say('batchManagerStatus','Could not save snapshot thumbnail: '+(error.message||String(error)));apply.disabled=false;}
+            }catch(error){say('batchManagerStatus','Could not save snapshot PNG: '+(error.message||String(error)));apply.disabled=false;}
           });
         }
-        say('batchManagerStatus','Snapshot preview rendered. The existing custom thumbnail has not been changed.');
+        say('batchManagerStatus','Snapshot preview rendered. Save Snapshot PNG to store it permanently.');
       }catch(e){say('batchManagerStatus','Could not render snapshot: '+(e.message||String(e)));}
       finally{button.disabled=false;}
     }));
