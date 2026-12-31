@@ -164,6 +164,9 @@ hr{border:0;border-top:1px solid #4382a9}
 /* Admin-only live server storage meter */
 #adminStorageMeter{position:fixed;left:12px;bottom:12px;z-index:1000;width:min(310px,calc(100vw - 24px));padding:12px;background:linear-gradient(180deg,#0d416c,#061d35);border:2px solid #bdefff;border-radius:9px;box-shadow:0 5px 0 #020e1c,0 0 18px #0009;color:#f7fbff;font-size:12px}
 #adminStorageMeter .storage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-weight:1000;letter-spacing:.08em}
+#adminStorageMeter.is-collapsed{padding:9px 10px;width:min(265px,calc(100vw - 24px))}
+#adminStorageMeter.is-collapsed .storage-head{margin-bottom:0}
+#adminStorageMeter.is-collapsed>.storage-total,#adminStorageMeter.is-collapsed>.storage-muted,#adminStorageMeter.is-collapsed>.storage-track,#adminStorageMeter.is-collapsed>.storage-buckets{display:none}
 #adminStorageMeter .storage-head button{padding:5px 8px;font-size:10px}
 #adminStorageMeter .storage-total{font-size:19px;font-weight:1000;line-height:1.2}
 #adminStorageMeter .storage-muted{color:#b9d2e8;font-size:10px}
@@ -676,8 +679,8 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 <div class="foot">NUMDASH LEVEL HUB · BROWSER PROTOTYPE · NDL5 COMPATIBLE FILE WORKFLOW</div>
 </main>
 <script src="config.js?v=levelhub-config-20261223-2"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<aside id="adminStorageMeter" class="hidden" aria-label="Server storage usage">
-  <div class="storage-head"><span>SERVER STORAGE</span><div class="storage-head-actions"><button class="gray" id="storageRefresh" type="button">REFRESH</button><button class="section-toggle storage-collapse-toggle" id="storageCollapse" type="button" aria-expanded="true" aria-label="Collapse Server Storage" title="Collapse Server Storage">▾</button></div></div>
+<aside id="adminStorageMeter" class="hidden is-collapsed" aria-label="Server storage usage">
+  <div class="storage-head"><span>SERVER STORAGE</span><div class="storage-head-actions"><button class="gray" id="storageRefresh" type="button">REFRESH</button><button class="section-toggle storage-collapse-toggle" id="storageCollapse" type="button" aria-expanded="false" aria-label="Expand Server Storage" title="Expand Server Storage">▸</button></div></div>
   <div class="storage-total" id="storageUsed">Loading…</div>
   <div class="storage-muted" id="storageQuota">of 1.00 GB Free plan allowance</div>
   <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
