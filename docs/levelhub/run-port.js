@@ -328,6 +328,52 @@
     runtimeFrame = frame;
   }
 
+  window.numdashRunPortSnapshot = async (levelBytes, name, cameraX, cameraY) => {
+    if (!(levelBytes instanceof Uint8Array) || !levelBytes.length) throw new Error('A valid NumDash level file is required.');
+    if (!Number.isInteger(cameraX) || cameraX < 0 || cameraX > 2100 ||
+        !Number.isInteger(cameraY) || cameraY < 0 || cameraY > 39)
+      throw new Error('The saved thumbnail camera position is invalid.');
+    const frame = document.createElement('iframe');
+    frame.title = 'NumDash snapshot renderer';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:320px;height:240px;border:0;opacity:0;pointer-events:none;';
+    document.body.appendChild(frame);
+    try {
+      await new Promise((resolve, reject) => {
+        frame.addEventListener('load', resolve, { once: true });
+        frame.addEventListener('error', () => reject(new Error('Could not load the NumDash snapshot renderer.')), { once: true });
+        frame.src = 'run-port/game/numdash.html';
+      });
+      const started = Date.now();
+      let module = null;
+      while (Date.now() - started < 20000) {
+        module = frame.contentWindow && frame.contentWindow.Module;
+        if (module && module.HEAPU8 && typeof module._malloc === 'function' &&
+            typeof module._free === 'function' && typeof module._np_runport_snapshot_level === 'function') break;
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      if (!module || !module.HEAPU8 || typeof module._np_runport_snapshot_level !== 'function')
+        throw new Error('The NumDash Port snapshot renderer did not initialize with the required capture function.');
+      const ptr = module._malloc(levelBytes.length);
+      if (!ptr) throw new Error('Could not allocate memory for the snapshot level.');
+      try {
+        module.HEAPU8.set(levelBytes, ptr);
+        module._np_runport_snapshot_level(ptr, levelBytes.length, 0, cameraX, cameraY);
+      } finally {
+        module._free(ptr);
+      }
+      await new Promise(resolve => frame.contentWindow.requestAnimationFrame(() =>
+        frame.contentWindow.requestAnimationFrame(resolve)));
+      const canvas = frame.contentDocument.querySelector('canvas');
+      if (!canvas) throw new Error('The NumDash Port canvas was not found.');
+      const blob = await new Promise((resolve, reject) =>
+        canvas.toBlob(value => value ? resolve(value) : reject(new Error('Could not capture the NumDash Port canvas.')), 'image/png'));
+      return blob;
+    } finally {
+      frame.remove();
+    }
+  };
+
   function resetGameStage() {
     const stage = $('runPortGameStage');
     if (!stage) return;
