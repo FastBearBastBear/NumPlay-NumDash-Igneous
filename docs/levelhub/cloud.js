@@ -1435,6 +1435,30 @@
     const sort = $(''+(type === 'impossible' ? 'impossibleSort' : 'calclistSort'));
     if (sort) sort.textContent = calclistDescending[type] ? '↓ HIGHEST TO LOWEST' : '↑ LOWEST TO HIGHEST';
   }
+  async function ensureDefaultCalclistThumbnails(rows,type) {
+    if(!rows.length||!session||typeof window.numdashRunPortSnapshot!=='function')return;
+    const gate=await client.rpc('is_levelhub_admin');
+    if(gate.error||gate.data!==true)return;
+    for(const row of rows.filter(item=>!item.thumbnail_path)){
+      try{
+        const signed=await client.storage.from('levels').createSignedUrl(row.storage_path,60);
+        if(signed.error||!signed.data?.signedUrl)continue;
+        const response=await fetch(signed.data.signedUrl);
+        if(!response.ok)continue;
+        const bytes=new Uint8Array(await response.arrayBuffer());
+        const meta=window.numdashValidateLevelBytes?window.numdashValidateLevelBytes(bytes):null;
+        const x=meta&&meta.thumbnailCameraSet?meta.thumbnailX:0;
+        const y=meta&&meta.thumbnailCameraSet?meta.thumbnailY:0;
+        const blob=await window.numdashRunPortSnapshot(bytes,row.name||'Level thumbnail',x,y);
+        const path=type+'/'+row.level_id+'-default-'+crypto.randomUUID()+'.png';
+        const uploaded=await client.storage.from('calclist-thumbnails').upload(path,blob,{contentType:'image/png',upsert:false});
+        if(uploaded.error)continue;
+        const saved=await client.from('calclist_entries').update({thumbnail_path:path}).eq('list_type',type).eq('level_id',row.level_id).is('thumbnail_path',null);
+        if(saved.error){await client.storage.from('calclist-thumbnails').remove([path]);continue;}
+        row.thumbnail_path=path;
+      }catch(error){console.warn('Default Calclist snapshot could not be generated for '+row.level_id,error);}
+    }
+  }
   async function loadCalclist(type) {
     const {data,error} = await client.from('calclist_entries')
       .select('list_type,level_id,position,thumbnail_path,gd_level_id,levels!inner(id,name,creator_name,description,requested_stars,official_stars,difficulty_override,status,storage_path,file_format)')
@@ -1452,6 +1476,7 @@
         if(row){row.records.push(record);if(Number(record.percent)===100)row.completions.push(record);}
       }
     }
+    await ensureDefaultCalclistThumbnails(baseRows,type);
     calclistRows[type]=baseRows;
     renderCalclist(type);calclistIdDisplay(type);
   }
