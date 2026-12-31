@@ -567,24 +567,6 @@ static void edited(void) {
   fill_level(&edit_level, app.slot, &meta, count);
 }
 
-/* Snapshot camera positions use 30-unit editor grid coordinates. The camera
-   origin is the first legal gameplay camera at the level start (x=15, y=0). */
-static void set_thumbnail_camera(void) {
-  if (view_only) return;
-  unsigned x = (unsigned)clampi((int)floorf((app.edit_cam_x - 15.0f) / 30.0f + 0.5f), 0, 2100);
-  unsigned y = (unsigned)clampi((int)floorf(app.edit_cam_y / 30.0f + 0.5f), 0, 39);
-  if (meta.thumbnail_camera_set && meta.thumbnail_x == x && meta.thumbnail_y == y) {
-    app_notice(T("THUMBNAIL VIEW UNCHANGED"));
-    return;
-  }
-  meta.thumbnail_x = (uint16_t)x;
-  meta.thumbnail_y = (uint16_t)y;
-  meta.thumbnail_camera_set = true;
-  app.dirty = true;
-  fill_level(&edit_level, app.slot, &meta, count);
-  app_notice(T("THUMBNAIL VIEW SET"));
-}
-
 enum { CONFIRM_LEAVE, CONFIRM_PLAY };
 
 static void discard_unsaved_level(void) {
@@ -977,9 +959,6 @@ void editor_tick(void) {
             if (app.brush >= (int)palette_count) app.brush = (int)palette_count - 1;
           }
         }
-      } else if (my >= 44 && my <= 66 && mx >= 252 && mx <= 315) {
-        mouse_ui_press = true;
-        set_thumbnail_camera();
       } else if (my >= 0 && my <= 44 && mx >= 252 && mx <= 315) {
         mouse_ui_press = true;
         if (my <= 22) {
@@ -1621,7 +1600,6 @@ void editor_draw(void) {
   else {
     ui_text_button(282, 12, 56, 18, T("SAVE"), BTN_GREEN, 1);
     ui_text_button(282, 32, 56, 18, T("TEST"), BTN_CYAN, 1);
-    ui_text_button(282, 52, 56, 18, meta.thumbnail_camera_set ? T("THUMB *") : T("THUMB"), BTN_PURPLE, 1);
   }
 #endif
   if (view_only) gfx_text_right(FONT_SMALL, 314, y1, T("LN: BACKGROUND"), rgb(255, 220, 120), rgb(255, 180, 60), 200);
