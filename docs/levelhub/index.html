@@ -345,7 +345,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 .community-level-pagination{display:flex;align-items:center;justify-content:center;gap:13px;padding:15px 8px 3px;flex-wrap:wrap}
 .community-level-pagination.hidden{display:none}
 .community-page-number{font-size:13px;font-weight:900;letter-spacing:.06em;min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
-.community-page-arrow{width:34px;height:34px;border:1px solid var(--line,#777);border-radius:50%;background:var(--panel,#20242d);color:inherit;font-size:25px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.community-page-arrow{width:34px;height:34px;min-width:34px;min-height:34px;padding:0!important;margin:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line,#777);border-radius:50%;background:var(--panel,#20242d);color:inherit;font-size:25px;line-height:1!important;text-align:center;cursor:pointer}
 .community-page-arrow:disabled{opacity:.35;cursor:default}
 .community-page-dots{display:flex;align-items:center;justify-content:center;gap:8px}
 .community-page-dot{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:var(--muted,#858b98);opacity:.55;cursor:pointer}
@@ -637,7 +637,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 <section class="section admin hidden" id="ratingDesk"><h2>RATING DESK</h2><p>Click any published community level, or a linked level in your browser library, to manage its rating and completions.</p><div id="ratingLevels" class="cloudgrid"><div class="empty">SELECT A PUBLISHED LEVEL TO MANAGE ITS RATING.</div></div><h3>WORLD RECORD &amp; COMPLETION ADMINISTRATION</h3><p>Add a named record directly, choose its completion position (1 = Verifier), or remove an existing record.</p><div id="adminRecordLevels" class="cloudgrid"></div><nav id="adminRecordLevelsPagination" class="community-level-pagination hidden" aria-label="Approved record pages"></nav><div class="notice">Official ratings are stored on the server and are included when a published level is added to the browser library.</div></section></div>
 
 <div class="layout">
-<section class="section"><h2>MY BROWSER LIBRARY</h2><div class="levels" id="levels"></div></section>
+<section class="section" id="myBrowserLibrary"><h2>MY BROWSER LIBRARY</h2><nav id="libraryPagination" class="community-level-pagination" aria-label="Browser library pages"></nav><div class="levels" id="levels"></div></section>
 <aside class="panel">
 <section class="section"><h2>STAR VALUES IN LIBRARY</h2><div class="statrow"><div class="stat"><strong class="gold" id="goldTotal">0</strong><span>RATED STAR VALUE</span></div><div class="stat"><strong class="silver" id="silverTotal">0</strong><span>REQUESTED STAR VALUE</span></div></div><p class="notice">Gold stars are official ratings. Requested stars remain silver until the level is officially rated.</p></section>
 <section class="section detail" id="detail"><h2>SELECT A LEVEL</h2><p>Choose a level to view its details and download its .ndl file.</p></section>
@@ -658,7 +658,7 @@ header{max-width:none;margin-left:clamp(225px,21vw,310px);margin-right:clamp(225
 
 
 
-<div class="toolbar"><input id="search" class="field" type="search" placeholder="Search levels or creators…"><select id="filter" class="field"><option value="all">ALL LEVELS</option><option value="requested">REQUESTED STARS</option><option value="rated">OFFICIALLY RATED</option></select><button class="green" id="fileBtn">ADD .NDL FILE</button><button class="gray" id="backupBtn">BACK UP LIBRARY</button><button class="gray" id="restoreBtn">RESTORE BACKUP</button><input id="file" type="file" accept=".ndl,.ndhub,.json,application/json" hidden><input id="backupFile" type="file" accept=".ndhb,application/json" hidden></div><nav id="libraryPagination" class="community-level-pagination" aria-label="Browser library pages"></nav>
+<div class="toolbar"><input id="search" class="field" type="search" placeholder="Search levels or creators…"><select id="filter" class="field"><option value="all">ALL LEVELS</option><option value="requested">REQUESTED STARS</option><option value="rated">OFFICIALLY RATED</option></select><button class="green" id="fileBtn">ADD .NDL FILE</button><button class="gray" id="backupBtn">BACK UP LIBRARY</button><button class="gray" id="restoreBtn">RESTORE BACKUP</button><input id="file" type="file" accept=".ndl,.ndhub,.json,application/json" hidden><input id="backupFile" type="file" accept=".ndhb,application/json" hidden></div>
 
 
 
