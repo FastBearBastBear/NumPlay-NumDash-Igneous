@@ -834,7 +834,7 @@
     if (!name) { alert('Enter a level name before submitting.'); $('publishName').focus(); return; }
     if (!creator) { alert('Enter the displayed creator name before submitting.'); $('publishCreator').focus(); return; }
     if (name.length > 80 || creator.length > 32) { alert('The level name can be at most 80 characters and the creator name at most 32 characters.'); return; }
-    const reservedNames = ['realfeaturedguy', 'theredcherri', 'kivulitlk'];
+    const reservedNames = ['realfeaturedguy', 'theredcherri'];
     if (reservedNames.includes(creator.toLowerCase())) {
       const adminCheck = await client.rpc('is_levelhub_admin');
       if (adminCheck.error) {
