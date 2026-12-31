@@ -137,11 +137,11 @@
     // use the ordinary slab/plank object instead (OT_PLANK).
     const blackColorChannels=new Set();
     for(const part of channelText.split('|')) {
-      const m=part.match(/^1_(\\d+)_2_(\\d+)_3_(\\d+).*?_6_(\\d+)/);
+      const m=part.match(/^1_(\d+)_2_(\d+)_3_(\d+).*?_6_(\d+)/);
       if(m&&Number(m[1])===0&&Number(m[2])===0&&Number(m[3])===0)
         blackColorChannels.add(Number(m[4]));
     }
-    const startValue=(key,fallback)=>{const m=inner.match(new RegExp('(?:^|[,|])'+key+',(-?\\d+(?:\\.\\d+)?)'));return m?Number(m[1]):fallback;};
+    const startValue=(key,fallback)=>{const m=inner.match(new RegExp('(?:^|[,|])'+key+',(-?\d+(?:\\.\d+)?)'));return m?Number(m[1]):fallback;};
     const mode=Math.max(0,Math.min(7,Math.round(startValue('kA2',0))));
     const mini=startValue('kA3',0)?1:0;
     // Geometry Dash kA4: 0=Normal, 1=Slow, 2=Fast, 3=Faster, 4=Fastest.
