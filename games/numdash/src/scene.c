@@ -1087,7 +1087,6 @@ static void draw_prog(const Item *it) {
 }
 #else
 static void draw_prog(const Item *it) {
-  if (prog_culled(it, gfx_y0, gfx_y1)) return;
   ProgXf m;
   prog_xform(it, &m);
   const float cx = m.cx, cy = m.cy, m00 = m.m00, m01 = m.m01, m10 = m.m10, m11 = m.m11;
