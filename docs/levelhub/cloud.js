@@ -859,6 +859,10 @@
     if (cameraX > 2100 || cameraY > 39) throw new Error('The saved thumbnail camera position is outside the allowed range.');
     return { ...found.data, bytes, cameraX, cameraY, hasPosition };
   }
+  window.numdashAdminGetLevelSnapshotInfo = async levelId => {
+    const level = await getAdminSnapshotLevel(levelId);
+    return {x:level.cameraX,y:level.cameraY,hasPosition:level.hasPosition};
+  };
   window.numdashAdminRenderLevelSnapshot = async (levelId, cameraX, cameraY) => {
     const level = await getAdminSnapshotLevel(levelId);
     const x = cameraX == null ? level.cameraX : Number(cameraX);
@@ -875,8 +879,8 @@
     return {x:Number(cameraX),y:Number(cameraY)};
   };
 
-  window.numdashBatchRenderCalclistSnapshot = async ({listType,levelId}) => {
-    if (!session) throw new Error('Sign in before previewing Calclist thumbnails.');
+  async function getCalclistSnapshotLevel(listType,levelId) {
+    if (!session) throw new Error('Sign in before managing Calclist thumbnails.');
     const gate = await client.rpc('is_levelhub_admin');
     if (gate.error || gate.data !== true) throw new Error('Moderator access is required.');
     if (!['calclist','impossible'].includes(listType) || !levelId) throw new Error('Choose a valid Calclist entry.');
@@ -896,9 +900,27 @@
     const cameraX = hasPosition ? (bytes[20] | (bytes[21] << 8)) : 0;
     const cameraY = hasPosition ? (bytes[22] | (bytes[23] << 8)) : 0;
     if (cameraX > 2100 || cameraY > 39) throw new Error('The saved snapshot camera position is outside the allowed range.');
+    return {name:found.data.levels.name||'NumDash Level',storagePath,bytes,cameraX,cameraY,hasPosition};
+  }
+  window.numdashBatchGetCalclistSnapshotInfo = async ({listType,levelId}) => {
+    const level = await getCalclistSnapshotLevel(listType,levelId);
+    return {x:level.cameraX,y:level.cameraY,hasPosition:level.hasPosition};
+  };
+  window.numdashBatchSaveCalclistSnapshotPosition = async ({listType,levelId,cameraX,cameraY}) => {
+    const level = await getCalclistSnapshotLevel(listType,levelId);
+    const bytes = withSnapshotCamera(level.bytes,Number(cameraX),Number(cameraY));
+    const upload = await client.storage.from('levels').upload(level.storagePath,bytes,{contentType:'application/octet-stream',upsert:true});
+    if (upload.error) throw upload.error;
+    return {x:Number(cameraX),y:Number(cameraY)};
+  };
+  window.numdashBatchRenderCalclistSnapshot = async ({listType,levelId,cameraX,cameraY}) => {
+    const level = await getCalclistSnapshotLevel(listType,levelId);
+    const x = cameraX == null ? level.cameraX : Number(cameraX);
+    const y = cameraY == null ? level.cameraY : Number(cameraY);
+    const bytes = withSnapshotCamera(level.bytes,x,y);
     if (typeof window.numdashRunPortSnapshot !== 'function')
       throw new Error('Open or reload the Level Hub so the NumDash Port snapshot renderer can load.');
-    return window.numdashRunPortSnapshot(bytes,found.data.levels.name||'NumDash Level',cameraX,cameraY);
+    return window.numdashRunPortSnapshot(bytes,level.name,x,y);
   };
 
   window.numdashBatchUpdateCalclistThumbnail = async ({listType,levelId,file}) => {
@@ -1052,20 +1074,32 @@
     const q=moderationQuery('pendingLevelsSearch');
     const rows=moderationPendingLevels.filter(r=>!q||[r.name,r.creator_name,r.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
     setAdminLevelPageRenderer('pendingLevels',renderPendingLevels);
-    renderAdminLevelPage('pendingLevels',rows,r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="purple" data-pending-download="'+r.id+'">DOWNLOAD FOR TESTING</button><button class="gray" data-pending-thumbnail="'+r.id+'">SEE THUMBNAIL</button><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div></article>','<div class="empty">'+(moderationPendingLevels.length?'NO MATCHING PENDING LEVELS.':'MODERATION QUEUE IS EMPTY.')+'</div>','pendingLevels');
+    renderAdminLevelPage('pendingLevels',rows,r=>'<article class="clouditem"><h3>'+esc(r.name)+'</h3><p>BY '+esc(r.creator_name || 'UNKNOWN')+' · REQUESTED '+(r.requested_stars || 'N/A')+' · OFFICIAL: '+(r.official_stars ? '<span class="gold">★ '+r.official_stars+'</span>' : 'NOT RATED')+'</p><div class="actions"><button class="purple" data-pending-download="'+r.id+'">DOWNLOAD FOR TESTING</button><button class="gray" data-pending-thumbnail="'+r.id+'">SEE THUMBNAIL / POSITION</button><button class="green" data-publish="'+r.id+'">PUBLISH</button><button class="red" data-reject="'+r.id+'">REJECT</button><button class="goldbtn" data-rate="'+r.id+'">SET RATING</button><button class="red" data-cloud-delete="'+r.id+'">DELETE</button></div><div class="hidden" data-pending-snapshot-tools><p class="status" data-pending-position-status>Loading saved camera position…</p><label>X GRID: <output data-pending-x-value>0</output></label><input class="field" type="range" min="0" max="2100" value="0" data-pending-x><label>Y GRID: <output data-pending-y-value>0</output></label><input class="field" type="range" min="0" max="39" value="0" data-pending-y><div class="actions"><button class="blue" type="button" data-pending-render>PREVIEW POSITION</button><button class="goldbtn" type="button" data-pending-save> SAVE POSITION </button></div><div data-pending-preview></div></div></article>','<div class="empty">'+(moderationPendingLevels.length?'NO MATCHING PENDING LEVELS.':'MODERATION QUEUE IS EMPTY.')+'</div>','pendingLevels');
     $('pendingLevels').querySelectorAll('[data-pending-thumbnail]').forEach(b=>b.onclick=async()=>{
-      const id=b.dataset.pendingThumbnail;
-      b.disabled=true;
+      const card=b.closest('.clouditem'),id=b.dataset.pendingThumbnail;
+      const tools=card?.querySelector('[data-pending-snapshot-tools]');
+      if(!tools)return;
+      tools.classList.remove('hidden');b.disabled=true;
       try{
-        const blob=await window.numdashAdminRenderLevelSnapshot(id);
-        const card=b.closest('.clouditem');
-        if(!card)throw new Error('The moderation card is no longer available.');
-        let preview=card.querySelector('[data-pending-preview]');
-        if(!preview){preview=document.createElement('div');preview.dataset.pendingPreview='';card.appendChild(preview);}
-        if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
-        const url=URL.createObjectURL(blob);preview.dataset.objectUrl=url;
-        preview.innerHTML='<img alt="NumDash Port snapshot preview" style="display:block;max-width:100%;max-height:220px;object-fit:contain;margin-top:10px" src="'+url+'">';
-      }catch(error){alert('Could not render thumbnail: '+(error.message||String(error)));}
+        const info=await window.numdashAdminGetLevelSnapshotInfo(id);
+        const x=tools.querySelector('[data-pending-x]'),y=tools.querySelector('[data-pending-y]');
+        x.value=String(info.x);y.value=String(info.y);
+        tools.querySelector('[data-pending-x-value]').textContent=String(info.x);
+        tools.querySelector('[data-pending-y-value]').textContent=String(info.y);
+        tools.querySelector('[data-pending-position-status]').textContent=info.hasPosition?'Creator-saved position: ('+info.x+', '+info.y+').':'No creator position was saved. Defaulting to (0, 0).';
+        const render=async()=>{
+          const blob=await window.numdashAdminRenderLevelSnapshot(id,Number(x.value),Number(y.value));
+          const preview=tools.querySelector('[data-pending-preview]');
+          if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
+          const url=URL.createObjectURL(blob);preview.dataset.objectUrl=url;
+          preview.innerHTML='<img alt="NumDash Port snapshot preview" style="display:block;max-width:100%;max-height:240px;object-fit:contain;margin-top:10px" src="'+url+'">';
+        };
+        x.oninput=()=>tools.querySelector('[data-pending-x-value]').textContent=x.value;
+        y.oninput=()=>tools.querySelector('[data-pending-y-value]').textContent=y.value;
+        tools.querySelector('[data-pending-render]').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{await render();}catch(error){alert('Could not render thumbnail: '+(error.message||String(error)));}finally{button.disabled=false;}};
+        tools.querySelector('[data-pending-save]').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{await window.numdashAdminSaveLevelSnapshotPosition(id,Number(x.value),Number(y.value));tools.querySelector('[data-pending-position-status]').textContent='Saved camera position ('+x.value+', '+y.value+') to the level file.';await render();}catch(error){alert('Could not save camera position: '+(error.message||String(error)));}finally{button.disabled=false;}};
+        await render();
+      }catch(error){alert('Could not load thumbnail position: '+(error.message||String(error)));}
       finally{b.disabled=false;}
     });
     $('pendingLevels').querySelectorAll('[data-pending-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingDownload,'upload'));
