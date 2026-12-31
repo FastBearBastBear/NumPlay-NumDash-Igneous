@@ -153,9 +153,10 @@
       if(GD_TRIGGER_IDS.has(gd)) { ignoredTriggers++; continue; }
       let type=GD_ND[gd];
       if(!type) { unknown[gd]=(unknown[gd]||0)+1; continue; }
-      // White and colourable slabs become the editor's 7th visible item:
-      // OT_PLANK, whose serialized internal object type is 9.
-      if(type>=10&&type<=13) type=9;
+      // GD object 1903 is the colourable slab used by the supplied Level 2
+      // example. Map it directly to NumDash's solid black OT_PLANK (type 9).
+      // Keep the existing legacy slab-variant normalization as well.
+      if(gd===1903 || (type>=10&&type<=13)) type=9;
       const x=gdToNumDashCoord(Number(p[2])),y=gdToNumDashCoord(Number(p[3]));
       if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>65535||y< -600||y>3000) { adjusted++; continue; }
       const rot=Number(p[6])||0,norm=((rot%360)+360)%360,q=Math.round(norm/90)%4;
