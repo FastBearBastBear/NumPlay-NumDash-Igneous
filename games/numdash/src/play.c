@@ -201,8 +201,8 @@ static void record_custom_best(unsigned percent) {
 
 static void show_newbest(unsigned percent) {
   char buf[48];
-  int m = (int)strlen(T("NEW BEST!\\n"));
-  memcpy(buf, T("NEW BEST!\\n"), (size_t)m);
+  int m = (int)strlen(T("NEW BEST!\n"));
+  memcpy(buf, T("NEW BEST!\n"), (size_t)m);
   int n = gfx_format_uint(buf + m, (unsigned long)percent);
   buf[m + n] = '%';
   buf[m + n + 1] = 0;
@@ -235,18 +235,7 @@ static void on_death(void) {
     } else if (!assisted_disqualified_run && pct > s->normal) {
       record_custom_best((unsigned)pct);
       s->normal = (uint8_t)pct;
-      char buf[48];
-      int m = (int)strlen(T("NEW BEST!\n"));
-      memcpy(buf, T("NEW BEST!\n"), (size_t)m);
-      int n = gfx_format_uint(buf + m, (unsigned long)pct);
-      buf[m + n] = '%';
-      buf[m + n + 1] = 0;
-      gfx_layer_build(FONT_HUGE, buf);
-      gfx_layer_line_color(0, rgb(255, 255, 110), rgb(255, 140, 0));
-      gfx_layer_line_color(1, 0xffff, 0xffff);
-      popup = POP_NEWBEST;
-      popup_t = 0;
-      if (!progress.fast_reset) death_len = 1.4f;
+      show_newbest((unsigned)pct);
     }
   }
   if (!app.practice) shake(0.15f, 1);
