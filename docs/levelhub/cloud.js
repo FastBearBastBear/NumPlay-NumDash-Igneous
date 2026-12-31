@@ -1486,10 +1486,11 @@
     if(typeof window.numdashValidateLevelBytes!=='function'||typeof window.numdashRunPortSnapshot!=='function'){
       alert('The level validator or NumDash Port thumbnail renderer is unavailable. Refresh the Level Hub and try again.');return;
     }
-    if(!confirm('Normalize legacy colourable slabs in every uploaded level and regenerate every stored level thumbnail? This includes published, pending, and private WIP files. Existing level metadata and ownership will be preserved.'))return;
+    if(!confirm('Normalize legacy colourable slabs in every uploaded level, pending update, and private WIP, and regenerate every stored level thumbnail? Existing level metadata and ownership will be preserved.'))return;
     const button=$('adminNormalizeSlabs'),statusEl=$('adminNormalizeSlabsStatus');
     if(button)button.disabled=true;
-    let checked=0,changed=0,thumbs=0,failed=0;
+    let checked=0,changed=0,updatesChecked=0,updatesChanged=0,thumbs=0,failed=0;
+    const report=()=>{if(statusEl)statusEl.textContent='Checked '+checked+' levels · normalized '+changed+' · checked '+updatesChecked+' pending updates · normalized '+updatesChanged+' updates · thumbnails '+thumbs+' · failed '+failed;};
     try{
       for(let offset=0;;offset+=500){
         const page=await client.from('levels').select('id,name,status,storage_path,thumbnail_path,created_at')
@@ -1524,16 +1525,43 @@
             thumbs++;
           }catch(error){
             failed++;
-            if(statusEl)statusEl.textContent='Checked '+checked+' · normalized '+changed+' · thumbnails '+thumbs+' · failed '+failed+' (latest: '+(row.name||row.id)+': '+(error.message||String(error))+')';
+            if(statusEl)statusEl.textContent='Checked '+checked+' levels · normalized '+changed+' · checked '+updatesChecked+' pending updates · normalized '+updatesChanged+' updates · thumbnails '+thumbs+' · failed '+failed+' (latest: '+(row.name||row.id)+': '+(error.message||String(error))+')';
           }
-          if(statusEl)statusEl.textContent='Checked '+checked+' · normalized '+changed+' · thumbnails '+thumbs+' · failed '+failed;
+          report();
         }
         if(rows.length<500)break;
       }
-      if(statusEl)statusEl.textContent='Finished: checked '+checked+' uploaded levels, normalized '+changed+' files, regenerated '+thumbs+' thumbnails, and encountered '+failed+' errors.';
-      alert('Legacy slab maintenance finished. Checked '+checked+' levels; normalized '+changed+' files; regenerated '+thumbs+' thumbnails; errors: '+failed+'.');
+      for(let offset=0;;offset+=500){
+        const page=await client.from('level_updates').select('id,level_id,storage_path,created_at')
+          .eq('status','pending').order('created_at',{ascending:true}).range(offset,offset+499);
+        if(page.error)throw page.error;
+        const rows=page.data||[];
+        if(!rows.length)break;
+        for(const row of rows){
+          updatesChecked++;
+          try{
+            if(!row.storage_path)throw new Error('No stored update file path.');
+            const downloaded=await client.storage.from('levels').download(row.storage_path);
+            if(downloaded.error)throw downloaded.error;
+            const bytes=new Uint8Array(await downloaded.data.arrayBuffer());
+            const meta=window.numdashValidateLevelBytes(bytes);
+            if(meta.normalizedSlabs){
+              const savedFile=await client.storage.from('levels').upload(row.storage_path,bytes,{contentType:'application/octet-stream',upsert:true});
+              if(savedFile.error)throw savedFile.error;
+              updatesChanged++;
+            }
+          }catch(error){
+            failed++;
+            if(statusEl)statusEl.textContent='Checked '+checked+' levels · normalized '+changed+' · checked '+updatesChecked+' pending updates · normalized '+updatesChanged+' updates · thumbnails '+thumbs+' · failed '+failed+' (latest update '+row.id+': '+(error.message||String(error))+')';
+          }
+          report();
+        }
+        if(rows.length<500)break;
+      }
+      if(statusEl)statusEl.textContent='Finished: checked '+checked+' levels and '+updatesChecked+' pending updates; normalized '+changed+' level files and '+updatesChanged+' update files; regenerated '+thumbs+' level thumbnails; errors: '+failed+'.';
+      alert('Legacy slab maintenance finished. Checked '+checked+' levels and '+updatesChecked+' pending updates; normalized '+changed+' level files and '+updatesChanged+' update files; regenerated '+thumbs+' level thumbnails; errors: '+failed+'.');
     }catch(error){
-      if(statusEl)statusEl.textContent='Maintenance stopped after '+checked+' levels: '+(error.message||String(error));
+      if(statusEl)statusEl.textContent='Maintenance stopped after '+checked+' levels and '+updatesChecked+' updates: '+(error.message||String(error));
       alert('Legacy slab maintenance stopped: '+(error.message||String(error)));
     }finally{if(button)button.disabled=false;}
   }
@@ -1647,6 +1675,18 @@
   async function reviewLevelUpdate(id, nextStatus) {
     const reason = nextStatus === 'rejected' ? prompt('Optional reason for rejecting this update:') : '';
     if (reason === null) return;
+    if(nextStatus==='approved'){
+      const pending=moderationPendingUpdates.find(row=>row.id===id);
+      if(pending?.storage_path&&window.numdashNormalizeLevelSlabs){
+        const file=await client.storage.from('levels').download(pending.storage_path);
+        if(file.error){alert('Could not check pending update slabs before approval: '+file.error.message);return;}
+        const bytes=new Uint8Array(await file.data.arrayBuffer());
+        let normalized;
+        try{normalized=window.numdashNormalizeLevelSlabs(bytes);}catch(error){alert('Could not validate the pending update before approval: '+(error.message||String(error)));return;}
+        const saved=await client.storage.from('levels').upload(pending.storage_path,normalized.bytes,{contentType:'application/octet-stream',upsert:true});
+        if(saved.error){alert('Could not replace colourable slabs in the pending update: '+saved.error.message);return;}
+      }
+    }
     const result = await client.rpc('admin_review_level_update',{p_update_id:id,p_status:nextStatus,p_rejection_reason:reason||''});
     if (result.error) { alert('Could not review level update: '+result.error.message); return; }
     const oldPath = typeof result.data === 'string' ? result.data : '';
