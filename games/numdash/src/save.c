@@ -328,7 +328,7 @@ size_t custom_encode(const LObj *objs, unsigned count, const CustomMeta *m, uint
 bool custom_decode(const uint8_t *in, size_t len, LObj *objs, unsigned cap, CustomMeta *m) {
   if (len < 16 || (memcmp(in, "NDL1", 4) && memcmp(in, "NDL2", 4) && memcmp(in, "NDL3", 4) && memcmp(in, "NDL4", 4) && memcmp(in, "NDL5", 4))) return false;
   bool v2 = memcmp(in, "NDL1", 4) != 0;
-  bool v3 = !memcmp(in, "NDL3", 4) || !memcmp(in, "NDL4", 4);
+  bool v3 = !memcmp(in, "NDL3", 4) || !memcmp(in, "NDL4", 4) || !memcmp(in, "NDL5", 4);
   bool v4 = !memcmp(in, "NDL4", 4) || !memcmp(in, "NDL5", 4);
   bool v5 = !memcmp(in, "NDL5", 4);
   size_t header = v5 ? 24 : v4 ? 19 : v3 ? 17 : 16;
