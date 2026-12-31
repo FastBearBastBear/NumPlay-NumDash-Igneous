@@ -72,6 +72,21 @@ void app_go(Screen s) {
 
 #ifdef __EMSCRIPTEN__
 EMSCRIPTEN_KEEPALIVE
+void np_runport_snapshot_level(const uint8_t *bytes, int len, const char *name, unsigned camera_x, unsigned camera_y) {
+  if (!app.running || !bytes || len <= 0) return;
+  if (!editor_snapshot_prepare(bytes, (size_t)len, name, camera_x, camera_y)) {
+    app_notice(T("SNAPSHOT LEVEL INVALID"));
+    return;
+  }
+  app.fading_out = false;
+  app.fade = 0;
+  app.screen = SCR_SNAPSHOT;
+  app.t = 0;
+}
+#endif
+
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
 void np_runport_set_top10_level(unsigned list, unsigned position, const uint8_t *bytes, int len, const char *name) {
   if (len > 0 && bytes) editor_set_top10_level(list, position, bytes, (size_t)len, name);
 }
@@ -234,6 +249,7 @@ void app_tick(uint32_t keys) {
   switch (app.screen) {
     case SCR_PLAY: play_tick(); break;
     case SCR_EDITOR: editor_tick(); break;
+    case SCR_SNAPSHOT: break;
     case SCR_CREATOR: creator_tick(); break;
     default: menu_tick(); break;
   }
@@ -259,6 +275,7 @@ void app_frame(float dt) {
   switch (app.screen) {
     case SCR_PLAY: play_frame(dt); break;
     case SCR_EDITOR: editor_frame(dt); break;
+    case SCR_SNAPSHOT: editor_snapshot_frame(dt); break;
     default: menu_frame(dt); break;
   }
 }
@@ -267,6 +284,7 @@ void app_draw(void) {
   switch (app.screen) {
     case SCR_PLAY: play_draw(); break;
     case SCR_EDITOR: editor_draw(); break;
+    case SCR_SNAPSHOT: scene_draw(); break;
     case SCR_CREATOR: creator_draw(); break;
     default: menu_draw(); break;
   }
