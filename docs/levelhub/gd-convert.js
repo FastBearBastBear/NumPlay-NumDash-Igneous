@@ -132,12 +132,10 @@
       if(m&&Number(m[4])===1000) { bg=[Number(m[1]),Number(m[2]),Number(m[3])]; break; }
     }
     const theme=nearestTheme(bg),records=inner.slice(at+marker.length).split(';');
-    // The four colourable Geometry Dash slab IDs (62, 65, 66, 68)
-    // map to NumDash OT_SLAB0..OT_SLAB3 (types 10..13). Older code
-    // incorrectly tested types 34..37, which are gravity/mode portals in
-    // the current object catalogue. Normalize every slab variant to the
-    // ordinary black plank/slab (OT_PLANK, type 9) before it reaches a
-    // renderer; this also avoids dependence on colour-channel parsing.
+    // Normalize imported Geometry Dash slopes before writing the NDL:
+    // NumDash editor object 7 is the standard black slope. Both the
+    // colourable slope and white slope variants must use that object so
+    // imported levels never retain a tinted or white slope.
     const startValue=(key,fallback)=>{const m=inner.match(new RegExp('(?:^|[,|])'+key+',(-?\d+(?:\\.\d+)?)'));return m?Number(m[1]):fallback;};
     const mode=Math.max(0,Math.min(7,Math.round(startValue('kA2',0))));
     const mini=startValue('kA3',0)?1:0;
@@ -154,7 +152,9 @@
       if(GD_TRIGGER_IDS.has(gd)) { ignoredTriggers++; continue; }
       let type=GD_ND[gd];
       if(!type) { unknown[gd]=(unknown[gd]||0)+1; continue; }
-      // All colourable slab variants become the normal black slab.
+      // White and colourable slope variants become NumDash editor
+      // object 7 (the standard black slope). Keep the separate slab rule.
+      if(type===7||type===8) type=7;
       if(type>=10&&type<=13) type=9;
       const x=gdToNumDashCoord(Number(p[2])),y=gdToNumDashCoord(Number(p[3]));
       if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>65535||y< -600||y>3000) { adjusted++; continue; }
