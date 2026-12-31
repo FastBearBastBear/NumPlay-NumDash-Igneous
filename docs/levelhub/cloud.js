@@ -612,6 +612,68 @@
   }
   function safeName(s) { return String(s || 'level').replace(/[^a-z0-9-_]+/gi, '_').slice(0, 48) || 'level'; }
   let publishingUpdateLevelId = null;
+  let snapshotCamera = { x: 0, y: 0 };
+  let snapshotPreviewBlob = null;
+  function snapshotCrc32(bytes) {
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  function withSnapshotCamera(source, x, y) {
+    if (!(source instanceof Uint8Array) || source.length < 16) throw new Error('The selected level file is invalid.');
+    if (!Number.isInteger(x) || x < 0 || x > 2100 || !Number.isInteger(y) || y < 0 || y > 39)
+      throw new Error('Choose a camera position within the allowed grid.');
+    const magic = new TextDecoder().decode(source.slice(0, 4));
+    if (!['NDL1','NDL2','NDL3','NDL4','NDL5'].includes(magic)) throw new Error('Unsupported NumDash level format.');
+    const oldHeader = magic === 'NDL5' ? 24 : magic === 'NDL4' ? 19 : magic === 'NDL3' ? 17 : 16;
+    const payloadLength = source[8] | (source[9] << 8);
+    const objectEnd = oldHeader + payloadLength;
+    if (objectEnd > source.length) throw new Error('The level object data is truncated.');
+    const output = new Uint8Array(24 + payloadLength);
+    output.set(source.slice(0, 8), 0);
+    output.set(source.slice(10, 17), 10);
+    if (magic === 'NDL4' || magic === 'NDL5') output.set(source.slice(17, 19), 17);
+    output[19] = 1;
+    output[20] = x & 255; output[21] = x >>> 8;
+    output[22] = y & 255; output[23] = y >>> 8;
+    output.set(source.slice(oldHeader, objectEnd), 24);
+    output[0] = 78; output[1] = 68; output[2] = 76; output[3] = 53;
+    output[8] = payloadLength & 255; output[9] = payloadLength >>> 8;
+    const crc = snapshotCrc32(output.subarray(8));
+    output[4] = crc & 255; output[5] = (crc >>> 8) & 255;
+    output[6] = (crc >>> 16) & 255; output[7] = (crc >>> 24) & 255;
+    return output;
+  }
+  function setSnapshotCameraUi(x, y) {
+    snapshotCamera = { x: Math.max(0, Math.min(2100, Math.round(x))), y: Math.max(0, Math.min(39, Math.round(y))) };
+    $('snapshotCameraX').value = String(snapshotCamera.x);
+    $('snapshotCameraY').value = String(snapshotCamera.y);
+    $('snapshotCameraXValue').textContent = String(snapshotCamera.x);
+    $('snapshotCameraYValue').textContent = String(snapshotCamera.y);
+    snapshotPreviewBlob = null;
+    $('snapshotStatus').textContent = 'Position changed. Preview this position before submitting.';
+  }
+  async function renderSnapshotPreview() {
+    const r = window.numdashSelectedRecord;
+    if (!r || typeof window.numdashRunPortSnapshot !== 'function') throw new Error('The NumDash Port renderer is not ready. Refresh the page and try again.');
+    const button = $('snapshotPreviewButton');
+    button.disabled = true;
+    $('snapshotStatus').textContent = 'Rendering with the NumDash Port…';
+    try {
+      const bytes = withSnapshotCamera(r.bytes, snapshotCamera.x, snapshotCamera.y);
+      const blob = await window.numdashRunPortSnapshot(bytes, r.name || 'Level thumbnail', snapshotCamera.x, snapshotCamera.y);
+      snapshotPreviewBlob = blob;
+      const host = $('snapshotPreview');
+      if (host.dataset.objectUrl) URL.revokeObjectURL(host.dataset.objectUrl);
+      const url = URL.createObjectURL(blob);
+      host.dataset.objectUrl = url;
+      host.innerHTML = '<img alt="Live NumDash Port thumbnail preview" style="display:block;width:min(100%,640px);max-height:360px;object-fit:contain;border:1px solid #75c7e8;border-radius:6px" src="' + url + '">';
+      $('snapshotStatus').textContent = 'Preview ready. This exact camera position will be saved with the submitted level.';
+    } finally { button.disabled = false; }
+  }
   async function openPublishForm() {
     const r = window.numdashSelectedRecord;
     if (!r || !session) { alert('Select a local level and sign in first.'); return; }
