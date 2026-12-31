@@ -73,6 +73,9 @@ void app_go(Screen s) {
 
 #ifdef __EMSCRIPTEN__
 EMSCRIPTEN_KEEPALIVE
+int np_runport_snapshot_ready(void) { return app.running ? 1 : 0; }
+
+EMSCRIPTEN_KEEPALIVE
 void *np_runport_snapshot_alloc(unsigned size) { return malloc(size); }
 EMSCRIPTEN_KEEPALIVE
 void np_runport_snapshot_free(void *ptr) { free(ptr); }
