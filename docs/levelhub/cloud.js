@@ -2037,9 +2037,10 @@
     host.innerHTML=results.map((result,index)=>{
       const type=index?'impossible':'calclist',rows=result.data||[];
       return '<article class="clouditem"><h3>'+calclistTitle(type)+'</h3><div class="cloudbar"><input class="field" id="gdListId-'+type+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash list ID" value="'+esc(calclistMetadata[type])+'"><button class="blue" data-save-list-id="'+type+'">SAVE LIST ID</button></div>'+ (rows.length?rows.map((r,i)=>
-        '<div class="calclist-admin-row"><div><b>'+(i+1)+'. '+esc(r.levels.name)+'</b><div class="calclist-meta">'+esc(r.levels.creator_name||'UNKNOWN')+'</div><input class="field" id="gdLevelId-'+type+'-'+r.level_id+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash level ID" value="'+esc(r.gd_level_id||'')+'"><button class="blue" data-save-level-id="'+type+':'+r.level_id+'">SAVE LEVEL ID</button></div><div class="admin-sort"><button class="gray" data-clmove="'+type+':'+r.level_id+':-1" aria-label="Move up">↑</button><button class="gray" data-clmove="'+type+':'+r.level_id+':1" aria-label="Move down">↓</button><button class="red" data-clremove="'+type+':'+r.level_id+'">×</button></div></div>'
+        '<div class="calclist-admin-row"><div><b>'+(i+1)+'. '+esc(r.levels.name)+'</b><div class="calclist-meta">'+esc(r.levels.creator_name||'UNKNOWN')+'</div><input class="field" id="gdLevelId-'+type+'-'+r.level_id+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash level ID" value="'+esc(r.gd_level_id||'')+'"><button class="blue" data-save-level-id="'+type+':'+r.level_id+'">SAVE LEVEL ID</button><div class="cloudbar" style="margin-top:7px"><input class="field" style="max-width:240px" type="file" accept="image/jpeg,image/png,image/webp,image/gif" id="clthumb-'+type+'-'+r.level_id+'"><button class="blue" data-clthumb-save="'+type+':'+r.level_id+'">REPLACE THUMBNAIL</button></div></div><div class="admin-sort"><button class="gray" data-clmove="'+type+':'+r.level_id+':-1" aria-label="Move up">↑</button><button class="gray" data-clmove="'+type+':'+r.level_id+':1" aria-label="Move down">↓</button><button class="red" data-clremove="'+type+':'+r.level_id+'">×</button></div></div>'
       ).join(''):'<p class="calclist-meta">No entries yet.</p>')+'</article>';
     }).join('');
+    host.querySelectorAll('[data-clthumb-save]').forEach(b=>b.onclick=()=>{const [type,id]=b.dataset.clthumbSave.split(':');replaceCalclistThumbnail(type,id,$('clthumb-'+type+'-'+id),b);});
     host.querySelectorAll('[data-clmove]').forEach(b=>b.onclick=()=>moveCalclist(b.dataset.clmove));
     host.querySelectorAll('[data-clremove]').forEach(b=>b.onclick=()=>removeCalclist(b.dataset.clremove));
     host.querySelectorAll('[data-save-list-id]').forEach(b=>b.onclick=()=>saveCalclistListId(b.dataset.saveListId));
@@ -2104,6 +2105,24 @@
     if(i<0||j<0||j>=rows.length)return;
     const next=[...rows];[next[i],next[j]]=[next[j],next[i]];
     for(let k=0;k<next.length;k++){const result=await client.from('calclist_entries').update({position:k}).eq('list_type',type).eq('level_id',next[k].level_id);if(result.error){alert('Could not save list order: '+result.error.message);return;}}
+    await loadAllCalclists();await renderCalclistAdmin();
+  }
+  async function replaceCalclistThumbnail(type,id,input,button) {
+    const file=input?.files?.[0];
+    if(!file){alert('Choose a thumbnail image first.');return;}
+    if(!/^image\\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>5*1024*1024){alert('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');return;}
+    const gate=await client.rpc('is_levelhub_admin');
+    if(gate.error||gate.data!==true){alert('Administrator access is required to replace Calclist thumbnails.');return;}
+    const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
+    const path=type+'/'+id+'-'+crypto.randomUUID()+'.'+ext;
+    const previous=await client.from('calclist_entries').select('thumbnail_path').eq('list_type',type).eq('level_id',id).maybeSingle();
+    if(previous.error){alert('Could not read the current thumbnail: '+previous.error.message);return;}
+    const upload=await client.storage.from('calclist-thumbnails').upload(path,file,{contentType:file.type,upsert:false});
+    if(upload.error){alert('Thumbnail upload failed: '+upload.error.message);return;}
+    const saved=await client.from('calclist_entries').update({thumbnail_path:path}).eq('list_type',type).eq('level_id',id);
+    if(saved.error){await client.storage.from('calclist-thumbnails').remove([path]);alert('Could not save the new thumbnail: '+saved.error.message);return;}
+    if(previous.data?.thumbnail_path)await client.storage.from('calclist-thumbnails').remove([previous.data.thumbnail_path]);
+    if(button)button.textContent='SAVED';
     await loadAllCalclists();await renderCalclistAdmin();
   }
   async function removeCalclist(value) {
