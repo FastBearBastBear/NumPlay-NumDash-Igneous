@@ -842,6 +842,13 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
     document.querySelectorAll('section.section').forEach(section=>{
       if(section.id==='onlineAccount'||section.id==='accountInbox'||section.id==='calclistPublic'||section.id==='impossiblePublic')return;
       section.classList.add('section-collapsible');
+      if(section.id){
+        try{
+          const saved=localStorage.getItem('numdash-levelhub-section-'+section.id);
+          if(saved==='collapsed')section.classList.add('section-collapsed');
+          else if(saved==='expanded')section.classList.remove('section-collapsed');
+        }catch{}
+      }
       const heading=section.querySelector(':scope > h2');
       if(!heading)return;
       let toggle=heading.querySelector(':scope > .section-toggle');
@@ -864,6 +871,7 @@ load();render();window.numdashSelectedRecord=selected?records.find(x=>x.id===sel
         toggle.dataset.bound='1';
         toggle.addEventListener('click',()=>{
           const isCollapsed=section.classList.toggle('section-collapsed');
+          if(section.id){try{localStorage.setItem('numdash-levelhub-section-'+section.id,isCollapsed?'collapsed':'expanded');}catch{}}
           toggle.textContent=isCollapsed?'▸':'▾';
           toggle.setAttribute('aria-expanded',String(!isCollapsed));
           toggle.setAttribute('aria-label',isCollapsed?'Open section':'Collapse section');
