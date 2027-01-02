@@ -534,7 +534,16 @@
         await commitVirtualFiles(saved, name, recordBytes);
         await refresh();
       } else {
-        const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: writes }]);
+        const result = S.put(snapshot.list, [{
+          id: 'numdash-level-and-rating',
+          // NumPlay can retain custom-level bytes inside numplay_saves.py.
+          // If that older embedded copy remains active, the calculator's
+          // platform_save_read() may load it instead of this newly written
+          // standalone .ndl file. Invalidate the embedded copy atomically
+          // with the replacement so the game can only read the new slot data.
+          forget: fileName => fileName.toLowerCase() === name.toLowerCase(),
+          write: writes
+        }]);
         if (result.failed.length) throw new Error(result.failed[0].why === 'room'
           ? 'The calculator does not have enough free storage for the level and rating data.'
           : 'The calculator file list rejected this transfer (' + result.failed[0].why + ').');
