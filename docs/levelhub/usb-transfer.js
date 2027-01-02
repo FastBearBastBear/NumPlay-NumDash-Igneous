@@ -69,10 +69,22 @@
     return btoa(Array.from(out, b => String.fromCharCode(b)).join(''));
   }
   function currentFiles() { return virtualMode ? virtualFiles() : S.saves(snapshot.files); }
-  async function commitVirtualFiles(files) {
+  async function commitVirtualFiles(files, verifyName, expectedBytes) {
     const api = window.numdashRunPortSave;
     if (!api || !api.setGameStorage) throw new Error('Virtual Calculator save is unavailable.');
     api.setGameStorage(encodeVirtualFiles(files));
+    // Run Port queues account-save writes. Flush before reporting a successful
+    // transfer, then read the encoded save back through the same parser.
+    if (typeof api.flush === 'function') {
+      const flushed = await api.flush();
+      if (flushed !== true) throw new Error('The Virtual Calculator save could not be confirmed in your account. Keep Run Port open and try again.');
+    }
+    const stored = virtualFiles().get(verifyName);
+    if (!(stored instanceof Uint8Array) || stored.length !== expectedBytes.length ||
+        stored.some((byte, index) => byte !== expectedBytes[index])) {
+      throw new Error('The Virtual Calculator save did not retain the complete level file. The transfer was not confirmed.');
+    }
+    decodeNDL(stored);
   }
   function virtualConnect() {
     if (busy || calc || virtualMode) return;
@@ -495,15 +507,26 @@
       if (resetProgress) writes.push({ name: 'numdash.nds', data: resetProgress });
       if (virtualMode) {
         writes.forEach(item => saved.set(item.name, item.data));
-        await commitVirtualFiles(saved);
+        await commitVirtualFiles(saved, name, record.bytes);
+        await refresh();
       } else {
         const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: writes }]);
         if (result.failed.length) throw new Error(result.failed[0].why === 'room'
           ? 'The calculator does not have enough free storage for the level and rating data.'
           : 'The calculator file list rejected this transfer (' + result.failed[0].why + ').');
         await calc.change(snapshot.list, result.after);
+        // A resolved WebUSB change call is not sufficient evidence that NumDash
+        // received the file. Re-read the calculator's file list and compare the
+        // exact slot bytes before displaying a success message.
+        snapshot = await calc.files();
+        if (!snapshot.files) throw new Error("The calculator's file list could not be read back to verify the transfer.");
+        const readBack = S.saves(snapshot.files).get(name);
+        if (!(readBack instanceof Uint8Array) || readBack.length !== record.bytes.length ||
+            readBack.some((byte, index) => byte !== record.bytes[index])) {
+          throw new Error('The calculator did not retain the complete level in slot ' + slot + '. The transfer could not be verified.');
+        }
+        decodeNDL(readBack);
       }
-      await refresh();
       status('Downloaded “' + record.name + '” to calculator slot ' + slot +
         (trustedStars ? ' with its official ' + trustedStars + '-star Gold rating.' : ' with no official Gold rating.'));
       return true;
