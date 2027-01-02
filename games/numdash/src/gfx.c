@@ -584,6 +584,20 @@ void gfx_sprite_ex_quad_rows(int spr, int x16, int y16, int ang16, int scale256,
   *y1 = hi;
 }
 
+/* Directional quarter-sprites: rotate each quadrant rather than mirror it. */
+void gfx_sprite_ex_quad_rot_rows(int spr, int x16, int y16, int ang16, int scale256, int *y0, int *y1) {
+  const Sprite *s = sprite_def(spr);
+  int lo = 32767, hi = -32768;
+  for (int q = 0; q < 4; q++) {
+    ExGeom g;
+    ex_geom(s, x16, y16, ang16 + q * 90 * 16, scale256, 1.f, 0, &g);
+    if (g.by < lo) lo = g.by;
+    if (g.by + g.bh > hi) hi = g.by + g.bh;
+  }
+  *y0 = lo;
+  *y1 = hi;
+}
+
 static void gfx_sprite_ex_scaled(int spr, int x16, int y16, int ang16, int scale256, float yscale, int flips, color_t tint, unsigned alpha, int mode) {
   if (spr < 0 || !alpha || scale256 <= 0) return;
   const Sprite *s = sprite_def(spr);
