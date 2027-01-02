@@ -110,7 +110,8 @@
     if ($('usbUsePort')) $('usbUsePort').disabled = busy || !!calc || virtualMode;
     $('usbSlot').disabled = busy;
     $('usbUpload').disabled = !connected;
-    $('usbDownload').disabled = !connected || !window.numdashSelectedRecord;
+    // Keep the action available so an attempted transfer explains exactly which prerequisite is missing.
+    $('usbDownload').disabled = busy;
     if ($('usbExportGD')) $('usbExportGD').disabled = !connected;
     document.querySelectorAll('[data-download-calclist-top10]').forEach(b=>b.disabled=!connected||busy);
     $('usbDisconnect').disabled = busy || !isConnected();
