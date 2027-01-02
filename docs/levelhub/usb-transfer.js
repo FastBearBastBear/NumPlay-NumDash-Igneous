@@ -449,6 +449,8 @@
   window.numdashUpdateTransferControls=controls;
 
   async function downloadToCalculator(recordOverride) {
+    // A DOM click event must never be mistaken for an explicit level record.
+    if (typeof Event !== 'undefined' && recordOverride instanceof Event) recordOverride = null;
     if (!isConnected() || busy) { status('Connect the calculator (or choose USE PORT) before downloading a level.'); return false; }
     const record = recordOverride || (window.numdashGetSelectedLibraryRecord && window.numdashGetSelectedLibraryRecord()) || window.numdashSelectedRecord;
     if (!record) { status('Select a level in My Browser Library first.'); return false; }
@@ -571,7 +573,7 @@
   document.querySelectorAll('[data-usb-connect]').forEach(b=>b.addEventListener('click',connect));
   document.querySelectorAll('[data-usb-disconnect]').forEach(b=>b.addEventListener('click',disconnect));
   $('usbUpload').addEventListener('click', uploadFromCalculator);
-  $('usbDownload').addEventListener('click', () => downloadToCalculator());
+  $('usbDownload').addEventListener('click', event => { event.preventDefault(); void downloadToCalculator(); });
   if (navigator.usb && navigator.usb.addEventListener) {
     navigator.usb.addEventListener('disconnect', e => {
       if (!calc || e.device !== calc.device) return;
