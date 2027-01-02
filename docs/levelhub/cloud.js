@@ -1439,7 +1439,7 @@
     const rows = moderationPendingUpdates.filter(x => !q || [x.level_name,x.creator_name,x.owner_id,x.id].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
     setAdminLevelPageRenderer('pendingUpdates',renderPendingUpdates);
     renderAdminLevelPage('pendingUpdates',rows,x=>'<article class="clouditem"><h3>'+esc(x.level_name || 'Published level')+'</h3><p>BY '+esc(x.creator_name || 'UNKNOWN')+' · UPDATE SUBMITTED '+esc(new Date(x.created_at).toLocaleString())+' · '+Number(x.file_size_bytes)+' BYTES</p><div class="actions"><button class="purple" data-pending-update-download="'+x.id+'">DOWNLOAD FOR TESTING</button><button class="green" data-update-approve="'+x.id+'">APPROVE UPDATE</button><button class="red" data-update-reject="'+x.id+'">REJECT UPDATE</button></div></article>','<div class="empty">NO PENDING LEVEL UPDATES.</div>','pendingUpdates');
-    $('pendingUpdates').querySelectorAll('[data-pending-update-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingUpdateDownload,'update'));
+    $('pendingUpdates').querySelectorAll('[data-pending-update-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingUpdateDownload,'update',b));
     $('pendingUpdates').querySelectorAll('[data-update-approve]').forEach(b=>b.onclick=()=>reviewLevelUpdate(b.dataset.updateApprove,'approved'));
     $('pendingUpdates').querySelectorAll('[data-update-reject]').forEach(b=>b.onclick=()=>reviewLevelUpdate(b.dataset.updateReject,'rejected'));
   }
