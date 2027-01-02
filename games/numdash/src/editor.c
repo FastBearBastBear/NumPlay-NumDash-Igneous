@@ -1484,7 +1484,7 @@ static void draw_type_icon(int type, int cx, int cy, int box, int rot, unsigned 
   float width = maxx - minx, height = maxy - miny;
   float span = width > height ? width : height;
   if (span < 1.f) span = 1.f;
-  float sc = (box > 2 ? box - 2 : box) / span;
+  float sc = box / span;
   if (sc > 1.f) sc = 1.f;
   float midx = (minx + maxx) * .5f, midy = (miny + maxy) * .5f;
   for (int k = d->nparts - 1; k >= 0; k--) {
