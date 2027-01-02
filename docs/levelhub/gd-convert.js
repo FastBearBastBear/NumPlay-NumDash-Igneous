@@ -138,7 +138,7 @@
     // Normalize imported Geometry Dash slab variants before writing the NDL:
     // NumDash editor object 7 is the standard black slab. Colourable and
     // white slab variants must all become object 7 during GD → NumDash import.
-    const startValue=(key,fallback)=>{const m=inner.match(new RegExp('(?:^|[,|])'+key+',(-?\d+(?:\\.\d+)?)'));return m?Number(m[1]):fallback;};
+    const startValue=(key,fallback)=>{const m=inner.match(new RegExp('(?:^|[,|])'+key+',(-?\\d+(?:\\.\\d+)?)'));return m?Number(m[1]):fallback;};
     const mode=Math.max(0,Math.min(7,Math.round(startValue('kA2',0))));
     const mini=startValue('kA3',0)?1:0;
     // Geometry Dash kA4: 0=Normal, 1=Slow, 2=Fast, 3=Faster, 4=Fastest.
