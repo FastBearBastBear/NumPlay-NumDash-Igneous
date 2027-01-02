@@ -144,6 +144,27 @@
       storageRefreshTimer = setInterval(refreshStorageUsage, 60000);
     }
   }
+  (()=>{
+    const panel=$('adminStorageMeter'),button=$('storageCollapse');
+    if(!panel||!button)return;
+    try{if(localStorage.getItem('numdash-levelhub-server-storage')==='expanded')panel.classList.remove('is-collapsed');}catch{}
+    const sync=()=>{
+      const collapsed=panel.classList.contains('is-collapsed');
+      button.textContent=collapsed?'▸':'▾';
+      button.setAttribute('aria-expanded',collapsed?'false':'true');
+      button.setAttribute('aria-label',(collapsed?'Expand':'Collapse')+' Server Storage');
+      button.title=(collapsed?'Expand':'Collapse')+' Server Storage';
+    };
+    sync();
+    button.addEventListener('click',()=>{
+      const collapsed=panel.classList.toggle('is-collapsed');
+      try{localStorage.setItem('numdash-levelhub-server-storage',collapsed?'collapsed':'expanded');}catch{}
+      sync();
+      if(!collapsed)refreshStorageUsage();
+    });
+  })();
+  /* Previous one-off storage toggle replaced by the persistent handler. */
+  /*
   $('storageCollapse').addEventListener('click', () => {
     const panel = $('adminStorageMeter');
     const collapsed = panel.classList.toggle('is-collapsed');
@@ -154,6 +175,7 @@
     button.title = (collapsed ? 'Expand' : 'Collapse') + ' Server Storage';
     if (!collapsed) refreshStorageUsage();
   });
+  */
   async function refreshNotifications() {
     const panel = $('accountInbox');
     if (!session) { panel.classList.add('hidden'); return; }
@@ -2098,11 +2120,19 @@
     if(updateFile){const host=$('myLevelWipRows');const field=host.querySelector('[data-wip-file="'+CSS.escape(updateFile.dataset.updateWip)+'"]');if(!field?.files?.[0]){alert('Choose a new .ndl file for this WIP first.');return;}updateSavedWipFile(updateFile.dataset.updateWip,field.files[0]);}
     if(updateCalculator)updateSavedWipFromCalculator(updateCalculator.dataset.updateWipCalculator,updateCalculator);
   });
-  $('myLevelWipsToggle')?.addEventListener('click',()=>{
+  (()=>{
     const body=$('myLevelWipsBody'),button=$('myLevelWipsToggle');
-    const open=body.classList.toggle('hidden')===false;
-    button.setAttribute('aria-expanded',String(open));button.textContent=open?'▾':'▸';
-  });
+    if(!body||!button)return;
+    try{if(localStorage.getItem('numdash-levelhub-my-wips')==='open')body.classList.remove('hidden');}catch{}
+    const isOpen=()=>!body.classList.contains('hidden');
+    const sync=()=>{button.setAttribute('aria-expanded',String(isOpen()));button.textContent=isOpen()?'▾':'▸';};
+    sync();
+    button.addEventListener('click',()=>{
+      body.classList.toggle('hidden');
+      try{localStorage.setItem('numdash-levelhub-my-wips',isOpen()?'open':'closed');}catch{}
+      sync();
+    });
+  })();
   $('confirmPublish').onclick = submit;
   $('cancelPublish').onclick = () => { $('publishForm').classList.add('hidden'); publishingWipId=null; };
   $('refreshCloud').onclick = refresh;
