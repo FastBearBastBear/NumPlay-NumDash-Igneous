@@ -42,6 +42,9 @@ static bool palette_fake(unsigned type) {
    Original NumDash objects without hitboxes, plus the coin, are kept available
    but grouped at the very end of the palette in their original relative order. */
 static bool palette_original_tail_object(unsigned type) {
+  /* Inset brick/stone pieces are optional blockset decoration, not part of
+     the always-visible original no-hitbox tail group. */
+  if (type == OT_BRICK_IN || type == OT_STONE_IN) return false;
   return type <= OT_TOUCH &&
          (objdefs[type].hit == HIT_NONE || type == OT_COIN);
 }
