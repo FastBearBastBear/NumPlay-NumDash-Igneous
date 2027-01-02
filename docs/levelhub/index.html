@@ -788,6 +788,8 @@ window.numdashAddCloudLevel=(bytes,meta)=>addRecord(bytes,{...meta,cloudOfficial
 window.numdashAddModerationLevel=(bytes,meta)=>addRecord(bytes,meta,meta.name||'Pending Level');
 window.numdashValidateLevelBytes=bytes=>decodeNDL(bytes);
 window.numdashGetLibraryRecords=()=>records.map(r=>({...r}));
+// Always expose the canonical selected Library record, not a temporary cloud/WIP selection object.
+window.numdashGetSelectedLibraryRecord=()=>selected?records.find(r=>r.id===selected)||null:null;
 window.numdashLinkWipToLibrary=(wipId,localId)=>{const r=records.find(x=>x.id===localId);if(r){r.wipId=wipId;persist();}};
 window.numdashReplacePublishedWip=(wipId,bytes,meta)=>{const r=records.find(x=>x.wipId===wipId);if(!r)return false;const d=decodeNDL(bytes);r.bytes=bytes;r.count=d.count;r.name=meta.name||r.name;r.creator=meta.creator_name||r.creator;r.description=meta.description||'';r.requested=meta.requested_stars??0;r.rated=Number(meta.official_stars)>0;r.official=Number(meta.official_stars)||0;r.cloudOfficial=true;r.cloudOfficialStars=r.official;r.cloudLevelId=meta.id;r.cloudVersion=Number(meta.version)||1;r.wipId=null;persist();render();if(selected===r.id)showDetail();return true;};
 window.numdashGetCloudVersion=id=>{const r=records.find(x=>x.cloudLevelId===id);return r?(Number(r.cloudVersion)||1):null;};
