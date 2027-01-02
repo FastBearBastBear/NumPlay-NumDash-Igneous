@@ -433,10 +433,11 @@
   window.numdashInstallTopTen=installTopTen;
   window.numdashUpdateTransferControls=controls;
 
-  async function downloadToCalculator() {
-    if (!isConnected() || busy) return;
-    const record = window.numdashSelectedRecord;
-    if (!record) { status('Select a level in My Browser Library first.'); return; }
+  async function downloadToCalculator(recordOverride) {
+    if (!isConnected() || busy) { status('Connect the calculator (or choose USE PORT) before downloading a level.'); return false; }
+    const record = recordOverride || window.numdashSelectedRecord;
+    if (!record) { status('Select a level in My Browser Library first.'); return false; }
+    if (!(record.bytes instanceof Uint8Array) || !record.bytes.length) { status('The selected level file is empty or invalid.'); return false; }
     const slot = Number($('usbSlot').value) || 1, name = slotName(slot);
     // Refresh first, then check the expanded save list: NumDash levels can be
     // stored inside numplay_saves.py rather than as standalone calculator files.
@@ -446,11 +447,11 @@
         .some(fileName => fileName.toLowerCase() === name.toLowerCase());
       if (occupied && !confirm('Slot ' + slot + ' already contains a level. Overwrite it with “' + record.name + '”? Choose Cancel to leave the existing level untouched.')) {
         status('Download cancelled. The level in calculator slot ' + slot + ' was left unchanged.');
-        return;
+        return false;
       }
     } catch (e) {
       status('Could not check calculator slot ' + slot + ': ' + e.message + ' Nothing was changed.');
-      return;
+      return false;
     }
     busy = true; controls();
     try {
@@ -505,9 +506,11 @@
       await refresh();
       status('Downloaded “' + record.name + '” to calculator slot ' + slot +
         (trustedStars ? ' with its official ' + trustedStars + '-star Gold rating.' : ' with no official Gold rating.'));
-    } catch (e) { status('Download failed: ' + e.message); }
+      return true;
+    } catch (e) { status('Download failed: ' + e.message); return false; }
     finally { busy = false; controls(); }
   }
+  window.numdashDownloadPendingBytes = (name, bytes) => downloadToCalculator({name,bytes,officialStars:0,cloudOfficial:false});
   $('usbSlot').innerHTML = [
     ...Array.from({length:16}, (_,i) =>
       '<option value="' + (i+1) + '">MY LEVEL ' + (i+1) + '</option>'),
