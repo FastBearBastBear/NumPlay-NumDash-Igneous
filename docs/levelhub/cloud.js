@@ -1695,7 +1695,6 @@
       const library = window.numdashGetLibraryRecords?.();
       if (!Array.isArray(library)) throw new Error('The browser library did not provide a saved-record read-back.');
       const saved = library.find(record =>
-        record.name === meta.name &&
         record.bytes instanceof Uint8Array &&
         record.bytes.length === bytes.length &&
         record.bytes.every((value,index)=>value===bytes[index])
