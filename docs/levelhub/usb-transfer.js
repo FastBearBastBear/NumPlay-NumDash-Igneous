@@ -571,7 +571,7 @@
   document.querySelectorAll('[data-usb-connect]').forEach(b=>b.addEventListener('click',connect));
   document.querySelectorAll('[data-usb-disconnect]').forEach(b=>b.addEventListener('click',disconnect));
   $('usbUpload').addEventListener('click', uploadFromCalculator);
-  $('usbDownload').addEventListener('click', downloadToCalculator);
+  $('usbDownload').addEventListener('click', () => downloadToCalculator());
   if (navigator.usb && navigator.usb.addEventListener) {
     navigator.usb.addEventListener('disconnect', e => {
       if (!calc || e.device !== calc.device) return;
