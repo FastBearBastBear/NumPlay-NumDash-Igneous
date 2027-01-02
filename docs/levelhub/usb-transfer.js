@@ -79,12 +79,14 @@
       const flushed = await api.flush();
       if (flushed !== true) throw new Error('The Virtual Calculator save could not be confirmed in your account. Keep Run Port open and try again.');
     }
-    const stored = virtualFiles().get(verifyName);
-    if (!(stored instanceof Uint8Array) || stored.length !== expectedBytes.length ||
-        stored.some((byte, index) => byte !== expectedBytes[index])) {
-      throw new Error('The Virtual Calculator save did not retain the complete level file. The transfer was not confirmed.');
+    if (verifyName && expectedBytes instanceof Uint8Array) {
+      const stored = virtualFiles().get(verifyName);
+      if (!(stored instanceof Uint8Array) || stored.length !== expectedBytes.length ||
+          stored.some((byte, index) => byte !== expectedBytes[index])) {
+        throw new Error('The Virtual Calculator save did not retain the complete level file. The transfer was not confirmed.');
+      }
+      decodeNDL(stored);
     }
-    decodeNDL(stored);
   }
   function virtualConnect() {
     if (busy || calc || virtualMode) return;
