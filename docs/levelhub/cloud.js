@@ -778,13 +778,16 @@
     let position=rows.length;
     if(selectedStars>0&&rows.length){
       const rated=rows.map(row=>({row,stars:Number(row.levels?.official_stars)||Number(row.levels?.requested_stars)||0}))
-        .filter(item=>item.stars>0);
+        .filter(item=>item.stars>0).sort((a,b)=>Number(a.row.position)-Number(b.row.position));
       if(rated.length){
-        // Prefer an exact star match; otherwise use the closest rating.
-        // Insert before that entry so the new level starts its rating group.
-        rated.sort((a,b)=>Math.abs(a.stars-selectedStars)-Math.abs(b.stars-selectedStars)
-          ||a.stars-b.stars||Number(a.row.position)-Number(b.row.position));
-        position=Number(rated[0].row.position);
+        const highest=Math.max(...rated.map(item=>item.stars));
+        const lowest=Math.min(...rated.map(item=>item.stars));
+        if(selectedStars>highest)position=Number(rated[0].row.position);
+        else if(selectedStars<lowest)position=rows.length;
+        else {
+          const next=rated.find(item=>item.stars<=selectedStars);
+          position=next?Number(next.row.position):rows.length;
+        }
       }
     }
     position=Math.max(0,Math.min(rows.length,position));
@@ -2063,13 +2066,16 @@
     let position=rows.length;
     if(selectedStars>0&&rows.length){
       const rated=rows.map(row=>({row,stars:Number(row.levels?.official_stars)||Number(row.levels?.requested_stars)||0}))
-        .filter(item=>item.stars>0);
+        .filter(item=>item.stars>0).sort((a,b)=>Number(a.row.position)-Number(b.row.position));
       if(rated.length){
-        // Prefer an exact star match; otherwise use the closest rating.
-        // Insert before that entry so the new level starts its rating group.
-        rated.sort((a,b)=>Math.abs(a.stars-selectedStars)-Math.abs(b.stars-selectedStars)
-          ||a.stars-b.stars||Number(a.row.position)-Number(b.row.position));
-        position=Number(rated[0].row.position);
+        const highest=Math.max(...rated.map(item=>item.stars));
+        const lowest=Math.min(...rated.map(item=>item.stars));
+        if(selectedStars>highest)position=Number(rated[0].row.position);
+        else if(selectedStars<lowest)position=rows.length;
+        else {
+          const next=rated.find(item=>item.stars<=selectedStars);
+          position=next?Number(next.row.position):rows.length;
+        }
       }
     }
     position=Math.max(0,Math.min(rows.length,position));
