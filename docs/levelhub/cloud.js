@@ -759,12 +759,50 @@
     if(result.error){alert('Could not add record: '+result.error.message);return;}
     await refresh();
   }
+  async function addVerifiedImpossibleLevelToCalclist(recordId) {
+    const record=await client.from('level_records').select('level_id').eq('id',recordId).maybeSingle();
+    if(record.error)throw record.error;
+    if(!record.data?.level_id)return;
+    const levelId=record.data.level_id;
+    const impossible=await client.from('calclist_entries').select('level_id').eq('list_type','impossible').eq('level_id',levelId).maybeSingle();
+    if(impossible.error)throw impossible.error;
+    if(!impossible.data)return;
+    const existing=await client.from('calclist_entries').select('level_id,position,levels!inner(official_stars,requested_stars)').eq('list_type','calclist').order('position',{ascending:true});
+    if(existing.error)throw existing.error;
+    const rows=existing.data||[];
+    if(rows.some(row=>row.level_id===levelId))return;
+    const level=await client.from('levels').select('official_stars,requested_stars,status').eq('id',levelId).maybeSingle();
+    if(level.error)throw level.error;
+    if(!level.data||level.data.status!=='published')return;
+    const selectedStars=Number(level.data.official_stars)||Number(level.data.requested_stars)||0;
+    let position=rows.length;
+    if(selectedStars>0&&rows.length){
+      const rated=rows.map(row=>({row,stars:Number(row.levels?.official_stars)||Number(row.levels?.requested_stars)||0})).filter(item=>item.stars>0);
+      if(rated.length){
+        rated.sort((a,b)=>Math.abs(a.stars-selectedStars)-Math.abs(b.stars-selectedStars)||Number(a.row.position)-Number(b.row.position));
+        const nearest=rated[0];
+        position=Number(nearest.row.position)+(selectedStars>=nearest.stars?1:0);
+      }
+    }
+    position=Math.max(0,Math.min(rows.length,position));
+    for(const row of rows.filter(item=>Number(item.position)>=position).sort((a,b)=>Number(b.position)-Number(a.position))){
+      const shifted=await client.from('calclist_entries').update({position:Number(row.position)+1}).eq('list_type','calclist').eq('level_id',row.level_id);
+      if(shifted.error)throw shifted.error;
+    }
+    const saved=await client.from('calclist_entries').insert({list_type:'calclist',level_id:levelId,position});
+    if(saved.error)throw saved.error;
+  }
   async function reviewLevelRecord(id,nextStatus) {
     const reason=nextStatus==='rejected'?prompt('Optional reason for rejecting this record:'):'';
     if(reason===null)return;
     const result=await client.rpc('admin_review_level_record',{p_record_id:id,p_status:nextStatus,p_rejection_reason:reason||''});
     if(result.error){alert(result.error.message);return;}
+    if(nextStatus==='approved'){
+      try{await addVerifiedImpossibleLevelToCalclist(id);}
+      catch(error){alert('The record was approved, but the Impossible Calclist level could not be added to the normal Calclist: '+(error.message||String(error)));}
+    }
     await refresh();
+    if(nextStatus==='approved')await loadAllCalclists();
   }
   async function removeLevelRecord(id) {
     if(!confirm('Permanently remove this World Record or completion? This may change the displayed WR or completion order.'))return;
