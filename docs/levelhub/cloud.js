@@ -1428,7 +1428,7 @@
       }catch(error){alert('Could not load thumbnail position: '+(error.message||String(error)));}
       finally{b.disabled=false;}
     });
-    $('pendingLevels').querySelectorAll('[data-pending-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingDownload,'upload'));
+    $('pendingLevels').querySelectorAll('[data-pending-download]').forEach(b=>b.onclick=()=>downloadPendingForTesting(b.dataset.pendingDownload,'upload',b));
     $('pendingLevels').querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>rate(b.dataset.rate));
     $('pendingLevels').querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>review(b.dataset.publish,'published'));
     $('pendingLevels').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>review(b.dataset.reject,'rejected'));
@@ -1656,7 +1656,10 @@
     if (approved.error) $('adminRecordLevels').innerHTML = '<div class="empty">Could not load approved records: ' + esc(approved.error.message) + '</div>';
     renderSelectedAdminLevel();
   }
-  async function downloadPendingForTesting(id, kind) {
+  async function downloadPendingForTesting(id, kind, button) {
+    const originalLabel = button?.textContent || 'DOWNLOAD FOR TESTING';
+    if (button) { button.disabled = true; button.textContent = 'DOWNLOADING…'; }
+    status('Downloading pending '+(kind==='update'?'update':'level')+' into My Browser Library…');
     try {
       const adminCheck = await client.rpc('is_levelhub_admin');
       if (adminCheck.error) throw new Error('Could not verify administrator access: '+adminCheck.error.message);
@@ -1676,19 +1679,39 @@
       if(window.numdashNormalizeLevelSlabs){const normalized=window.numdashNormalizeLevelSlabs(bytes);bytes=normalized.bytes;}
       if(!window.numdashAddModerationLevel)throw new Error('The browser level library is not ready. Refresh the page and try again.');
       const parent=kind==='update'?(row.parent||{}):row;
-      await window.numdashAddModerationLevel(bytes,{
+      const meta = {
         name:parent.name||row.level_name||'Pending Level',
         creator:parent.creator_name||'',
         description:parent.description||'',
         requestedStars:Number(parent.requested_stars)||0,
         officialStars:0,
         difficultyOverride:''
-      });
-      status('Downloaded pending '+(kind==='update'?'update':'level')+' for testing in My Browser Library. Select it, choose a calculator slot, then use DOWNLOAD TO CALCULATOR. No moderation decision was made.');
+      };
+      const validation = window.numdashValidateLevelBytes ? window.numdashValidateLevelBytes(bytes) : null;
+      if (validation && (!Number.isInteger(validation.count) || validation.count < 1)) {
+        throw new Error('The downloaded file contains no valid level objects.');
+      }
+      await window.numdashAddModerationLevel(bytes,meta);
+      const library = window.numdashGetLibraryRecords?.();
+      if (!Array.isArray(library)) throw new Error('The browser library did not provide a saved-record read-back.');
+      const saved = library.find(record =>
+        record.name === meta.name &&
+        record.bytes instanceof Uint8Array &&
+        record.bytes.length === bytes.length &&
+        record.bytes.every((value,index)=>value===bytes[index])
+      );
+      if (!saved) throw new Error('The level was downloaded, but its exact file bytes were not found in My Browser Library after saving. Check browser site storage or available space, then try again.');
+      const savedCheck = window.numdashValidateLevelBytes ? window.numdashValidateLevelBytes(saved.bytes) : null;
+      if (validation && savedCheck && savedCheck.count !== validation.count) {
+        throw new Error('The saved library copy has '+savedCheck.count+' objects; the downloaded file had '+validation.count+'.');
+      }
+      status('Verified: '+saved.name+' is saved in My Browser Library with '+(savedCheck?.count ?? validation?.count ?? saved.count)+' objects. Select it, choose a calculator slot, then use DOWNLOAD TO CALCULATOR. No moderation decision was made.');
     } catch(e) {
       const message=e?.message||String(e);
       status('Could not download pending item for testing: '+message);
       alert('Could not download pending level for testing: '+message);
+    } finally {
+      if (button) { button.disabled = false; button.textContent = originalLabel; }
     }
   }
   async function reviewLevelUpdate(id, nextStatus) {
