@@ -86,8 +86,13 @@ static void palette_rebuild(void) {
     if (type == OT_MIRROR_OFF) {
       for (unsigned j = 0; j < sizeof(palette_sawblade_types) / sizeof(palette_sawblade_types[0]); j++) {
         unsigned saw_type = palette_sawblade_types[j];
-        /* Non-colliding rotating variants are decoration, not hazards. */
-        if (progress.more_deco_blocks || objdefs[saw_type].hit != HIT_NONE)
+        /* Keep only the three standard saw sizes and the two transparent
+           outline saws in the base palette. Every other saw/blade variant
+           is optional decoration, regardless of its collision properties. */
+        bool core_saw = saw_type == OT_SAW_BIG || saw_type == OT_SAW_MED ||
+                        saw_type == OT_SAW_SMALL || saw_type == OT_OBLADE_BIG ||
+                        saw_type == OT_OBLADE_MED;
+        if (progress.more_deco_blocks || core_saw)
           palette_append(saw_type);
       }
       palette_append(OT_GRID_SLOPE);
