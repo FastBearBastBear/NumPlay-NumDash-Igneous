@@ -1659,7 +1659,6 @@
   async function downloadPendingForTesting(id, kind, button) {
     const originalLabel = button?.textContent || 'DOWNLOAD FOR TESTING';
     if (button) { button.disabled = true; button.textContent = 'DOWNLOADING…'; }
-    status('Downloading pending '+(kind==='update'?'update':'level')+' into My Browser Library…');
     try {
       const adminCheck = await client.rpc('is_levelhub_admin');
       if (adminCheck.error) throw new Error('Could not verify administrator access: '+adminCheck.error.message);
@@ -1675,36 +1674,13 @@
       if(!data?.signedUrl)throw new Error('The storage service did not return a download link.');
       const response=await fetch(data.signedUrl);
       if(!response.ok)throw new Error('The pending level download failed ('+response.status+').');
-      let bytes=new Uint8Array(await response.arrayBuffer());
-      if(window.numdashNormalizeLevelSlabs){const normalized=window.numdashNormalizeLevelSlabs(bytes);bytes=normalized.bytes;}
-      if(!window.numdashAddModerationLevel)throw new Error('The browser level library is not ready. Refresh the page and try again.');
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      if(!window.numdashDownloadPendingBytes)throw new Error('Calculator transfer is not ready. Open the NumWorks USB Transfer section, connect the calculator or choose USE PORT, then try again.');
       const parent=kind==='update'?(row.parent||{}):row;
-      const meta = {
-        name:parent.name||row.level_name||'Pending Level',
-        creator:parent.creator_name||'',
-        description:parent.description||'',
-        requestedStars:Number(parent.requested_stars)||0,
-        officialStars:0,
-        difficultyOverride:''
-      };
-      const validation = window.numdashValidateLevelBytes ? window.numdashValidateLevelBytes(bytes) : null;
-      if (validation && (!Number.isInteger(validation.count) || validation.count < 1)) {
-        throw new Error('The downloaded file contains no valid level objects.');
-      }
-      await window.numdashAddModerationLevel(bytes,meta);
-      const library = window.numdashGetLibraryRecords?.();
-      if (!Array.isArray(library)) throw new Error('The browser library did not provide a saved-record read-back.');
-      const saved = library.find(record =>
-        record.bytes instanceof Uint8Array &&
-        record.bytes.length === bytes.length &&
-        record.bytes.every((value,index)=>value===bytes[index])
-      );
-      if (!saved) throw new Error('The level was downloaded, but its exact file bytes were not found in My Browser Library after saving. Check browser site storage or available space, then try again.');
-      const savedCheck = window.numdashValidateLevelBytes ? window.numdashValidateLevelBytes(saved.bytes) : null;
-      if (validation && savedCheck && savedCheck.count !== validation.count) {
-        throw new Error('The saved library copy has '+savedCheck.count+' objects; the downloaded file had '+validation.count+'.');
-      }
-      status('Verified: '+saved.name+' is saved in My Browser Library with '+(savedCheck?.count ?? validation?.count ?? saved.count)+' objects. Select it, choose a calculator slot, then use DOWNLOAD TO CALCULATOR. No moderation decision was made.');
+      const name=parent.name||row.level_name||'Pending Level';
+      const result=await window.numdashDownloadPendingBytes(name,bytes);
+      if(result!==true)throw new Error('The calculator transfer did not complete. Check the NumWorks USB Transfer status for the reason; the pending item was not published.');
+      status('Downloaded pending '+(kind==='update'?'update':'level')+' “'+name+'” directly to the selected calculator slot for testing. The moderation item remains pending.');
     } catch(e) {
       const message=e?.message||String(e);
       status('Could not download pending item for testing: '+message);
