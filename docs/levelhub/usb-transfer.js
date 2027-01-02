@@ -452,7 +452,26 @@
     if (!isConnected() || busy) { status('Connect the calculator (or choose USE PORT) before downloading a level.'); return false; }
     const record = recordOverride || window.numdashSelectedRecord;
     if (!record) { status('Select a level in My Browser Library first.'); return false; }
-    if (!(record.bytes instanceof Uint8Array) || !record.bytes.length) { status('The selected level file is empty or invalid.'); return false; }
+    // Library records normally hold Uint8Array bytes. Accept equivalent byte
+    // containers too, because records restored from browser storage or supplied
+    // by cloud moderation may cross a realm/serialization boundary.
+    let recordBytes = record.bytes;
+    if (!(recordBytes instanceof Uint8Array)) {
+      if (ArrayBuffer.isView(recordBytes)) {
+        recordBytes = new Uint8Array(recordBytes.buffer, recordBytes.byteOffset, recordBytes.byteLength);
+      } else if (recordBytes instanceof ArrayBuffer) {
+        recordBytes = new Uint8Array(recordBytes);
+      } else if (Array.isArray(recordBytes)) {
+        recordBytes = Uint8Array.from(recordBytes);
+      }
+    }
+    if (!(recordBytes instanceof Uint8Array) || !recordBytes.length) {
+      const kind = record.bytes == null ? 'missing' : Object.prototype.toString.call(record.bytes);
+      status('The selected Library entry has no usable level bytes (' + kind + '). Its displayed object count is metadata, not proof that the file data is available. Re-import or re-add the .ndl file.');
+      return false;
+    }
+    try { decodeNDL(recordBytes); }
+    catch (error) { status('The selected Library file failed NDL validation: ' + (error.message || error) + '. Its stored bytes do not match the displayed object count.'); return false; }
     const slot = Number($('usbSlot').value) || 1, name = slotName(slot);
     // Refresh first, then check the expanded save list: NumDash levels can be
     // stored inside numplay_saves.py rather than as standalone calculator files.
@@ -504,13 +523,13 @@
         wr32(extra,4,ndCrc32(extra.slice(8)));
       }
       const writes = [
-        { name, data: record.bytes },
+        { name, data: recordBytes },
         { name: 'numdash.ndc', data: extra }
       ];
       if (resetProgress) writes.push({ name: 'numdash.nds', data: resetProgress });
       if (virtualMode) {
         writes.forEach(item => saved.set(item.name, item.data));
-        await commitVirtualFiles(saved, name, record.bytes);
+        await commitVirtualFiles(saved, name, recordBytes);
         await refresh();
       } else {
         const result = S.put(snapshot.list, [{ id: 'numdash-level-and-rating', write: writes }]);
@@ -524,8 +543,8 @@
         snapshot = await calc.files();
         if (!snapshot.files) throw new Error("The calculator's file list could not be read back to verify the transfer.");
         const readBack = S.saves(snapshot.files).get(name);
-        if (!(readBack instanceof Uint8Array) || readBack.length !== record.bytes.length ||
-            readBack.some((byte, index) => byte !== record.bytes[index])) {
+        if (!(readBack instanceof Uint8Array) || readBack.length !== recordBytes.length ||
+            readBack.some((byte, index) => byte !== recordBytes[index])) {
           throw new Error('The calculator did not retain the complete level in slot ' + slot + '. The transfer could not be verified.');
         }
         decodeNDL(readBack);
