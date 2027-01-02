@@ -450,7 +450,7 @@ obj('BEAST', [918], HAZARD, 24, 24, [('beast_top', 0, 8, T1, 'BASE', F_ANIM), ('
     shape='CIRCLE', anim='CHOMP', base=1010, detail=1011)
 
 # ---------------------------------------------------------------- portals, rings and collectables
-obj('SPEED_SLOW', [200], SPECIAL, 35, 44, [('speed0', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_0')
+obj('SPEED_SLOW', [200], SPECIAL, 43, 56, [('speed0', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_0')
 obj('SPEED_NORMAL', [201], SPECIAL, 33, 56, [('speed1', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_1')
 obj('SPEED_FAST', [202], SPECIAL, 51, 56, [('speed2', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_2')
 obj('SPEED_FASTER', [203], SPECIAL, 65, 56, [('speed3', 0, 0, 'PORTAL_FRONT', 'WHITE', 0)], special='SPEED_3')
@@ -463,6 +463,7 @@ obj('TELEPORT', [747], SPECIAL, 25, 90, [('portal_tele_front', 5, 0, 'PORTAL_FRO
 obj('ORB_GREEN', [1022], SPECIAL, 36, 36, [('orb_green', 0, 0, 'SPECIAL', 'WHITE', F_PULSE), ('glow_orb_green', 0, 0, 'SPECIAL_GLOW', 'GLOW_Y', 0)], special='ORB_G')
 obj('KEY', [1275], SPECIAL, 25, 20, [('key', 0, 0, 'COIN', 'BASE', 0), ('key_detail', 0, 0, 'COIN', 'DETAIL', 0)], special='KEY', base=1, detail=1011)
 obj('KEYHOLE', [1276], NONE, 0, 0, [('keyhole', 0, 0, T1, 'BASE', 0), ('keyhole_detail', 0, 0, T1, 'DETAIL', 0)], base=1, detail=1012)
+# Appended to preserve all existing custom-object indices.
 
 # reach of the big ones (units), for streaming
 RADIUS = {'GLOW_OUTER_L': 45, 'OUT_WSLOPE': 50, 'BLOCK_WSLOPE': 50, 'DECO_WSLOPE': 50, 'NEON_WSLOPE': 50, 'SHINE_L': 80, 'SHINE_M': 70,

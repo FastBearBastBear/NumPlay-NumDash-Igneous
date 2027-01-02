@@ -18,7 +18,8 @@ ARM_FLAGS = -std=c11 -Os -fno-math-errno $(WARN) -ffunction-sections -fdata-sect
 ARM_LINK = -Wl,--relocatable -nostartfiles --specs=nano.specs -Wl,--gc-sections -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level -flinker-output=nolto-rel
 .PHONY: all build simulator test check clean levels assets run epsilon-app
 all: build
-build: build/numdash.nwa
+# Both variants contain identical NumDash code; only their launcher icons differ.
+build: build/NumDash\ Igneous\ LIGHTICON.nwa build/NumDash\ Igneous\ DARKICON.nwa
 node_modules/nwlink/bin/nwlink: package.json package-lock.json
 	npm ci
 	touch $@
@@ -33,7 +34,13 @@ assets:
 build/.stamp:
 	mkdir -p build
 	touch $@
-build/icon.o: assets/icon.png node_modules/nwlink/bin/nwlink | build/.stamp
+build/icon-light.png: assets/icon-light.png.b64 | build/.stamp
+	base64 -d $< > $@
+build/icon-dark.png: assets/icon-dark.png.b64 | build/.stamp
+	base64 -d $< > $@
+build/icon-light.o: build/icon-light.png node_modules/nwlink/bin/nwlink | build/.stamp
+	$(NWLINK) png-icon-o $< $@
+build/icon-dark.o: build/icon-dark.png node_modules/nwlink/bin/nwlink | build/.stamp
 	$(NWLINK) png-icon-o $< $@
 build/arm/%.o: src/%.c $(HEADERS) node_modules/nwlink/bin/nwlink | build/.stamp
 	mkdir -p build/arm
@@ -41,10 +48,16 @@ build/arm/%.o: src/%.c $(HEADERS) node_modules/nwlink/bin/nwlink | build/.stamp
 build/arm-full/%.o: src/%.c $(HEADERS) node_modules/nwlink/bin/nwlink | build/.stamp
 	mkdir -p build/arm-full
 	$(ARM_CC) $(ARM_FLAGS) $(EXTRA) -c $< -o $@
-build/numdash.nwa: $(FULL_OBJECTS) build/icon.o | build/.stamp
-	$(ARM_CC) $(ARM_FLAGS) $(EXTRA) $(ARM_LINK) $(FULL_OBJECTS) build/icon.o -lm -o $@
-check: build/numdash.nwa
-	$(NWLINK) nwa-bin $< build/numdash.bin
+build/NumDash\ Igneous\ LIGHTICON.nwa: $(FULL_OBJECTS) build/icon-light.o | build/.stamp
+	$(ARM_CC) $(ARM_FLAGS) $(EXTRA) $(ARM_LINK) $(FULL_OBJECTS) build/icon-light.o -lm -o "$@"
+build/NumDash\ Igneous\ DARKICON.nwa: $(FULL_OBJECTS) build/icon-dark.o | build/.stamp
+	$(ARM_CC) $(ARM_FLAGS) $(EXTRA) $(ARM_LINK) $(FULL_OBJECTS) build/icon-dark.o -lm -o "$@"
+# Keep the old internal output name as a light-icon compatibility copy.
+build/numdash.nwa: build/NumDash\ Igneous\ LIGHTICON.nwa
+	cp "$<" "$@"
+check: build
+	$(NWLINK) nwa-bin "build/NumDash Igneous LIGHTICON.nwa" build/numdash-light.bin
+	$(NWLINK) nwa-bin "build/NumDash Igneous DARKICON.nwa" build/numdash-dark.bin
 simulator: build/numdash-sim
 build/numdash-sim: $(COMMON) src/platform_sdl.c src/main.c $(HEADERS) | build/.stamp
 	$(CC) -std=c11 -O2 $(HOST_FP) $(WARN) $(EXTRA) -DND_RECORDS=1 -Isrc $$(sdl2-config --cflags) $(COMMON) src/platform_sdl.c src/main.c $$(sdl2-config --libs) -lm -o $@
@@ -85,5 +98,7 @@ build/sim-module.o: $(COMMON) src/platform_eadk.c src/main.c $(HEADERS) node_mod
 # the other targets (platform/port.mk): make port TARGET=sdl, web, nspire, ti84ce
 PORT_ID = numdash
 PORT_NAME = NumDash
+# The browser build includes the full built-in catalog, matching the full calculator app.
+PORT_FLAGS = $(if $(filter web,$(TARGET)),$(EXTRA))
 PORT_SRC = src/game.c src/trig.c src/level.c src/inflate.c src/leveldata.c src/objdefs.c src/assets.c src/assets_lv.c src/pack.c src/gfx.c src/scene.c src/fx.c src/save.c src/ui.c src/app.c src/menu.c src/play.c src/editor.c src/platform_eadk.c src/main.c
 include ../../platform/port.mk

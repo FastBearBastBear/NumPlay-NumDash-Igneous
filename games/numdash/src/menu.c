@@ -30,6 +30,8 @@ static color_t level_color(int i) {
 enum { POP_NONE, POP_SETTINGS, POP_STATS, POP_HELP };
 static int popup, popup_sel, help_page;
 static float popup_t;
+static bool cherri_sequence_armed;
+static unsigned cherri_sequence_run, cherri_sequence_count;
 
 /* ------------------------------------------------------------ main menu */
 
@@ -102,7 +104,11 @@ static float btn_scale(int id) {
 static void main_activate(int id) {
   switch (id) {
     case 0: app_go(SCR_GARAGE); break;
-    case 1: app_go(SCR_SELECT); break;
+    case 1:
+      cherri_sequence_armed = !progress.cherri_unlocked;
+      cherri_sequence_run = cherri_sequence_count = 0;
+      app_go(SCR_SELECT);
+      break;
     case 2: app_go(SCR_CREATOR); break;
     case 3: popup = POP_HELP; help_page = 0; popup_t = 0; break;
     case 4: popup = POP_SETTINGS; popup_sel = 0; popup_t = 0; break;
@@ -113,6 +119,7 @@ static void main_activate(int id) {
 static void main_draw(void) {
   scene_draw();
   gfx_layer_draw(160, 38, 256, rgb(215, 255, 100), rgb(70, 180, 10), 256);
+  gfx_text(FONT_SMALL, 239, 52, T("IGNEOUS"), rgb(255, 255, 255), rgb(205, 230, 255), 256);
   gfx_text_center(FONT_SMALL, 160, 62, T("NUMWORKS EDITION"), rgb(255, 255, 255), rgb(200, 230, 255), 230);
   ui_sprite(SPR_BTN_GARAGE, 62, 118, btn_scale(0), 256);
   ui_sprite(SPR_BTN_PLAY, 160, 114, btn_scale(1), 256);
@@ -124,8 +131,8 @@ static void main_draw(void) {
 
 /* ------------------------------------------------------------ popups */
 
-static const char *const option_names[6] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE")};
-static const uint8_t option_bits[6] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE};
+static const char *const option_names[11] = {T("SHOW PERCENT"), T("PROGRESS BAR"), T("AUTO CHECKPOINTS"), T("LOW DETAIL"), T("SHOW FPS"), T("NO SHAKE"), T("CHERRI"), T("EDITOR SCROLL RESET"), T("FLASH NOCLIP"), T("MORE DECO BLOCKS"), T("FAST RESET")};
+static const uint8_t option_bits[7] = {OPT_PERCENT, OPT_BAR, OPT_AUTOCHECK, OPT_LOWDETAIL, OPT_FPS, OPT_NOSHAKE, OPT_CHERRI};
 
 static void popup_tick(void) {
   if (app_hit(K_BACK)) {
@@ -134,9 +141,17 @@ static void popup_tick(void) {
     return;
   }
   if (popup == POP_SETTINGS) {
-    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, 6);
-    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, 6);
-    if (app_accept() || app_hit(K_LEFT | K_RIGHT)) progress.options ^= option_bits[popup_sel];
+    int count = progress.cherri_unlocked ? 11 : 10;
+    if (app_hit(K_UP)) popup_sel = wrap(popup_sel - 1, count);
+    if (app_hit(K_DOWN)) popup_sel = wrap(popup_sel + 1, count);
+    if (app_accept() || app_hit(K_LEFT | K_RIGHT)) {
+      int opt = popup_sel < 6 ? popup_sel : popup_sel + (progress.cherri_unlocked ? 0 : 1);
+      if (opt == 7) progress.editor_scroll_reset = !progress.editor_scroll_reset;
+      else if (opt == 8) progress.flash_noclip = !progress.flash_noclip;
+      else if (opt == 9) progress.more_deco_blocks = !progress.more_deco_blocks;
+      else if (opt == 10) progress.fast_reset = !progress.fast_reset;
+      else progress.options ^= option_bits[opt];
+    }
   } else if (popup == POP_HELP) {
     if (app_hit(K_LEFT | K_RIGHT)) help_page ^= 1;
     if (app_accept()) { if (help_page == 0) help_page = 1; else popup = POP_NONE; }
@@ -156,20 +171,22 @@ static void stat_row(int y, const char *label, unsigned long v, int icon) {
 static void popup_draw(void) {
   float s = ui_ease_elastic_out(popup_t / 0.5f, 0.6f);
   ui_dim((unsigned)(fminf(popup_t / 0.14f, 1) * 120));
-  int w = (int)(272 * s), h = (int)(200 * s);
+  int w = (int)(272 * s), h = (int)((popup == POP_SETTINGS ? 240 : 200) * s);
   if (w < 8 || h < 8) return;
   if (popup == POP_HELP) ui_window_blue(160 - w / 2, 120 - h / 2, w, h);
   else ui_window_brown(160 - w / 2, 120 - h / 2, w, h);
   if (s < 0.85f) return;
   if (popup == POP_SETTINGS) {
-    ui_title(FONT_BIG, 160, 44, T("SETTINGS"));
-    for (int i = 0; i < 6; i++) {
-      int y = 66 + i * 23;
-      bool on = (progress.options & option_bits[i]) != 0, focus = popup_sel == i;
+    ui_title(FONT_BIG, 160, 20, T("SETTINGS"));
+    int count = progress.cherri_unlocked ? 11 : 10;
+    for (int i = 0; i < count; i++) {
+      int opt = i < 6 ? i : i + (progress.cherri_unlocked ? 0 : 1);
+      int y = 34 + i * 18;
+      bool on = opt == 7 ? progress.editor_scroll_reset : opt == 8 ? progress.flash_noclip : opt == 9 ? progress.more_deco_blocks : opt == 10 ? progress.fast_reset : (progress.options & option_bits[opt]) != 0, focus = popup_sel == i;
       ui_checkbox(92, y, on, focus ? 1.15f + 0.03f * sinf(app.t * 6) : 1.0f);
-      gfx_text(FONT_SMALL, 108, y + 4, option_names[i], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
+      gfx_text(FONT_SMALL, 108, y + 4, option_names[opt], focus ? GOLD_TOP : 0xffff, focus ? GOLD_BOTTOM : 0xffff, 256);
     }
-    gfx_text_center(FONT_SMALL, 160, 208, T("OK: TOGGLE    BACK: SAVE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
+    gfx_text_center(FONT_SMALL, 160, 229, T("OK: TOGGLE    BACK: SAVE"), rgb(255, 230, 190), rgb(255, 230, 190), 220);
   } else if (popup == POP_STATS) {
     ui_title(FONT_BIG, 160, 44, T("STATS"));
     unsigned completed = 0, stars = 0, coins = 0;
@@ -177,17 +194,20 @@ static void popup_draw(void) {
       if (progress.lv[i].normal >= 100) { completed++; stars += level_defs[i].stars; }
       coins += (unsigned)__builtin_popcount(progress.lv[i].coins);
     }
-    stat_row(74, T("TOTAL JUMPS"), progress.jumps, -1);
-    stat_row(98, T("TOTAL ATTEMPTS"), progress.attempts, -1);
-    stat_row(122, T("COMPLETED LEVELS"), completed, -1);
-    stat_row(146, T("STARS"), stars, SPR_STAR_UI);
-    stat_row(170, T("SECRET COINS"), coins, SPR_COIN_UI);
+    unsigned silver = progress.custom_stars, gold = stars + progress.custom_gold_stars;
+    stat_row(68, T("TOTAL JUMPS"), progress.jumps, -1);
+    stat_row(88, T("NORMAL ATTEMPTS"), progress.attempts - progress.practice_attempts, -1);
+    stat_row(108, T("PRACTICE ATTEMPTS"), progress.practice_attempts, -1);
+    stat_row(128, T("COMPLETED LEVELS"), completed, -1);
+    stat_row(148, T("GOLD STARS"), gold, SPR_STAR_UI_GOLD);
+    stat_row(168, T("SILVER STARS"), silver, SPR_STAR_UI);
+    stat_row(188, T("SECRET COINS"), coins, SPR_COIN_UI);
   } else {
     static const char *const pages[2][8] = {
       {T("HOW TO PLAY"), T("OK, EXE OR UP: JUMP"), T("HOLD TO KEEP JUMPING OR TO FLY"), T("TAP IN MID AIR ON AN ORB"), T("BACK: PAUSE    HOME: SAVE AND QUIT"),
-       T("PRACTICE: 0 PLACES A CHECKPOINT"), T("BACKSPACE REMOVES THE LAST ONE"), T("START PRACTICE FROM THE PAUSE MENU")},
+       T("PRACTICE: 0 PLACES A CHECKPOINT"), T(". REMOVES THE LAST ONE    BACKSPACE: NOCLIP"), T("START PRACTICE FROM THE PAUSE MENU")},
       {T("LEVEL EDITOR"), T("ARROWS: MOVE    OK: USE TOOL"), T("0: BUILD / EDIT / DELETE"), T("+ -  OR TOOLBOX: PICK OBJECT"), T("SHIFT: ROTATE    XNT: COPY"),
-       T("ALPHA: UNDO    BACKSPACE: ERASE"), T("VAR: SAVE    LN: LEVEL SETTINGS"), T("EXE: PLAYTEST    BACK: EXIT")}};
+       T("ALPHA: UNDO    BACKSPACE: ERASE"), T("1-9: SELECT PAGE    VAR: SAVE"), T("LN: SETTINGS    EXE: PLAYTEST    BACK: EXIT")}};
     ui_title(FONT_BIG, 160, 44, pages[help_page][0]);
     for (int i = 1; i < 8; i++) gfx_text_center(FONT_SMALL, 160, 58 + i * 18, pages[help_page][i], 0xffff, 0xffff, 256);
     ui_nav_dots(160, 206, 2, help_page);
@@ -196,12 +216,56 @@ static void popup_draw(void) {
 
 /* ------------------------------------------------------------ level select */
 
+static const uint32_t cherri_sequence_keys[9] = {
+  K_RIGHT, K_LEFT, K_RIGHT, K_LEFT, K_RIGHT, K_LEFT, K_RIGHT, K_LEFT, K_RIGHT
+};
+static const uint8_t cherri_sequence_lengths[9] = {4, 1, 3, 2, 2, 6, 15, 10, 5};
+
+static void cherri_unlock(void) {
+  progress.cherri_unlocked = true;
+  if (app_save_progress()) {
+    cherri_sequence_armed = false;
+    app_notice(T("CHERRI UNLOCKED!"));
+  } else {
+    progress.cherri_unlocked = false;
+    cherri_sequence_run = cherri_sequence_count = 0;
+    app_notice(T("COULD NOT SAVE CHERRI UNLOCK"));
+  }
+}
+
+static void cherri_sequence_input(uint32_t key) {
+  if (!cherri_sequence_armed || progress.cherri_unlocked) return;
+  if (key == cherri_sequence_keys[cherri_sequence_run]) {
+    if (++cherri_sequence_count > cherri_sequence_lengths[cherri_sequence_run]) {
+      cherri_sequence_run = cherri_sequence_count = 0;
+    } else if (cherri_sequence_run == 8 && cherri_sequence_count == cherri_sequence_lengths[8]) {
+      cherri_unlock();
+    }
+    return;
+  }
+  if (cherri_sequence_count == cherri_sequence_lengths[cherri_sequence_run]) {
+    cherri_sequence_run++;
+    cherri_sequence_count = 1;
+  } else {
+    cherri_sequence_run = 0;
+    cherri_sequence_count = key == K_RIGHT ? 1 : 0;
+  }
+}
+
 static void select_tick(void) {
   if (app.press_id >= 0) return;
+  if (app_hit(K_LEFT | K_RIGHT)) {
+    uint32_t key = app_hit(K_LEFT) ? K_LEFT : K_RIGHT;
+    if (app_hit(K_LEFT) && app_hit(K_RIGHT)) {
+      cherri_sequence_run = cherri_sequence_count = 0;
+    } else {
+      cherri_sequence_input(key);
+    }
+  }
   if (app_hit(K_LEFT)) app.select_page--;
   if (app_hit(K_RIGHT)) app.select_page++;
-  if (app_hit(K_BACK)) { app_go(SCR_MENU); return; }
-  if (app_accept()) app_begin_press(100);
+  if (app_hit(K_BACK)) { cherri_sequence_armed = false; app_go(SCR_MENU); return; }
+  if (app_accept()) { cherri_sequence_armed = false; app_begin_press(100); }
 }
 
 static void select_frame(float dt) {
@@ -233,7 +297,7 @@ static void level_page(int page, int dx) {
   char buf[8];
   gfx_format_uint(buf, d->stars);
   gfx_text_right(FONT_SMALL, cx + 99, 53, buf, 0xffff, 0xffff, 256);
-  gfx_sprite(SPR_STAR_UI, cx + 107, 49, 0, 0xffff, 256, BLEND_NORMAL);
+  gfx_sprite(SPR_STAR_UI_GOLD, cx + 107, 49, 0, 0xffff, 256, BLEND_NORMAL);
   for (int k = 0; k < 3; k++)
     gfx_sprite((s->coins >> k & 1) ? SPR_COIN_UI : SPR_COIN_UI_EMPTY, cx + 72 + k * 17, 108, 0, 0xffff, 256, BLEND_NORMAL);
   ui_title(FONT_SMALL, cx, 138, T("NORMAL MODE"));
@@ -263,6 +327,12 @@ static void select_draw(void) {
 
 static void garage_tick(void) {
   if (app_hit(K_BACK)) { app_save_progress(); app_go(SCR_MENU); return; }
+  /* Cherri preserves the selected icon colours and locks the palette. */
+  if (progress.options & OPT_CHERRI) {
+    if (app.row == 0 && (app_hit(K_LEFT | K_RIGHT) || app_accept())) app.garage_tab ^= 1;
+    if (app.row == 0 && app_hit(K_DOWN)) app.row = 1;
+    return;
+  }
   if (app.row == 0) {
     if (app_hit(K_LEFT | K_RIGHT)) app.garage_tab ^= 1;
     if (app_hit(K_DOWN)) app.row = 1;
@@ -285,14 +355,26 @@ static void garage_draw(void) {
   ui_gradient_bg(rgb(170, 170, 170));
   gfx_sprite(SPR_ARROW_BACK, 22, 26, 0, 0xffff, 256, BLEND_NORMAL);
   ui_title(FONT_BIG, 160, 30, T("ICON KIT"));
-  /* preview on a small floor */
-  gfx_round_rect(70, 84, 180, 4, 2, 0, 90);
-  float bob = 0;
-  scene_draw_player_icon(MODE_CUBE, 124, 64 + bob, 0, 1.6f, app_p1(), app_p2(), false, 256);
-  scene_draw_player_icon(MODE_SHIP, 204, 66, 0, 1.3f, app_p1(), app_p2(), false, 256);
+  /* Show every playable icon in game-mode order. */
+  static const uint8_t icon_modes[8] = {
+    MODE_CUBE, MODE_SHIP, MODE_BALL, MODE_UFO,
+    MODE_WAVE, MODE_ROBOT, MODE_SPIDER, MODE_SWING
+  };
+  static const char *const icon_labels[8] = {
+    T("CUBE"), T("SHIP"), T("BALL"), T("UFO"),
+    T("WAVE"), T("ROBOT"), T("SPIDER"), T("SWING")
+  };
+  for (int i = 0; i < 8; i++) {
+    int x = 24 + i * 38;
+    scene_draw_player_icon(icon_modes[i], x, 66, 0, 0.9f,
+                           app_p1(), app_p2(), false, 256);
+    gfx_text_center(FONT_SMALL, x, 91, icon_labels[i],
+                    rgb(255, 255, 255), rgb(255, 255, 255), 36);
+  }
   ui_text_button(118, 108, 84, 22, T("COLOR 1"), app.garage_tab == 0 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 0 ? 1.08f : 1);
   ui_text_button(202, 108, 84, 22, T("COLOR 2"), app.garage_tab == 1 ? BTN_GREEN : BTN_GRAY, app.row == 0 && app.garage_tab == 1 ? 1.08f : 1);
-  int cur = app.garage_tab == 0 ? progress.color1 : progress.color2;
+  int cur = progress.options & OPT_CHERRI ? (app.garage_tab == 0 ? 8 : 11) :
+            (app.garage_tab == 0 ? progress.color1 : progress.color2);
   for (int i = 0; i < 42; i++) {
     int x = 13 + (i % 14) * 21, y = 128 + (i / 14) * 22;
     gfx_round_rect(x - 1, y - 1, 20, 20, 3, 0, 256);
@@ -447,4 +529,80 @@ void menu_draw(void) {
     case SCR_LOADING: loading_draw(); break;
     default: break;
   }
+}
+
+/* Translate Run Port clicks into the same navigation/activation keys as the
+   calculator controls. Coordinates are logical 320x240 screen pixels. */
+uint32_t menu_pointer(int x, int y) {
+  if (app.screen == SCR_MENU) {
+    if (popup) {
+      if (popup == POP_SETTINGS) {
+        int row = (y - 25) / 18;
+        int count = progress.cherri_unlocked ? 11 : 10;
+        if (x >= 72 && x <= 300 && row >= 0 && row < count) {
+          popup_sel = row;
+          return K_OK;
+        }
+        if (y >= 215) { app_save_progress(); popup = POP_NONE; return 0; }
+      } else if (popup == POP_HELP) {
+        if (y >= 190 && x < 160) return K_LEFT;
+        if (y >= 190 && x >= 160) return K_RIGHT;
+        return K_OK;
+      } else return K_OK;
+      return 0;
+    }
+    if (x < 105 && y >= 75 && y <= 160) { app.sel = 0; return K_OK; }
+    if (x >= 105 && x < 215 && y >= 70 && y <= 160) { app.sel = 1; return K_OK; }
+    if (x >= 215 && y >= 75 && y <= 160) { app.sel = 2; return K_OK; }
+    if (y >= 180 && y <= 235) {
+      if (x < 136) app.sel = 3;
+      else if (x < 184) app.sel = 4;
+      else app.sel = 5;
+      return K_OK;
+    }
+  } else if (app.screen == SCR_SELECT) {
+    if (y < 48 && x < 48) return K_BACK;
+    if (y >= 85 && y <= 155 && x < 65) return K_LEFT;
+    if (y >= 85 && y <= 155 && x > 255) return K_RIGHT;
+    if (y >= 75 && y <= 190) return K_OK;
+  } else if (app.screen == SCR_CREATOR) {
+    if (y < 42 && x < 52) return K_BACK;
+    if (y < 42 && x >= 235 && x <= 280) { app.row = -1; app.sel = 0; return K_OK; }
+    if (y < 42 && x > 282) { app.row = -1; app.sel = 1; return K_OK; }
+    if (y >= 214 && y <= 239) {
+      if (x < 55 && app.creator_page >= 1) { app.row = -1; app.sel = 2; return K_OK; }
+      if (x > 265 && app.creator_page <= 2) { app.row = -1; app.sel = 3; return K_OK; }
+    }
+    if (y >= 44 && y < 212) {
+      int rows = app.creator_page >= 2 ? 5 : 4;
+      int col = x >= 160 ? 1 : 0;
+      int row = app.creator_page >= 2 ? (y - 48) / 32 : (y - 44) / 42;
+      if (row >= 0 && row < rows) {
+        app.row = col * rows + row;
+        int edit_y = app.creator_page >= 2 ? 8 : 9;
+        int play_y = app.creator_page >= 2 ? 23 : 28;
+        int local_y = y - (app.creator_page >= 2 ? 48 + row * 32 : 44 + row * 42);
+        if (x >= (col ? 282 : 130) && local_y >= edit_y - 5 && local_y <= edit_y + 8) app.sel = 0;
+        else if (x >= (col ? 282 : 130) && local_y >= play_y - 5 && local_y <= play_y + 9) app.sel = 1;
+        else app.sel = x >= (col ? 300 : 150) ? 1 : 0;
+        return K_OK;
+      }
+    }
+  } else if (app.screen == SCR_GARAGE) {
+    if (y < 48 && x < 48) return K_BACK;
+    if (y >= 96 && y <= 122) {
+      app.row = 0;
+      app.garage_tab = x < 160 ? 0 : 1;
+      return 0;
+    }
+    if (y >= 125 && y <= 196) {
+      int col = (x - 13) / 21, row = (y - 128) / 22;
+      if (col >= 0 && col < 14 && row >= 0 && row < 3) {
+        app.row = 1;
+        app.sel = row * 14 + col;
+        return K_OK;
+      }
+    }
+  }
+  return 0;
 }

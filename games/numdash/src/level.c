@@ -24,6 +24,11 @@ LObj *const level_objs = (LObj *)(void *)((uint8_t *)win_objs + sizeof(win_objs)
 _Static_assert(CUSTOM_MAX * sizeof(RObj) + CUSTOM_MAX * sizeof(LObj) <= sizeof(win_objs), "window too small for the editor");
 
 RObj obj_make(float x, float y, unsigned type, unsigned xf) {
+  /* Global compatibility rule: never allow the legacy colourable slab
+   * variants into a runtime render object. This covers built-in/custom
+   * levels, calculator, Port, and the snapshot Renderer regardless of which
+   * loader or conversion path created the object. */
+  if (type == 389 || (type >= OT_SLAB0 && type <= OT_SLAB3)) type = OT_PLANK;
   uint32_t xq = (uint32_t)((int32_t)(x * 32 + (x >= 0 ? .5f : -.5f)) + OBJ_XBIAS);
   uint32_t yq = (uint32_t)((int32_t)(y * 32 + (y >= 0 ? .5f : -.5f)) + OBJ_YBIAS);
   RObj o;
@@ -140,7 +145,13 @@ static void win_reset(const Level *L) {
     unsigned n = L->flat_count < WIN_CAP ? L->flat_count : WIN_CAP;
     for (unsigned i = 0; i < n; i++) {
       const LObj *o = &L->flat[i];
-      win_objs[i] = obj_make(o->x, o->y, o->type, o->xf);
+      /* Older custom levels may still contain the four colourable slab
+       * variants. They have rendered as white in some builds; normalize them
+       * to the ordinary black plank/slab at the runtime boundary so both
+       * calculator and Port rendering agree, without changing hitbox data. */
+      unsigned type = o->type;
+      if (type >= OT_SLAB0 && type <= OT_SLAB3) type = OT_PLANK;
+      win_objs[i] = obj_make(o->x, o->y, type, o->xf);
     }
     win.count = n;
     win.flat = L->flat;
@@ -286,6 +297,7 @@ bool level_load_builtin(Level *L, unsigned index) {
   memcpy(L->colors[CH_OBJ], d->obj, 3);
   L->bpm = d->bpm;
   L->start_mode = d->start_mode;
+  L->start_speed = 1; /* Built-in levels begin at Normal speed, not enum value 0 (Slow). */
   L->difficulty = d->difficulty;
   L->stars = d->stars;
   L->coin_count = d->coin_count;
@@ -327,7 +339,7 @@ bool level_valid(const Level *L) {
     if (!L->flat || L->flat_count > CUSTOM_MAX) return false;
     for (unsigned i = 0; i < L->flat_count; i++) {
       const LObj *o = &L->flat[i];
-      if (!o->type || o->type >= OT_LOBJ || o->y < -600 || o->y > 3000 || (o->xf & 0xf0) || (i && o->x < L->flat[i - 1].x))
+      if (!o->type || o->type >= OT_COUNT || o->y < -600 || o->y > 3000 || (o->xf & 0xf0) || (i && o->x < L->flat[i - 1].x))
         return false;
     }
   }

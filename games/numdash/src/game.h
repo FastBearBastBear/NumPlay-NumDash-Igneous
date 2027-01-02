@@ -125,6 +125,7 @@ typedef struct {
   int16_t items[MAX_ITEM_IDS];
   uint8_t nmv, npu, nfa, nro, nrg, nsp, nfo, nli, touch_bits[24];
   float time_mod;               /* time warp */
+  float speed_scale;            /* custom level starting speed multiplier */
   float dist;                   /* forward distance travelled (progress in turned levels) */
   /* camera triggers: static target, offset, zoom */
   float cam_tx, cam_ty, cam_off_x, cam_off_y, zoom;
@@ -134,6 +135,9 @@ typedef struct {
   uint8_t zoom_ease;
   uint8_t cam_static, cam_axis;
   bool end_trig;                /* an end trigger fired */
+  bool noclip;                  /* suppress deaths but retain gameplay interactions */
+  uint32_t noclip_deaths;       /* deaths avoided while noclip is enabled */
+  bool noclip_contact, noclip_contact_this_step; /* collapse continuous hazard contact into one count */
   bool rebuilding;              /* practice: triggers being replayed */
   LogEntry log[MAX_LOG];
   uint16_t nlog;
@@ -156,6 +160,10 @@ typedef struct {
 /* Practice checkpoint: everything needed to resume from a point. */
 typedef struct {
   Player p;
+  /* Explicitly retain the gameplay modifiers active at the checkpoint. */
+  uint8_t speed, mode;
+  bool mini;
+  float speed_scale;
   float cam_x, cam_y, ground_x, bg_x, ground_gfx, cam_intended_y;
   Channel ch[CH_COUNT];
   uint32_t tick;
@@ -169,6 +177,7 @@ typedef struct {
   float dual_y, p2_y, p2_vy, p2_rot, dist;
 #if ND_EXTRA_LEVELS
   bool mirror;
+  float mirror_t;
 #endif
 } Checkpoint;
 

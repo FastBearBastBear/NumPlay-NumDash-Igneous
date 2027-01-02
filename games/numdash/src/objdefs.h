@@ -514,7 +514,7 @@ enum {
 #else
   OT_COUNT = 431,
 #endif
-  OT_LOBJ = 121    /* types an 8-bit LObj (custom level) can hold */
+  OT_LOBJ = 121    /* first object type added after the original custom-save range */
 };
 enum { HIT_NONE, HIT_SOLID, HIT_HAZARD, HIT_SPECIAL };
 enum { SHAPE_BOX, SHAPE_CIRCLE, SHAPE_SLOPE };
@@ -537,6 +537,6 @@ typedef struct { uint16_t gd_id; uint8_t hit, special; uint16_t w10, h10; int8_t
 extern const ObjDef objdefs[OT_COUNT];
 extern const ObjPart objparts[];
 #define OBJ_PART(d, k) (&objparts[(d)->part0 + (k)])
-#define EDITOR_TYPES 29
-extern const uint8_t editor_types[EDITOR_TYPES];
+#define EDITOR_TYPES 110
+extern const uint16_t editor_types[EDITOR_TYPES];
 #endif

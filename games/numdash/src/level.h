@@ -13,15 +13,18 @@
 #else
 #define LEVEL_COUNT 12
 #endif
-#define THEME_COUNT 9          /* editor themes: the colours of the first nine levels */
-#define WIN_CAP 2160           /* objects resident at once (leveldata.c checks it) */
+#define THEME_STATIC_COUNT 99
+#define THEME_FAMILY_ANIM_COUNT (33 * 5)
+#define THEME_SPECIAL_ANIM_COUNT (10 * 5)
+#define THEME_COUNT (THEME_STATIC_COUNT + THEME_FAMILY_ANIM_COUNT + THEME_SPECIAL_ANIM_COUNT)
+#define WIN_CAP 2400           /* objects resident at once (leveldata.c checks it) */
 #define WIN_CHUNKS 24
 #define MAX_LEVEL_OBJS 20480   /* objects in the biggest level */
 #define CUSTOM_MAX 800
 
 /* Custom level object: GD units, sorted by x. xf: rotation (90 degree steps,
  * clockwise) in bits 0-1, flip x bit 2, flip y bit 3. */
-typedef struct { uint16_t x; int16_t y; uint8_t type, xf; } LObj;
+typedef struct { uint16_t x; int16_t y; uint16_t type; uint8_t xf; } LObj;
 
 /* Resident object, 12 bytes: x and y in 1/32 units (biased), a scale index
  * in the top 11 bits of xs; rotation (1024 steps, clockwise) and flips in ys. */
@@ -131,7 +134,10 @@ typedef struct Level {
   uint16_t event_count, end_x, wall_x;
   uint32_t count;           /* objects in the whole level */
   uint8_t colors[CH_COUNT][3];
+  /* Custom animated backgrounds: up to nine RGB steps, interpolated in scene.c. */
+  uint8_t anim_bg[17][3], anim_g1[17][3], anim_count, anim_speed;
   uint8_t bpm, start_mode, difficulty, stars;
+  uint8_t start_mini, start_dual, start_speed;
   uint32_t coin_obj[3];     /* object indices of the secret coins, in order */
   uint8_t coin_count;
 } Level;

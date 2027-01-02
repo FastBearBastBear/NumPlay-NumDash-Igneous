@@ -1,5 +1,6 @@
 #pragma GCC optimize ("O2")  /* (drawn every frame: fast, while the rest of the game is built small) */
 #include "scene.h"
+#include <stdlib.h>
 #include "fx.h"
 #include "pack.h"
 #include <math.h>
@@ -122,7 +123,7 @@ typedef struct {
 /* sprite at a whole pixel; rotated / scaled sprite; four mirrored quarters
    of a round object; a block drawn from rectangles; the player. K_ADD:
    blend additively whatever the colour's own blending. */
-enum { K_SPRITE, K_SCALED, K_QUAD, K_PROG, K_PLAYER, K_TEXT /* (ND_EXTRA_LEVELS) a text object: spr is its string */, K_ADD = 0x80 };
+enum { K_SPRITE, K_SCALED, K_QUAD, K_QUAD_ROT, K_PROG, K_PLAYER, K_TEXT /* (ND_EXTRA_LEVELS) a text object: spr is its string */, K_ADD = 0x80 };
 
 /* Colours of the frame: one entry per colour channel of the level (copies,
    HSV, player colours and pulses resolved), then those made per object
@@ -147,6 +148,152 @@ static float player_sx, player_sy;
 static color_t bg_col, g1_col, line_col;
 static int ground_top, ceil_bottom, floor_bottom;
 static bool draw_gfx_grounds;
+
+#define MAX_HITBOXES 900
+typedef struct {
+  float x, y;
+  union {
+    struct { float hw, hh, angle; } box;
+    float radius;
+  } geometry;
+  uint8_t hit, shape, orient;
+} Hitbox;
+_Static_assert(sizeof(Hitbox) == 24, "Hitbox storage must stay compact");
+static Hitbox hitboxes[MAX_HITBOXES];
+static int nhitboxes;
+
+static void scene_add_hitbox(const Level *L, const RObj *o, float x, float y) {
+  if (!O.show_hitboxes || nhitboxes >= MAX_HITBOXES) return;
+  const ObjDef *d = &objdefs[o->type];
+  if (d->hit == HIT_NONE) return;
+  Hitbox *b = &hitboxes[nhitboxes];
+  memset(b, 0, sizeof(*b));
+  b->hit = d->hit;
+  b->shape = d->shape;
+  b->x = x;
+  b->y = y;
+  float sx, sy;
+  obj_scale_xy(L, o, &sx, &sy);
+  if (d->shape == SHAPE_CIRCLE) {
+    b->geometry.radius = d->w10 * 0.1f * scale_of(L, o);
+  } else if (d->shape == SHAPE_SLOPE) {
+    float w = d->w10 * 0.1f * fabsf(sx);
+    float h = d->h10 * 0.1f * fabsf(sy);
+    int xf = obj_xf(o);
+    if (xf < 0) xf = 0;
+    int quarter = xf & 3, flip_x = (xf >> 2) & 1, flip_y = (xf >> 3) & 1;
+    if (quarter & 1) { float t = w; w = h; h = t; }
+    quarter += flip_x && flip_y ? 2 : flip_x ? 1 : flip_y ? 3 : 0;
+    b->geometry.box.hw = w * 0.5f;
+    b->geometry.box.hh = h * 0.5f;
+    b->orient = (uint8_t)(quarter & 3);
+  } else {
+    obj_hitbox(o, &b->geometry.box.hw, &b->geometry.box.hh);
+    if (obj_scale(o)) {
+      if (obj_rot(o) & 256) { float t = sx; sx = sy; sy = t; }
+      b->geometry.box.hw *= fabsf(sx);
+      b->geometry.box.hh *= fabsf(sy);
+    }
+    /* Free-angle hazards and function objects use an oriented-box test;
+       solids keep the axis-aligned dimensions used by solid(). */
+    if (d->hit != HIT_SOLID && obj_xf(o) < 0) {
+      obj_scale_xy(L, o, &sx, &sy);
+      b->geometry.box.hw = d->w10 * 0.05f * fabsf(sx);
+      b->geometry.box.hh = d->h10 * 0.05f * fabsf(sy);
+      b->geometry.box.angle = obj_rot(o) * (6.2831853f / 1024);
+    }
+  }
+  if (d->hx2) {
+    float off = d->hx2 * 0.5f;
+    float a = obj_rot(o) * (6.2831853f / 1024);
+    if (obj_flips(o) & 1) off = -off;
+    b->x += off * cosf(a);
+    b->y -= off * sinf(a);
+  }
+  nhitboxes++;
+}
+
+static color_t scene_hitbox_color(unsigned hit) {
+  if (hit == HIT_HAZARD) return rgb(255, 35, 35);
+  if (hit == HIT_SOLID) return rgb(30, 145, 255);
+  return rgb(35, 255, 100);
+}
+
+static void scene_world_line(float x0, float y0, float x1, float y1, color_t c) {
+  int ax = (int)floorf(wx_to_sx(G, x0) + 0.5f), ay = (int)floorf(wy_to_sy(G, y0) + 0.5f);
+  int bx = (int)floorf(wx_to_sx(G, x1) + 0.5f), by = (int)floorf(wy_to_sy(G, y1) + 0.5f);
+  if ((ay > by ? ay : by) < gfx_y0 || (ay < by ? ay : by) >= gfx_y1) return;
+  int dx = abs(bx - ax), sx = ax < bx ? 1 : -1;
+  int dy = -abs(by - ay), sy = ay < by ? 1 : -1, err = dx + dy;
+  for (;;) {
+    if (ay >= gfx_y0 && ay < gfx_y1) gfx_blend(ax, ay, 1, 1, c, 245);
+    if (ax == bx && ay == by) break;
+    int e2 = 2 * err;
+    if (e2 >= dy) { err += dy; ax += sx; }
+    if (e2 <= dx) { err += dx; ay += sy; }
+  }
+}
+
+static void scene_world_box(float x, float y, float hw, float hh, float angle, color_t c) {
+  float ca = cosf(angle), sa = sinf(angle);
+  float lx[4] = {-hw, hw, hw, -hw}, ly[4] = {-hh, -hh, hh, hh};
+  float px[4], py[4];
+  for (int k = 0; k < 4; k++) {
+    px[k] = x + lx[k] * ca - ly[k] * sa;
+    py[k] = y + lx[k] * sa + ly[k] * ca;
+  }
+  for (int k = 0; k < 4; k++) scene_world_line(px[k], py[k], px[(k + 1) & 3], py[(k + 1) & 3], c);
+}
+
+static float scene_player_half(const Player *p) {
+  if (p->mode == MODE_WAVE) return p->mini ? 3.0f : 5.0f;
+  if (p->mode == MODE_SPIDER) return p->mini ? 8.1f : 13.5f;
+  return p->mini ? 9.0f : 15.0f;
+}
+
+static void scene_draw_hitboxes(void) {
+  bool rotated_death = false, rotated_function = false;
+  for (int i = 0; i < nhitboxes; i++) {
+    const Hitbox *b = &hitboxes[i];
+    color_t c = scene_hitbox_color(b->hit);
+    if (b->geometry.box.angle != 0) {
+      if (b->hit == HIT_HAZARD) rotated_death = true;
+      if (b->hit == HIT_SPECIAL) rotated_function = true;
+    }
+    if (b->shape == SHAPE_CIRCLE) {
+      gfx_ring((int)(wx_to_sx(G, b->x) * 16), (int)(wy_to_sy(G, b->y) * 16),
+               (int)(b->geometry.radius * PX * 16), 16, c, 245, BLEND_NORMAL);
+    } else if (b->shape == SHAPE_SLOPE) {
+      float x[3], y[3], hw = b->geometry.box.hw, hh = b->geometry.box.hh;
+      switch (b->orient & 3) {
+        case 0: x[0] = b->x - hw; y[0] = b->y - hh; x[1] = b->x + hw; y[1] = b->y - hh; x[2] = b->x + hw; y[2] = b->y + hh; break;
+        case 1: x[0] = b->x - hw; y[0] = b->y + hh; x[1] = b->x - hw; y[1] = b->y - hh; x[2] = b->x + hw; y[2] = b->y - hh; break;
+        case 2: x[0] = b->x - hw; y[0] = b->y + hh; x[1] = b->x + hw; y[1] = b->y + hh; x[2] = b->x + hw; y[2] = b->y - hh; break;
+        default: x[0] = b->x - hw; y[0] = b->y - hh; x[1] = b->x + hw; y[1] = b->y - hh; x[2] = b->x - hw; y[2] = b->y + hh; break;
+      }
+      for (int k = 0; k < 3; k++) scene_world_line(x[k], y[k], x[(k + 1) % 3], y[(k + 1) % 3], c);
+    } else {
+      scene_world_box(b->x, b->y, b->geometry.box.hw, b->geometry.box.hh, b->geometry.box.angle, c);
+    }
+  }
+  /* The player has one shared non-rotating collision box, not separate
+     head/body/feet boxes. Free-angle hazard/function tests also rotate that
+     same box by the player's current rotation. */
+  if (!O.hide_player && !G->dead) {
+    float ph = scene_player_half(&G->p);
+    float rot = G->p.rot * 0.017453293f;
+    scene_world_box(G->p.x, G->p.y, ph, ph, 0, rgb(30, 145, 255));
+    if (rotated_death) scene_world_box(G->p.x, G->p.y, ph, ph, rot, rgb(255, 35, 35));
+    if (rotated_function) scene_world_box(G->p.x, G->p.y, ph, ph, rot, rgb(35, 255, 100));
+    if (G->dual) {
+      ph = scene_player_half(&G->p2);
+      rot = G->p2.rot * 0.017453293f;
+      scene_world_box(G->p2.x, G->p2.y, ph, ph, 0, rgb(30, 145, 255));
+      if (rotated_death) scene_world_box(G->p2.x, G->p2.y, ph, ph, rot, rgb(255, 35, 35));
+      if (rotated_function) scene_world_box(G->p2.x, G->p2.y, ph, ph, rot, rgb(35, 255, 100));
+    }
+  }
+}
 
 color_t scene_channel(const Game *g, int ch) { return rgb(g->ch[ch].cur[0], g->ch[ch].cur[1], g->ch[ch].cur[2]); }
 
@@ -351,11 +498,9 @@ static void part_offset(int xf, float dx, float dy, float *ox, float *oy) {
 typedef struct { float cx, cy, m00, m01, m10, m11; bool aligned; } ProgXf;
 typedef struct { int op, n, ct; unsigned a0, a1; float q[16]; } ProgOp;
 
-/* A program is left out of strips beyond 60 units from its anchor. */
-static bool prog_culled(const Item *it, int y0, int y1) {
-  float cy = it->y * 0.25f, s = PX * 0.5f * it->scale / 256;
-  return cy + 60 * s * 2 < y0 || cy - 60 * s * 2 > y1;
-}
+/* Tile-program strip bounds are computed from every decoded op in item_strips().
+   Do not apply a second fixed-distance cutoff here: TOP_BIG and rotated
+   programs can extend beyond any one anchor-relative radius. */
 
 /* screen = centre + M * local (clockwise turn, y up locally, y down on screen) */
 static void prog_xform(const Item *it, ProgXf *m) {
@@ -502,6 +647,9 @@ static uint8_t item_strips(const Item *it) {
 #endif
   } else if (kind == K_SPRITE) {
     gfx_sprite_rows(it->spr, (it->y + 2) >> 2, it->xf, &r0, &r1);
+  } else if (kind == K_QUAD || kind == K_QUAD_ROT) {
+    if (kind == K_QUAD_ROT) gfx_sprite_ex_quad_rot_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
+    else gfx_sprite_ex_quad_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
   } else if (kind != K_PLAYER) {
     gfx_sprite_ex_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
   }
@@ -518,9 +666,11 @@ static void prepare_items(void) {
   for (int k = 0; k < nitems; k++) {
     const Item *it = &items[order[k]];
     first[k] = STRIPS;
-    if ((it->kind & 0x7f) == K_PROG)
-      for (int s = 0; s < STRIPS; s++)
-        if (!prog_culled(it, s * STRIP_H, s * STRIP_H + STRIP_H)) { first[k] = (uint8_t)s; break; }
+    if ((it->kind & 0x7f) == K_PROG) {
+      /* Use the exact same decoded geometry bounds as scene drawing. */
+      first[k] = it->strips & 15;
+      if (first[k] >= STRIPS) first[k] = STRIPS;
+    }
     count[first[k]]++;
   }
   for (int s = 0; s < STRIPS; s++)
@@ -543,10 +693,26 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
   G = g;
   O = *o;
   nitems = 0;
+  nhitboxes = 0;
   const Level *L = g->L;
   bg_col = scene_channel(g, CH_BG);
   g1_col = scene_channel(g, CH_G1);
   line_col = scene_channel(g, CH_LINE);
+  if (L->anim_count >= 2 && L->anim_count <= 17 && L->anim_speed < 5) {
+    static const float durations[5] = {7.0f, 4.0f, 2.0f, 1.0f, 0.3f};
+    float duration = durations[L->anim_speed];
+    float phase = o->time / duration;
+    unsigned step = (unsigned)phase % L->anim_count;
+    float blend = phase - floorf(phase);
+    unsigned next = (step + 1) % L->anim_count;
+    int br[3], gr[3];
+    for (int k = 0; k < 3; k++) {
+      br[k] = (int)(L->anim_bg[step][k] + (L->anim_bg[next][k] - L->anim_bg[step][k]) * blend + .5f);
+      gr[k] = (int)(L->anim_g1[step][k] + (L->anim_g1[next][k] - L->anim_g1[step][k]) * blend + .5f);
+    }
+    bg_col = rgb(br[0], br[1], br[2]);
+    g1_col = rgb(gr[0], gr[1], gr[2]);
+  }
   float cam_x = g->cam_x;
   float pulse = pulse_amount();
   unsigned coin_frame = (unsigned)(o->time * 8) & 3;
@@ -570,7 +736,17 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
   } else {
     level_iter(L, cam_x - 90, cam_x + VIEW_W + 90, &it);
   }
-  for (const RObj *ob; (ob = level_next(&it));) {
+  for (const RObj *source; (source = level_next(&it));) {
+    /* Normalize legacy colourable slab variants in the actual scene-render
+     * path. Thumbnail snapshots use this loop directly, so normalizing only
+     * in obj_make()/the custom-level window is not sufficient. */
+    RObj normalized;
+    const RObj *ob = source;
+    if (source->type == OT_GRAD_SLAB || (source->type >= OT_SLAB0 && source->type <= OT_SLAB3)) {
+      normalized = *source;
+      normalized.type = OT_PLANK;
+      ob = &normalized;
+    }
     unsigned i = it.gi;
     const ObjDef *d = &objdefs[ob->type];
     const LStyle *st = obj_style(L, ob);
@@ -603,6 +779,8 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
     }
     if (obx < cam_x - 90 || obx >= cam_x + VIEW_W + 90) continue;
     if ((d->special == SP_COIN || d->special == SP_KEY) && game_used(g, ob, i)) continue;
+    if (O.show_hitboxes && !(ob->paint && (st_flags(obj_style(L, ob)) & STF_NOTOUCH) && !o->editor))
+      scene_add_hitbox(L, ob, obx, oby);
     /* low detail: no decoration, but for the pixel art Dash is built of (Geometry Dash's own low detail mode only
      * leaves out objects marked High Detail, and its main levels have none) */
     if (o->low_detail && d->hit == HIT_NONE && !o->editor && !(d->nparts && (OBJ_PART(d, 0)->flags & PF_TERRAIN))) continue;
@@ -641,7 +819,7 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
     int alpha = (int)(fade * galpha + .5f);
     if (d->special == SP_COIN && (o->coins_saved >> game_coin_index(L, i) & 1)) alpha = alpha * 2 / 5;
     if (d->anim == ANIM_SAW || d->anim == ANIM_SPIN)
-      angle += (d->anim == ANIM_SAW ? 360.f : 180.f) * o->time * ((i * 2654435761u >> 16 & 1) ? -1 : 1);
+      angle += (d->anim == ANIM_SAW ? 360.f : 180.f) * o->time;
     else if (d->anim == ANIM_INVIS && !o->editor) {
       /* invisible objects show faintly near the player */
       float dist = fabsf(obx - g->p.x);
@@ -685,7 +863,7 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
       if (pt->flags & PF_PULSE) psc = (int)(psc * (1 + 0.22f * pulse));
       if (pt->flags & PF_HALF) psc *= 2;
       int a16 = (int)(angle * 16);
-      int kind = pt->prog ? K_PROG : (pt->flags & PF_QUAD) ? K_QUAD : (psc != 256 || a16) ? K_SCALED : K_SPRITE;
+      int kind = pt->prog ? K_PROG : (pt->flags & PF_QUAD) ? (d->anim == ANIM_SAW ? K_QUAD_ROT : K_QUAD) : (psc != 256 || a16) ? K_SCALED : K_SPRITE;
       int ct = pt->prog ? base : part_pal(pt->ctype, base, detail, painted);
       if (pt->ctype == CT_GLOW) kind |= K_ADD;
       int layer = pt->layer;
@@ -729,6 +907,50 @@ static bool icon_air;
 
 void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale, color_t p1, color_t p2, bool upside, unsigned alpha) {
   int x16 = (int)(cx * 16), y16 = (int)(cy * 16), a16 = (int)(rot * 16);
+  /* Cherri artwork is full-colour and deliberately bypasses player tinting. */
+  if ((p1 == rgb(255, 255, 0) && p2 == rgb(255, 0, 125)) ||
+      (p1 == rgb(255, 0, 125) && p2 == rgb(255, 255, 0))) {
+    int cherri = -1;
+    switch (mode) {
+      case MODE_CUBE: cherri = SPR_CHERRI_CUBE98; break;
+      case MODE_SHIP: cherri = SPR_CHERRI_SHIP47; break;
+      case MODE_BALL: cherri = SPR_CHERRI_BALL1; break;
+      case MODE_UFO: cherri = SPR_CHERRI_UFO37; break;
+      case MODE_WAVE: cherri = SPR_CHERRI_WAVE17; break;
+      case MODE_SWING: cherri = SPR_CHERRI_SWING41; break;
+      default: break;
+    }
+    if (cherri >= 0) {
+      /* Give the narrower Cherri designs a little extra presence in the icon preview. */
+      float cherri_scale = scale;
+      if (mode == MODE_SWING)
+        cherri_scale *= 1.15f * 1.04f;
+      else if (mode == MODE_BALL || mode == MODE_UFO)
+        cherri_scale *= 1.15f;
+      else if (mode == MODE_SHIP)
+        cherri_scale *= 1.20f;
+      else if (mode == MODE_CUBE)
+        cherri_scale *= 0.96f;
+      else if (mode == MODE_WAVE)
+        cherri_scale *= 0.95f * 1.04f;
+      if (mode == MODE_UFO) {
+        gfx_sprite_ex_y(cherri, x16, y16, a16, (int)(256 * cherri_scale), 218, upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
+      } else if (mode == MODE_WAVE) {
+        /* The wave artwork's visual core sits left of the image centre.
+           Offset its draw anchor so that core, not the arrow's full-image
+           centre, stays on the wave's gameplay hitbox. Keep hitbox geometry
+           and the established sprite scale unchanged. */
+        float offset = 3.5f * cherri_scale;
+        float angle = rot * 3.14159265f / 180.0f;
+        int wave_x16 = x16 - (int)(offset * cosf(angle) * 16.0f) + 5 * 16;
+        int wave_y16 = y16 - (int)(offset * sinf(angle) * 16.0f) + 1 * 16;
+        gfx_sprite_ex(cherri, wave_x16, wave_y16, a16, (int)(256 * cherri_scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
+      } else {
+        gfx_sprite_ex(cherri, x16, y16, a16, (int)(256 * cherri_scale), upside ? XF_FLIPY : 0, 0xffff, alpha, BLEND_NORMAL);
+      }
+      return;
+    }
+  }
   if (mode == MODE_SHIP || mode == MODE_UFO) {
     bool ship = mode == MODE_SHIP;
     float r = rot * 3.14159265f / 180.f, s = upside ? -1.f : 1.f;
@@ -807,7 +1029,6 @@ void scene_draw_player_icon(int mode, float cx, float cy, float rot, float scale
 /* No FPU (the TI-Nspire and Casio calculators): the same with the turn in 65536ths and the points in 256ths of a
    pixel (an op's corners came out of floats on every strip: a third of a frame of the last levels) */
 static void draw_prog(const Item *it) {
-  if (prog_culled(it, gfx_y0, gfx_y1)) return;
   ProgXf m;
   prog_xform(it, &m);
   const int32_t cx = it->x * 64, cy = it->y * 64;   /* (1/4 px to 1/256) */
@@ -877,7 +1098,6 @@ static void draw_prog(const Item *it) {
 }
 #else
 static void draw_prog(const Item *it) {
-  if (prog_culled(it, gfx_y0, gfx_y1)) return;
   ProgXf m;
   prog_xform(it, &m);
   const float cx = m.cx, cy = m.cy, m00 = m.m00, m01 = m.m01, m10 = m.m10, m11 = m.m11;
@@ -1065,11 +1285,10 @@ void scene_draw(void) {
       continue;
     }
 #endif
-    const Sprite *s = sprite_def(it->spr);
-    int ext = (s->w > s->h ? s->w : s->h) * (it->scale > 256 ? it->scale : 256) / 256 + 2;
-    if (kind == K_QUAD) ext *= 2;
-    int y = it->y >> 2;
-    if (y + ext < gfx_y0 || y - ext > gfx_y1) continue;
+    /* item_strips() already computes the exact rotated/scaled sprite bounds.
+       A second centre-based estimate here used the unrotated maximum dimension,
+       which underestimates the vertical reach of large diagonal rotations and
+       drops whole strips from large saws and other rotating objects. */
     color_t c;
     int mode;
     unsigned pa;
@@ -1082,8 +1301,12 @@ void scene_draw(void) {
     if (kind == K_SCALED) {
       /* 90 degree transforms are expressed as rotation + flips for the bilinear path */
       gfx_sprite_ex(it->spr, it->x * 4, it->y * 4, a16, it->scale, fl, c, it->alpha + 1, mode);
+    } else if (kind == K_QUAD_ROT) {
+      /* Directional saw quarters must rotate, never mirror. */
+      for (int q = 0; q < 4; q++)
+        gfx_sprite_ex(it->spr, it->x * 4, it->y * 4, a16 + q * 90 * 16, it->scale, 0, c, it->alpha + 1, mode);
     } else {
-      /* the sprite is the top right quarter; the others are its mirror images */
+      /* The sprite is the top-right quarter; the other copies are mirrored. */
       for (int q = 0; q < 4; q++) {
         int qf = (q == 1 || q == 2 ? XF_FLIPX : 0) | (q >= 2 ? XF_FLIPY : 0);
         gfx_sprite_ex(it->spr, it->x * 4, it->y * 4, a16, it->scale, qf | XF_ANCHOR, c, it->alpha + 1, mode);
@@ -1098,6 +1321,7 @@ void scene_draw(void) {
     scene_ground(g1_col, line_col, G->ground_x, ceil_bottom, true, true);
   }
   fx_draw();
+  if (O.show_hitboxes) scene_draw_hitboxes();
 #if ND_EXTRA_LEVELS
   /* a mirror portal's flip: the view turns over about its centre (the hud stays) */
   if (G->mirror_t > 0 && !O.editor) {

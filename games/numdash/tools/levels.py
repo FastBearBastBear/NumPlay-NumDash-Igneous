@@ -938,7 +938,7 @@ def emit_objdefs():
     h.append('extern const ObjPart objparts[];')
     h.append('#define OBJ_PART(d, k) (&objparts[(d)->part0 + (k)])')
     h.append('#define EDITOR_TYPES %d' % len(od.EDITOR))
-    h.append('extern const uint8_t editor_types[EDITOR_TYPES];')
+    h.append('extern const uint16_t editor_types[EDITOR_TYPES];')
     h.append('#endif')
     (ROOT / 'src/objdefs.h').write_text('\n'.join(h) + '\n')
 
@@ -988,7 +988,7 @@ def emit_objdefs():
         c.append('  ' + ','.join(parts_out[i:i + 4]) + ',')
     c.append('#endif')
     c.append('};')
-    c.append('const uint8_t editor_types[EDITOR_TYPES] = {' + ','.join('OT_' + n for n in od.EDITOR) + '};')
+    c.append('const uint16_t editor_types[EDITOR_TYPES] = {' + ','.join('OT_' + n for n in od.EDITOR) + '};')
     (ROOT / 'src/objdefs.c').write_text('\n'.join(c) + '\n')
 
 

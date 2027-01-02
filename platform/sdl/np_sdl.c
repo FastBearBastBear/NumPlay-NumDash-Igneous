@@ -33,7 +33,7 @@ static SDL_Texture *tex;
 static uint16_t fb[EADK_SCREEN_WIDTH * EADK_SCREEN_HEIGHT];
 static bool dirty, quitting, headless, started;
 static bool tapped[SDL_SCANCODE_COUNT];
-static uint64_t t0, last_present;
+static uint64_t t0;
 
 /* ---- scripted keys and pictures (tests) ---- */
 static const struct {
@@ -135,11 +135,10 @@ static void start(void) {
 }
 
 static void present(void) {
-#ifdef __EMSCRIPTEN__
-  emscripten_sleep(0); /* (the page gets its turn: the game's loop never returns, Asyncify lets it pause) */
-#endif
-  last_present = SDL_GetTicks();
   if (!dirty || headless) return;
+#ifdef __EMSCRIPTEN__
+  emscripten_sleep(0); /* (yield once after a complete frame, not during strip uploads) */
+#endif
   dirty = false;
   SDL_UpdateTexture(tex, NULL, fb, EADK_SCREEN_WIDTH * 2);
   SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
@@ -156,7 +155,6 @@ static void pump(void) {
     if (e.type == SDL_EVENT_KEY_DOWN) tapped[e.key.scancode] = true; /* (a tap shorter than a frame still counts) */
   }
   script_shots(SDL_GetTicks() - t0);
-  if (SDL_GetTicks() - last_present >= 16) present();
 }
 
 /* ---- the screen ---- */
@@ -169,7 +167,6 @@ void eadk_display_push_rect(eadk_rect_t r, const eadk_color_t *px) {
       if (r.x + x < EADK_SCREEN_WIDTH) fb[sy * EADK_SCREEN_WIDTH + r.x + x] = px[y * r.width + x];
   }
   dirty = true;
-  if (SDL_GetTicks() - last_present >= 16) pump();
 }
 void eadk_display_push_rect_uniform(eadk_rect_t r, eadk_color_t c) {
   start();
@@ -185,8 +182,9 @@ void eadk_display_pull_rect(eadk_rect_t r, eadk_color_t *px) {
     }
 }
 bool eadk_display_wait_for_vblank(void) {
+  /* Poll input here, but don't display the old/partially updated frame.
+     The completed frame is presented by the frame-end sleep. */
   pump();
-  present();
   return true;
 }
 
@@ -196,25 +194,24 @@ static const struct {
   eadk_key_t key;
 } KEYS[] = {
   {SDL_SCANCODE_LEFT, eadk_key_left}, {SDL_SCANCODE_RIGHT, eadk_key_right}, {SDL_SCANCODE_UP, eadk_key_up},
-  {SDL_SCANCODE_DOWN, eadk_key_down}, {SDL_SCANCODE_RETURN, eadk_key_ok}, {SDL_SCANCODE_KP_ENTER, eadk_key_exe},
-  {SDL_SCANCODE_SPACE, eadk_key_exe}, {SDL_SCANCODE_ESCAPE, eadk_key_back}, {SDL_SCANCODE_HOME, eadk_key_home},
-  {SDL_SCANCODE_LSHIFT, eadk_key_shift}, {SDL_SCANCODE_RSHIFT, eadk_key_shift}, {SDL_SCANCODE_LALT, eadk_key_alpha},
-  {SDL_SCANCODE_RALT, eadk_key_alpha}, {SDL_SCANCODE_TAB, eadk_key_toolbox}, {SDL_SCANCODE_BACKSPACE, eadk_key_backspace},
-  {SDL_SCANCODE_DELETE, eadk_key_backspace}, {SDL_SCANCODE_V, eadk_key_var}, {SDL_SCANCODE_X, eadk_key_xnt},
-  {SDL_SCANCODE_0, eadk_key_zero}, {SDL_SCANCODE_1, eadk_key_one}, {SDL_SCANCODE_2, eadk_key_two},
-  {SDL_SCANCODE_3, eadk_key_three}, {SDL_SCANCODE_4, eadk_key_four}, {SDL_SCANCODE_5, eadk_key_five},
-  {SDL_SCANCODE_6, eadk_key_six}, {SDL_SCANCODE_7, eadk_key_seven}, {SDL_SCANCODE_8, eadk_key_eight},
-  {SDL_SCANCODE_9, eadk_key_nine}, {SDL_SCANCODE_KP_0, eadk_key_zero}, {SDL_SCANCODE_KP_1, eadk_key_one},
-  {SDL_SCANCODE_KP_2, eadk_key_two}, {SDL_SCANCODE_KP_3, eadk_key_three}, {SDL_SCANCODE_KP_4, eadk_key_four},
-  {SDL_SCANCODE_KP_5, eadk_key_five}, {SDL_SCANCODE_KP_6, eadk_key_six}, {SDL_SCANCODE_KP_7, eadk_key_seven},
-  {SDL_SCANCODE_KP_8, eadk_key_eight}, {SDL_SCANCODE_KP_9, eadk_key_nine}, {SDL_SCANCODE_EQUALS, eadk_key_plus},
-  {SDL_SCANCODE_KP_PLUS, eadk_key_plus}, {SDL_SCANCODE_MINUS, eadk_key_minus}, {SDL_SCANCODE_KP_MINUS, eadk_key_minus},
-  {SDL_SCANCODE_KP_MULTIPLY, eadk_key_multiplication}, {SDL_SCANCODE_SLASH, eadk_key_division},
-  {SDL_SCANCODE_KP_DIVIDE, eadk_key_division}, {SDL_SCANCODE_PERIOD, eadk_key_dot}, {SDL_SCANCODE_COMMA, eadk_key_comma},
-  {SDL_SCANCODE_LEFTBRACKET, eadk_key_left_parenthesis}, {SDL_SCANCODE_RIGHTBRACKET, eadk_key_right_parenthesis},
-  {SDL_SCANCODE_E, eadk_key_exp}, {SDL_SCANCODE_L, eadk_key_ln}, {SDL_SCANCODE_S, eadk_key_sine},
-  {SDL_SCANCODE_C, eadk_key_cosine}, {SDL_SCANCODE_T, eadk_key_tangent}, {SDL_SCANCODE_P, eadk_key_pi},
-  {SDL_SCANCODE_R, eadk_key_sqrt}, {SDL_SCANCODE_Q, eadk_key_square}, {SDL_SCANCODE_A, eadk_key_ans},
+  {SDL_SCANCODE_DOWN, eadk_key_down}, {SDL_SCANCODE_RETURN, eadk_key_ok}, {SDL_SCANCODE_SPACE, eadk_key_exe},
+  {SDL_SCANCODE_ESCAPE, eadk_key_back}, {SDL_SCANCODE_END, eadk_key_back}, {SDL_SCANCODE_HOME, eadk_key_home},
+  {SDL_SCANCODE_LSHIFT, eadk_key_shift}, {SDL_SCANCODE_RSHIFT, eadk_key_shift},
+  {SDL_SCANCODE_TAB, eadk_key_toolbox},
+  {SDL_SCANCODE_N, eadk_key_backspace},
+  {SDL_SCANCODE_X, eadk_key_xnt}, {SDL_SCANCODE_X, eadk_key_dot},
+  {SDL_SCANCODE_Z, eadk_key_zero},
+  {SDL_SCANCODE_COMMA, eadk_key_alpha}, {SDL_SCANCODE_PERIOD, eadk_key_comma},
+  {SDL_SCANCODE_EQUALS, eadk_key_plus}, {SDL_SCANCODE_KP_PLUS, eadk_key_plus},
+  {SDL_SCANCODE_MINUS, eadk_key_minus}, {SDL_SCANCODE_KP_MINUS, eadk_key_minus},
+  {SDL_SCANCODE_SLASH, eadk_key_division}, {SDL_SCANCODE_GRAVE, eadk_key_division},
+  {SDL_SCANCODE_H, eadk_key_power},
+  {SDL_SCANCODE_1, eadk_key_one}, {SDL_SCANCODE_2, eadk_key_two}, {SDL_SCANCODE_3, eadk_key_three},
+  {SDL_SCANCODE_4, eadk_key_four}, {SDL_SCANCODE_5, eadk_key_five}, {SDL_SCANCODE_6, eadk_key_six},
+  {SDL_SCANCODE_7, eadk_key_seven}, {SDL_SCANCODE_8, eadk_key_eight}, {SDL_SCANCODE_9, eadk_key_nine},
+  {SDL_SCANCODE_KP_1, eadk_key_one}, {SDL_SCANCODE_KP_2, eadk_key_two}, {SDL_SCANCODE_KP_3, eadk_key_three},
+  {SDL_SCANCODE_KP_4, eadk_key_four}, {SDL_SCANCODE_KP_5, eadk_key_five}, {SDL_SCANCODE_KP_6, eadk_key_six},
+  {SDL_SCANCODE_KP_7, eadk_key_seven}, {SDL_SCANCODE_KP_8, eadk_key_eight}, {SDL_SCANCODE_KP_9, eadk_key_nine}
 };
 
 eadk_keyboard_state_t eadk_keyboard_scan(void) {
@@ -242,6 +239,18 @@ eadk_event_t eadk_event_get(int32_t *timeout) {
   } while (SDL_GetTicks() < until);
   if (timeout) *timeout = 0;
   return eadk_event_none;
+}
+
+/* Mouse coordinates in the same logical space as the NumDash screen. */
+uint32_t np_pointer(int *x, int *y) {
+  start();
+  float mx = 0, my = 0, lx = 0, ly = 0;
+  SDL_MouseButtonFlags buttons = SDL_GetMouseState(&mx, &my);
+  if (ren) SDL_RenderCoordinatesFromWindow(ren, mx, my, &lx, &ly);
+  if (x) *x = (int)lx;
+  if (y) *y = (int)ly;
+  return ((buttons & SDL_BUTTON_LMASK) ? 1u : 0u) |
+         ((buttons & SDL_BUTTON_RMASK) ? 2u : 0u);
 }
 
 /* ---- time, chance, the rest ---- */
@@ -291,7 +300,13 @@ static void storage_path(char *p, size_t n) {
 #ifdef __EMSCRIPTEN__
 /* in a browser: the records in the page's localStorage, as base64 */
 EM_JS(int, web_load, (const char *key, uint8_t *buf, int max), {
-  var v = localStorage.getItem(UTF8ToString(key));
+  var baseKey = UTF8ToString(key);
+  var scopedKey = window.numdashRunPortStorageKey
+    ? window.numdashRunPortStorageKey(baseKey) : baseKey;
+  var v = localStorage.getItem(scopedKey);
+  /* Keep pre-Run-Port browser saves available to guests only. Never import a
+     shared legacy save into a signed-in account. */
+  if (!v && scopedKey === baseKey + ":guest") v = localStorage.getItem(baseKey);
   if (!v) return 0;
   var b = atob(v), n = Math.min(b.length, max);
   for (var i = 0; i < n; i++) HEAPU8[buf + i] = b.charCodeAt(i);
@@ -300,7 +315,15 @@ EM_JS(int, web_load, (const char *key, uint8_t *buf, int max), {
 EM_JS(void, web_save, (const char *key, const uint8_t *buf, int n), {
   var s = "";
   for (var i = 0; i < n; i++) s += String.fromCharCode(HEAPU8[buf + i]);
-  try { localStorage.setItem(UTF8ToString(key), btoa(s)); } catch (e) {}
+  var baseKey = UTF8ToString(key);
+  var scopedKey = window.numdashRunPortStorageKey
+    ? window.numdashRunPortStorageKey(baseKey) : baseKey;
+  var encoded = btoa(s);
+  try {
+    localStorage.setItem(scopedKey, encoded);
+    if (window.numdashRunPortOnStorageChanged)
+      window.numdashRunPortOnStorageChanged(encoded);
+  } catch (e) {}
 });
 #endif
 uint8_t *np_storage(uint32_t *size) {

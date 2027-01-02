@@ -18,6 +18,9 @@ CYAN_D = hexc('0090d0')
 GOLD_L = hexc('fff45a')
 GOLD = hexc('ffc800')
 GOLD_D = hexc('e07800')
+SILVER_L = hexc('f4f6f8')
+SILVER_D = hexc('778391')
+SILVER = hexc('b5bec9')
 
 
 class Px:
@@ -317,7 +320,7 @@ def star(d, color=GOLD):
         r = d / 2 - 0.5 if i % 2 == 0 else d * 0.21
         pts.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
     m = c.poly(pts)
-    outlined(c, m, c.vgrad(GOLD_L, GOLD_D, cy - d / 2, cy + d / 2) if color == GOLD else color, outline=1.0)
+    outlined(c, m, c.vgrad(GOLD_L, GOLD_D, cy - d / 2, cy + d / 2) if color == GOLD else (c.vgrad(SILVER_L, SILVER_D, cy - d / 2, cy + d / 2) if color == SILVER else color), outline=1.0)
     return c
 
 
@@ -387,8 +390,10 @@ def ui_sprites():
     add('nav_arrow', nav_arrow(22, 50))
     for k in range(1, 6):
         add('face%d' % k, diff_face(k))
-    add('star_ui', star(12))
-    add('star_big', star(22))
+    add('star_ui', star(12, SILVER))
+    add('star_ui_gold', star(12, GOLD))
+    add('star_big', star(22, SILVER))
+    add('star_big_gold', star(22, GOLD))
     add('coin_ui', coin_icon(14))
     add('coin_ui_empty', coin_icon(14, False))
     add('coin_big', coin_icon(26))
