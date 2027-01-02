@@ -1667,7 +1667,7 @@
   }
   async function downloadPendingForTesting(id, kind, button) {
     const originalLabel = button?.textContent || 'DOWNLOAD FOR TESTING';
-    if (button) { button.disabled = true; button.textContent = 'DOWNLOADING…'; }
+    if (button) { button.disabled = true; button.textContent = 'ADDING TO LIBRARY…'; }
     try {
       const adminCheck = await client.rpc('is_levelhub_admin');
       if (adminCheck.error) throw new Error('Could not verify administrator access: '+adminCheck.error.message);
@@ -1684,15 +1684,22 @@
       const response=await fetch(data.signedUrl);
       if(!response.ok)throw new Error('The pending level download failed ('+response.status+').');
       const bytes=new Uint8Array(await response.arrayBuffer());
-      if(!window.numdashDownloadPendingBytes)throw new Error('Calculator transfer is not ready. Open the NumWorks USB Transfer section, connect the calculator or choose USE PORT, then try again.');
+      if(!window.numdashAddModerationLevel)throw new Error('The browser level library is not ready. Refresh the page and try again.');
       const parent=kind==='update'?(row.parent||{}):row;
       const name=parent.name||row.level_name||'Pending Level';
-      const result=await window.numdashDownloadPendingBytes(name,bytes);
-      if(result!==true)throw new Error('The calculator transfer did not complete. Check the NumWorks USB Transfer status for the reason; the pending item was not published.');
-      status('Downloaded pending '+(kind==='update'?'update':'level')+' “'+name+'” directly to the selected calculator slot for testing. The moderation item remains pending.');
+      await window.numdashAddModerationLevel(bytes,{
+        name,
+        creator:parent.creator_name||'',
+        description:parent.description||'',
+        requestedStars:Number(parent.requested_stars)||0,
+        officialStars:0,
+        difficultyOverride:''
+      });
+      if(!window.numdashSelectedRecord)throw new Error('The level was added, but the library did not select it. Select it in My Browser Library before transferring.');
+      status('Added “'+name+'” to My Browser Library and selected it automatically. Open NUMWORKS USB TRANSFER and choose DOWNLOAD TO CALCULATOR to install it in your selected slot. This action does not publish or approve the pending item.');
     } catch(e) {
       const message=e?.message||String(e);
-      status('Could not download pending item for testing: '+message);
+      status('Could not add pending item to My Browser Library: '+message);
       alert('Could not download pending level for testing: '+message);
     } finally {
       if (button) { button.disabled = false; button.textContent = originalLabel; }
