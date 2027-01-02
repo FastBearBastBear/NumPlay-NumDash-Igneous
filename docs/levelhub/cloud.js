@@ -2110,7 +2110,7 @@
   async function replaceCalclistThumbnail(type,id,input,button) {
     const file=input?.files?.[0];
     if(!file){alert('Choose a thumbnail image first.');return;}
-    if(!/^image\\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>5*1024*1024){alert('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');return;}
+    if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>5*1024*1024){alert('Use a JPG, PNG, WEBP, or GIF image no larger than 5 MB.');return;}
     const gate=await client.rpc('is_levelhub_admin');
     if(gate.error||gate.data!==true){alert('Administrator access is required to replace Calclist thumbnails.');return;}
     const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
