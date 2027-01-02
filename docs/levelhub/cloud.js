@@ -777,11 +777,14 @@
     const selectedStars=Number(level.data.official_stars)||Number(level.data.requested_stars)||0;
     let position=rows.length;
     if(selectedStars>0&&rows.length){
-      const rated=rows.map(row=>({row,stars:Number(row.levels?.official_stars)||Number(row.levels?.requested_stars)||0})).filter(item=>item.stars>0);
+      const rated=rows.map(row=>({row,stars:Number(row.levels?.official_stars)||Number(row.levels?.requested_stars)||0}))
+        .filter(item=>item.stars>0);
       if(rated.length){
-        rated.sort((a,b)=>Math.abs(a.stars-selectedStars)-Math.abs(b.stars-selectedStars)||Number(a.row.position)-Number(b.row.position));
-        const nearest=rated[0];
-        position=Number(nearest.row.position)+(selectedStars>=nearest.stars?1:0);
+        // Prefer an exact star match; otherwise use the closest rating.
+        // Insert before that entry so the new level starts its rating group.
+        rated.sort((a,b)=>Math.abs(a.stars-selectedStars)-Math.abs(b.stars-selectedStars)
+          ||a.stars-b.stars||Number(a.row.position)-Number(b.row.position));
+        position=Number(rated[0].row.position);
       }
     }
     position=Math.max(0,Math.min(rows.length,position));
@@ -2018,7 +2021,6 @@
     }
     await renderCalclistAdmin();
   }
-  const calclistAdminPages={calclist:1,impossible:1};
   async function renderCalclistAdmin() {
     const host=$('calclistAdminEntries');
     const [results,meta]=await Promise.all([
@@ -2030,15 +2032,11 @@
     if(results.some(r=>r.error)||meta.error){host.innerHTML='<div class="empty">Could not load list administration.</div>';return;}
     for(const row of (meta.data||[]))calclistMetadata[row.list_type]=row.gd_list_id||'';
     host.innerHTML=results.map((result,index)=>{
-      const type=index?'impossible':'calclist',rows=result.data||[],pageCount=Math.max(1,Math.ceil(rows.length/6));
-      calclistAdminPages[type]=Math.min(calclistAdminPages[type]||1,pageCount);
-      const start=(calclistAdminPages[type]-1)*6,visible=rows.slice(start,start+6);
-      const pageNav=pageCount>1?'<nav class="community-level-pagination"><button type="button" class="community-page-arrow" data-calclist-admin-page="'+type+':'+Math.max(1,calclistAdminPages[type]-1)+'" '+(calclistAdminPages[type]===1?'disabled':'')+'>‹</button><span class="community-page-number">'+calclistAdminPages[type]+' / '+pageCount+'</span><button type="button" class="community-page-arrow" data-calclist-admin-page="'+type+':'+Math.min(pageCount,calclistAdminPages[type]+1)+'" '+(calclistAdminPages[type]===pageCount?'disabled':'')+'>›</button></nav>':'';
-      return '<article class="clouditem"><h3>'+calclistTitle(type)+'</h3><div class="cloudbar"><input class="field" id="gdListId-'+type+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash list ID" value="'+esc(calclistMetadata[type])+'"><button class="blue" data-save-list-id="'+type+'">SAVE LIST ID</button></div>'+ (rows.length?visible.map((r,i)=>
-        '<div class="calclist-admin-row"><div><b>'+(start+i+1)+'. '+esc(r.levels.name)+'</b><div class="calclist-meta">'+esc(r.levels.creator_name||'UNKNOWN')+'</div><input class="field" id="gdLevelId-'+type+'-'+r.level_id+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash level ID" value="'+esc(r.gd_level_id||'')+'"><button class="blue" data-save-level-id="'+type+':'+r.level_id+'">SAVE LEVEL ID</button></div><div class="admin-sort"><button class="gray" data-clmove="'+type+':'+r.level_id+':-1" aria-label="Move up">↑</button><button class="gray" data-clmove="'+type+':'+r.level_id+':1" aria-label="Move down">↓</button><button class="red" data-clremove="'+type+':'+r.level_id+'">×</button></div></div>'
-      ).join(''):'<p class="calclist-meta">No entries yet.</p>')+pageNav+'</article>';
+      const type=index?'impossible':'calclist',rows=result.data||[];
+      return '<article class="clouditem"><h3>'+calclistTitle(type)+'</h3><div class="cloudbar"><input class="field" id="gdListId-'+type+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash list ID" value="'+esc(calclistMetadata[type])+'"><button class="blue" data-save-list-id="'+type+'">SAVE LIST ID</button></div>'+ (rows.length?rows.map((r,i)=>
+        '<div class="calclist-admin-row"><div><b>'+(i+1)+'. '+esc(r.levels.name)+'</b><div class="calclist-meta">'+esc(r.levels.creator_name||'UNKNOWN')+'</div><input class="field" id="gdLevelId-'+type+'-'+r.level_id+'" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Geometry Dash level ID" value="'+esc(r.gd_level_id||'')+'"><button class="blue" data-save-level-id="'+type+':'+r.level_id+'">SAVE LEVEL ID</button></div><div class="admin-sort"><button class="gray" data-clmove="'+type+':'+r.level_id+':-1" aria-label="Move up">↑</button><button class="gray" data-clmove="'+type+':'+r.level_id+':1" aria-label="Move down">↓</button><button class="red" data-clremove="'+type+':'+r.level_id+'">×</button></div></div>'
+      ).join(''):'<p class="calclist-meta">No entries yet.</p>')+'</article>';
     }).join('');
-    host.querySelectorAll('[data-calclist-admin-page]').forEach(b=>b.onclick=()=>{const [type,page]=b.dataset.calclistAdminPage.split(':');calclistAdminPages[type]=Number(page);renderCalclistAdmin();});
     host.querySelectorAll('[data-clmove]').forEach(b=>b.onclick=()=>moveCalclist(b.dataset.clmove));
     host.querySelectorAll('[data-clremove]').forEach(b=>b.onclick=()=>removeCalclist(b.dataset.clremove));
     host.querySelectorAll('[data-save-list-id]').forEach(b=>b.onclick=()=>saveCalclistListId(b.dataset.saveListId));
@@ -2067,9 +2065,11 @@
       const rated=rows.map(row=>({row,stars:Number(row.levels?.official_stars)||Number(row.levels?.requested_stars)||0}))
         .filter(item=>item.stars>0);
       if(rated.length){
-        rated.sort((a,b)=>Math.abs(a.stars-selectedStars)-Math.abs(b.stars-selectedStars)||a.row.position-b.row.position);
-        const nearest=rated[0];
-        position=Number(nearest.row.position)+(selectedStars>=nearest.stars?1:0);
+        // Prefer an exact star match; otherwise use the closest rating.
+        // Insert before that entry so the new level starts its rating group.
+        rated.sort((a,b)=>Math.abs(a.stars-selectedStars)-Math.abs(b.stars-selectedStars)
+          ||a.stars-b.stars||Number(a.row.position)-Number(b.row.position));
+        position=Number(rated[0].row.position);
       }
     }
     position=Math.max(0,Math.min(rows.length,position));
