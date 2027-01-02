@@ -163,19 +163,6 @@
       if(!collapsed)refreshStorageUsage();
     });
   })();
-  /* Previous one-off storage toggle replaced by the persistent handler. */
-  /*
-  $('storageCollapse').addEventListener('click', () => {
-    const panel = $('adminStorageMeter');
-    const collapsed = panel.classList.toggle('is-collapsed');
-    const button = $('storageCollapse');
-    button.textContent = collapsed ? '▸' : '▾';
-    button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    button.setAttribute('aria-label', (collapsed ? 'Expand' : 'Collapse') + ' Server Storage');
-    button.title = (collapsed ? 'Expand' : 'Collapse') + ' Server Storage';
-    if (!collapsed) refreshStorageUsage();
-  });
-  */
   async function refreshNotifications() {
     const panel = $('accountInbox');
     if (!session) { panel.classList.add('hidden'); return; }
