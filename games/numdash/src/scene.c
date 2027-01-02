@@ -818,7 +818,7 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
     int alpha = (int)(fade * galpha + .5f);
     if (d->special == SP_COIN && (o->coins_saved >> game_coin_index(L, i) & 1)) alpha = alpha * 2 / 5;
     if (d->anim == ANIM_SAW || d->anim == ANIM_SPIN)
-      angle += (d->anim == ANIM_SAW ? 360.f : 180.f) * o->time * ((i * 2654435761u >> 16 & 1) ? -1 : 1);
+      angle += (d->anim == ANIM_SAW ? 360.f : 180.f) * o->time;
     else if (d->anim == ANIM_INVIS && !o->editor) {
       /* invisible objects show faintly near the player */
       float dist = fabsf(obx - g->p.x);
