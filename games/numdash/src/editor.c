@@ -509,11 +509,16 @@ void editor_open(int slot) {
 static int brush_type(void) { return palette_types[clampi(app.brush, 0, (int)palette_count - 1)]; }
 
 static void cell_offset(int type, int rot, int *ox, int *oy) {
-  /* Wide slope variants are anchored to the editor grid, not half-cell
-     shifted to put their visual center on the selected cell center. */
+  /* Wide slopes span two 30-unit grid cells along their local X axis.
+     Offset their centre by half a cell along that axis so the long edge
+     stays on the grid when the object is turned. */
   if (type == OT_GRID_WSLOPE || type == OT_BLOCK_WSLOPE) {
-    *ox = 0;
-    *oy = 0;
+    switch (rot & 3) {
+      case 1: *ox = 0; *oy = -15; break;
+      case 2: *ox = -15; *oy = 0; break;
+      case 3: *ox = 0; *oy = 15; break;
+      default: *ox = 15; *oy = 0; break;
+    }
     return;
   }
   int dy = objdefs[type].editor_dy;
