@@ -450,7 +450,7 @@
 
   async function downloadToCalculator(recordOverride) {
     if (!isConnected() || busy) { status('Connect the calculator (or choose USE PORT) before downloading a level.'); return false; }
-    const record = recordOverride || window.numdashSelectedRecord;
+    const record = recordOverride || (window.numdashGetSelectedLibraryRecord && window.numdashGetSelectedLibraryRecord()) || window.numdashSelectedRecord;
     if (!record) { status('Select a level in My Browser Library first.'); return false; }
     // Library records normally hold Uint8Array bytes. Accept equivalent byte
     // containers too, because records restored from browser storage or supplied
