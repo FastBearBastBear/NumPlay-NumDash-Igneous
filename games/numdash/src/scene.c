@@ -123,7 +123,7 @@ typedef struct {
 /* sprite at a whole pixel; rotated / scaled sprite; four mirrored quarters
    of a round object; a block drawn from rectangles; the player. K_ADD:
    blend additively whatever the colour's own blending. */
-enum { K_SPRITE, K_SCALED, K_QUAD, K_PROG, K_PLAYER, K_TEXT /* (ND_EXTRA_LEVELS) a text object: spr is its string */, K_ADD = 0x80 };
+enum { K_SPRITE, K_SCALED, K_QUAD, K_QUAD_ROT, K_PROG, K_PLAYER, K_TEXT /* (ND_EXTRA_LEVELS) a text object: spr is its string */, K_ADD = 0x80 };
 
 /* Colours of the frame: one entry per colour channel of the level (copies,
    HSV, player colours and pulses resolved), then those made per object
@@ -647,8 +647,9 @@ static uint8_t item_strips(const Item *it) {
 #endif
   } else if (kind == K_SPRITE) {
     gfx_sprite_rows(it->spr, (it->y + 2) >> 2, it->xf, &r0, &r1);
-  } else if (kind == K_QUAD) {
-    gfx_sprite_ex_quad_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
+  } else if (kind == K_QUAD || kind == K_QUAD_ROT) {
+    if (kind == K_QUAD_ROT) gfx_sprite_ex_quad_rot_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
+    else gfx_sprite_ex_quad_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
   } else if (kind != K_PLAYER) {
     gfx_sprite_ex_rows(it->spr, it->x * 4, it->y * 4, (it->xf & 3) * 90 * 16 + it->angle, it->scale, &r0, &r1);
   }
@@ -862,7 +863,7 @@ void scene_prepare(const Game *g, const SceneOpts *o) {
       if (pt->flags & PF_PULSE) psc = (int)(psc * (1 + 0.22f * pulse));
       if (pt->flags & PF_HALF) psc *= 2;
       int a16 = (int)(angle * 16);
-      int kind = pt->prog ? K_PROG : (pt->flags & PF_QUAD) ? K_QUAD : (psc != 256 || a16) ? K_SCALED : K_SPRITE;
+      int kind = pt->prog ? K_PROG : (pt->flags & PF_QUAD) ? (d->anim == ANIM_SAW ? K_QUAD_ROT : K_QUAD) : (psc != 256 || a16) ? K_SCALED : K_SPRITE;
       int ct = pt->prog ? base : part_pal(pt->ctype, base, detail, painted);
       if (pt->ctype == CT_GLOW) kind |= K_ADD;
       int layer = pt->layer;
@@ -1300,8 +1301,12 @@ void scene_draw(void) {
     if (kind == K_SCALED) {
       /* 90 degree transforms are expressed as rotation + flips for the bilinear path */
       gfx_sprite_ex(it->spr, it->x * 4, it->y * 4, a16, it->scale, fl, c, it->alpha + 1, mode);
+    } else if (kind == K_QUAD_ROT) {
+      /* Directional saw quarters must rotate, never mirror. */
+      for (int q = 0; q < 4; q++)
+        gfx_sprite_ex(it->spr, it->x * 4, it->y * 4, a16 + q * 90 * 16, it->scale, 0, c, it->alpha + 1, mode);
     } else {
-      /* the sprite is the top right quarter; the others are its mirror images */
+      /* The sprite is the top-right quarter; the other copies are mirrored. */
       for (int q = 0; q < 4; q++) {
         int qf = (q == 1 || q == 2 ? XF_FLIPX : 0) | (q >= 2 ? XF_FLIPY : 0);
         gfx_sprite_ex(it->spr, it->x * 4, it->y * 4, a16, it->scale, qf | XF_ANCHOR, c, it->alpha + 1, mode);
